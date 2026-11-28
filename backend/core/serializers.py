@@ -1,0 +1,85 @@
+from rest_framework import serializers
+from drf_spectacular.utils import extend_schema_field
+from .models import SiteProfile, SiteSettings, SocialLink
+
+
+class HealthSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=['ok'], read_only=True)
+    timestamp = serializers.DateTimeField(read_only=True)
+    request_id = serializers.UUIDField(read_only=True)
+
+
+class ErrorDetailSerializer(serializers.Serializer):
+    code = serializers.CharField(read_only=True)
+    message = serializers.CharField(read_only=True)
+
+
+class ErrorSerializer(serializers.Serializer):
+    error = ErrorDetailSerializer(read_only=True)
+    timestamp = serializers.DateTimeField(read_only=True)
+    request_id = serializers.UUIDField(read_only=True)
+
+
+class PublicSocialLinkSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SocialLink
+        fields = ('slug', 'label', 'url', 'position')
+
+
+class PublicSettingsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SiteSettings
+        fields = ('show_social_links',)
+
+
+class PublicProfileSerializer(serializers.ModelSerializer):
+    settings = serializers.SerializerMethodField()
+    social_links = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SiteProfile
+        fields = ('slug', 'display_name', 'headline', 'bio', 'settings', 'social_links')
+
+    @extend_schema_field(PublicSettingsSerializer(allow_null=True))
+    def get_settings(self, obj):
+        settings = SiteSettings.public.filter(profile=obj).first()
+        return PublicSettingsSerializer(settings).data if settings else None
+
+    @extend_schema_field(PublicSocialLinkSerializer(many=True))
+    def get_social_links(self, obj):
+        links = SocialLink.public.filter(profile=obj).order_by('position', 'id')
+        return PublicSocialLinkSerializer(links, many=True).data
+
+
+class ProfilePreviewSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SiteProfile
+        fields = ('id', 'slug', 'display_name', 'headline', 'bio', 'status', 'approved', 'publish_at', 'revision')
+        read_only_fields = fields
+
+
+class ProfileUpdateSerializer(serializers.Serializer):
+    expected_revision = serializers.IntegerField(min_value=1)
+    slug = serializers.SlugField(max_length=120, required=False)
+    display_name = serializers.CharField(max_length=150, required=False)
+    headline = serializers.CharField(max_length=250, allow_blank=True, required=False)
+    bio = serializers.CharField(allow_blank=True, required=False)
+    status = serializers.ChoiceField(choices=SiteProfile.Status.choices, required=False)
+    approved = serializers.BooleanField(required=False)
+    publish_at = serializers.DateTimeField(allow_null=True, required=False)
+
+
+class PublicIdentityMediaSerializer(serializers.Serializer):
+    role = serializers.ChoiceField(choices=['logo', 'portrait'])
+    url = serializers.URLField()
+    alt = serializers.CharField()
+    width = serializers.IntegerField()
+    height = serializers.IntegerField()
+
+
+class PublicSiteIdentitySerializer(serializers.Serializer):
+    slug = serializers.SlugField()
+    display_name = serializers.CharField()
+    headline = serializers.CharField(allow_blank=True)
+    show_social_links = serializers.BooleanField()
+    media = PublicIdentityMediaSerializer(many=True)

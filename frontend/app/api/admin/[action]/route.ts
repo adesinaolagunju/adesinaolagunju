@@ -1,0 +1,100 @@
+import { randomBytes } from "node:crypto";
+import { cookies } from "next/headers";
+import { authRequest, cookieOptions, validMutation, type Action } from "@/lib/admin-auth";
+
+const noStore = { "Cache-Control": "no-store, private" };
+const failure = (status: number, message: string) => Response.json({ error: message }, { status, headers: noStore });
+
+async function readLoginBody(request: Request): Promise<unknown> {
+  if (!request.body) return null;
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 4096) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
+export async function GET(_request: Request, { params }: { params: Promise<{ action: string }> }) {
+  const { action } = await params;
+  const jar = await cookies();
+  if (action === "csrf") {
+    const token = randomBytes(32).toString("hex");
+    jar.set("admin_csrf", token, { ...cookieOptions, maxAge: 3600 });
+    return Response.json({ token }, { headers: noStore });
+  }
+  if (action !== "me") return failure(404, "Not found.");
+  const access = jar.get("admin_access")?.value;
+  if (!access) return failure(401, "Sign in required.");
+  const response = await authRequest("me", undefined, access);
+  if (!response) return failure(503, "Service unavailable.");
+  if (!response.ok) return failure(401, "Sign in required.");
+  const data: unknown = await response.json().catch(() => null);
+  if (!data || typeof data !== "object" || !("username" in data) || typeof data.username !== "string") {
+    return failure(502, "Service unavailable.");
+  }
+  return Response.json({ username: data.username }, { headers: noStore });
+}
+
+export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
+  const { action } = await params;
+  if (!["login", "refresh", "logout", "revoke-all"].includes(action)) return failure(404, "Not found.");
+  if (!await validMutation(request)) return failure(403, "Request rejected.");
+  const jar = await cookies();
+  let body: unknown;
+  if (action === "login") {
+    if (Number(request.headers.get("content-length") ?? 0) > 4096) return failure(400, "Invalid request.");
+    const data = await readLoginBody(request);
+    if (!data || typeof data !== "object" || !("username" in data) || !("password" in data) ||
+        typeof data.username !== "string" || typeof data.password !== "string" ||
+        data.username.length > 150 || data.password.length > 1024) return failure(400, "Invalid request.");
+    body = { username: data.username, password: data.password };
+  } else if (action === "refresh") {
+    const refresh = jar.get("admin_refresh")?.value;
+    if (!refresh) return failure(401, "Sign in required.");
+    body = { refresh };
+  }
+  const access = jar.get("admin_access")?.value;
+  let response = await authRequest(action as Action, body, access);
+  if ((action === "logout" || action === "revoke-all") &&
+      response && (response.status === 401 || response.status === 403)) {
+    const refresh = jar.get("admin_refresh")?.value;
+    if (refresh) {
+      const rotated = await authRequest("refresh", { refresh });
+      if (rotated?.ok) {
+        const data: unknown = await rotated.json().catch(() => null);
+        if (data && typeof data === "object" && "access" in data && "refresh" in data &&
+            typeof data.access === "string" && typeof data.refresh === "string") {
+          jar.set("admin_access", data.access, { ...cookieOptions, maxAge: 300 });
+          jar.set("admin_refresh", data.refresh, { ...cookieOptions, maxAge: 604800 });
+          response = await authRequest(action as Action, undefined, data.access);
+        }
+      }
+    }
+  }
+  if (!response) return failure(503, "Service unavailable.");
+  if (!response.ok) return failure(response.status === 429 ? 429 : 401, "Unable to authenticate.");
+  if (action === "login" || action === "refresh") {
+    const data: unknown = await response.json().catch(() => null);
+    if (!data || typeof data !== "object" || !("access" in data) || !("refresh" in data) ||
+        typeof data.access !== "string" || typeof data.refresh !== "string") return failure(502, "Service unavailable.");
+    jar.set("admin_access", data.access, { ...cookieOptions, maxAge: 300 });
+    jar.set("admin_refresh", data.refresh, { ...cookieOptions, maxAge: 604800 });
+  } else {
+    jar.delete("admin_access");
+    jar.delete("admin_refresh");
+  }
+  return Response.json({ ok: true }, { headers: noStore });
+}
