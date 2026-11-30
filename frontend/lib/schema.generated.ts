@@ -36,6 +36,214 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_articles_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/articles/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_articles_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/articles/category/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_articles_category"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/articles/tag/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_articles_tag"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/career/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_career_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["public_contact_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/gallery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_gallery_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/gallery/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_gallery_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/homepage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_homepage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/identity/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_identity_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/influences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_influences_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_portfolio_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/portfolio/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_portfolio_project"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/profiles": {
         parameters: {
             query?: never;
@@ -68,6 +276,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/resume/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_resume_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/resume/{slug}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_resume_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_services_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/site-settings/{slug}": {
         parameters: {
             query?: never;
@@ -84,10 +340,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/writing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_writing_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/writing/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_writing_article"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/writing/taxonomy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_writing_taxonomy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {unknown} */
+        BlankEnum: "";
+        ContactAccepted: {
+            accepted: boolean;
+        };
+        ContactInput: {
+            /** Format: uuid */
+            submission_key: string;
+            name: string;
+            /** Format: email */
+            email: string;
+            subject: string;
+            message: string;
+            consent: boolean;
+            website?: string;
+        };
+        /**
+         * @description * `year` - Year
+         *     * `month` - Month
+         *     * `day` - Day
+         * @enum {string}
+         */
+        EndPrecisionEnum: "year" | "month" | "day";
         Error: {
             readonly error: components["schemas"]["ErrorDetail"];
             /** Format: date-time */
@@ -106,6 +433,85 @@ export interface components {
             /** Format: uuid */
             readonly request_id: string;
         };
+        HomeCard: {
+            title: string;
+            slug: string;
+            description: string;
+            image: components["schemas"]["HomeMedia"] | null;
+        };
+        HomeMedia: {
+            /** Format: uri */
+            url: string;
+            alt: string;
+            width: number;
+            height: number;
+            /** Format: double */
+            focal_x: number;
+            /** Format: double */
+            focal_y: number;
+        };
+        HomeText: {
+            title: string;
+            body: string;
+            year?: number | null;
+        };
+        Homepage: {
+            name: string;
+            headline: string;
+            bio: string;
+            portrait: components["schemas"]["HomeMedia"] | null;
+            projects: components["schemas"]["HomeCard"][];
+            articles: components["schemas"]["HomeCard"][];
+            photos: components["schemas"]["HomeCard"][];
+            initiatives: components["schemas"]["HomeCard"][];
+            programmes: components["schemas"]["HomeCard"][];
+            milestones: components["schemas"]["HomeText"][];
+            philosophy: components["schemas"]["HomeText"] | null;
+            enquiry_url: string;
+        };
+        IdentityPublic: {
+            readonly kind: components["schemas"]["IdentityPublicKindEnum"];
+            readonly slug: string;
+            readonly title: string;
+            readonly body: string;
+            readonly position: number;
+            readonly date_precision: components["schemas"]["EndPrecisionEnum"];
+            readonly year: number | null;
+            readonly month: number | null;
+            readonly day: number | null;
+        };
+        /**
+         * @description * `chapter` - Biography chapter
+         *     * `acknowledgement` - Acknowledgement
+         *     * `value` - Value
+         *     * `mission` - Mission
+         *     * `vision` - Vision
+         *     * `philosophy` - Philosophy
+         *     * `milestone` - Timeline milestone
+         * @enum {string}
+         */
+        IdentityPublicKindEnum: "chapter" | "acknowledgement" | "value" | "mission" | "vision" | "philosophy" | "milestone";
+        /**
+         * @description * `about` - about
+         *     * `experience` - experience
+         *     * `education` - education
+         *     * `skills` - skills
+         *     * `certifications` - certifications
+         *     * `resume` - resume
+         *     * `portfolio` - portfolio
+         *     * `work` - work
+         *     * `writing` - writing
+         *     * `gallery` - gallery
+         *     * `contact` - contact
+         *     * `initiatives` - initiatives
+         *     * `teaching` - teaching
+         *     * `speaking` - speaking
+         *     * `media` - media
+         *     * `influences` - influences
+         *     * `services` - services
+         * @enum {string}
+         */
+        NavigationEnum: "about" | "experience" | "education" | "skills" | "certifications" | "resume" | "portfolio" | "work" | "writing" | "gallery" | "contact" | "initiatives" | "teaching" | "speaking" | "media" | "influences" | "services";
         PaginatedPublicProfileList: {
             /** @example 123 */
             count: number;
@@ -121,6 +527,190 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["PublicProfile"][];
         };
+        Portrait: {
+            /** Format: uri */
+            url: string;
+            alt: string;
+            width: number;
+            height: number;
+        };
+        PublicArticleDetail: {
+            readonly slug: string;
+            readonly title: string;
+            readonly subtitle: string;
+            readonly excerpt: string;
+            readonly category: components["schemas"]["PublicCategory"] | null;
+            readonly tags: components["schemas"]["PublicTag"][];
+            /** Format: date-time */
+            readonly published_at: string;
+            readonly reading_time: number;
+            readonly featured: boolean;
+            readonly featured_order: number;
+            readonly cover: components["schemas"]["PublicMedia"] | null;
+            body?: unknown;
+            /** Format: int64 */
+            body_schema_version?: number;
+            readonly safe_html: string;
+            readonly plain_text: string;
+            readonly headings: unknown;
+            readonly references: components["schemas"]["PublicReference"][];
+            readonly seo: {
+                [key: string]: unknown;
+            };
+            readonly author: string;
+        };
+        PublicArticlePage: {
+            count: number;
+            page: number;
+            pages: number;
+            results: components["schemas"]["PublicArticleSummary"][];
+            categories: components["schemas"]["PublicCategory"][];
+            tags: components["schemas"]["PublicTag"][];
+        };
+        PublicArticleSummary: {
+            readonly slug: string;
+            readonly title: string;
+            readonly subtitle: string;
+            readonly excerpt: string;
+            readonly category: components["schemas"]["PublicCategory"] | null;
+            readonly tags: components["schemas"]["PublicTag"][];
+            /** Format: date-time */
+            readonly published_at: string;
+            readonly reading_time: number;
+            readonly featured: boolean;
+            readonly featured_order: number;
+            readonly cover: components["schemas"]["PublicMedia"] | null;
+        };
+        PublicCareer: {
+            slug: string;
+            display_name: string;
+            headline: string;
+            navigation: string[];
+            experiences: components["schemas"]["PublicExperience"][];
+            education: components["schemas"]["PublicEducation"][];
+            skill_groups: components["schemas"]["PublicSkillGroup"][];
+            credentials: components["schemas"]["PublicCredential"][];
+        };
+        PublicCategory: {
+            readonly slug: string;
+            readonly name: string;
+            readonly description: string;
+            readonly position: number;
+        };
+        PublicCredential: {
+            readonly slug: string;
+            readonly title: string;
+            readonly issuer: string | null;
+            readonly credential_id: string;
+            readonly credential_type: string;
+            readonly description: string;
+            readonly achievements: string[];
+            readonly verification_status: components["schemas"]["VerificationStatusEnum"];
+            /** Format: uri */
+            readonly verified_url: string | null;
+            readonly issued_precision: components["schemas"]["EndPrecisionEnum"];
+            readonly issued_year: number | null;
+            readonly issued_month: number | null;
+            readonly issued_day: number | null;
+            readonly expires_precision: components["schemas"]["EndPrecisionEnum"];
+            readonly expires_year: number | null;
+            readonly expires_month: number | null;
+            readonly expires_day: number | null;
+            readonly skills: components["schemas"]["PublicSkillRef"][];
+            readonly media: components["schemas"]["PublicMedia"] | null;
+        };
+        PublicEducation: {
+            readonly slug: string;
+            readonly degree: string;
+            readonly field_of_study: string;
+            readonly organization: string | null;
+            readonly location: string;
+            readonly summary: string;
+            readonly achievements: string[];
+            readonly is_current: boolean;
+            readonly start_precision: components["schemas"]["EndPrecisionEnum"];
+            readonly start_year: number | null;
+            readonly start_month: number | null;
+            readonly start_day: number | null;
+            readonly end_precision: components["schemas"]["EndPrecisionEnum"];
+            readonly end_year: number | null;
+            readonly end_month: number | null;
+            readonly end_day: number | null;
+            /** Format: uri */
+            readonly verified_url: string;
+            readonly media: components["schemas"]["PublicMedia"] | null;
+        };
+        PublicExperience: {
+            readonly slug: string;
+            readonly role: string;
+            readonly organization: string | null;
+            readonly employment_type: string;
+            readonly location: string | null;
+            readonly summary: string;
+            readonly achievements: string[];
+            readonly is_current: boolean;
+            readonly is_redacted: boolean;
+            readonly start_precision: components["schemas"]["EndPrecisionEnum"];
+            readonly start_year: number | null;
+            readonly start_month: number | null;
+            readonly start_day: number | null;
+            readonly end_precision: components["schemas"]["EndPrecisionEnum"];
+            readonly end_year: number | null;
+            readonly end_month: number | null;
+            readonly end_day: number | null;
+            /** Format: uri */
+            readonly verified_url: string | null;
+            readonly skills: components["schemas"]["PublicSkillRef"][];
+            readonly media: components["schemas"]["PublicMedia"] | null;
+        };
+        PublicGallery: {
+            entries: components["schemas"]["PublicGalleryEntry"][];
+            categories: {
+                [key: string]: unknown;
+            }[];
+            albums: {
+                [key: string]: unknown;
+            }[];
+        };
+        PublicGalleryEntry: {
+            slug: string;
+            title: string;
+            caption?: string;
+            story?: string;
+            date_precision?: components["schemas"]["EndPrecisionEnum"] | components["schemas"]["BlankEnum"];
+            /** Format: int64 */
+            date_year?: number | null;
+            /** Format: int64 */
+            date_month?: number | null;
+            /** Format: int64 */
+            date_day?: number | null;
+            location?: string;
+            credit?: string;
+            alt: string;
+            featured?: boolean;
+            /** Format: int64 */
+            position?: number;
+            /** Format: uri */
+            readonly url: string | null;
+            width: number;
+            height: number;
+            readonly album: {
+                [key: string]: unknown;
+            } | null;
+            readonly category: {
+                [key: string]: unknown;
+            } | null;
+            readonly tags: {
+                [key: string]: unknown;
+            }[];
+        };
+        PublicIdentity: {
+            display_name: string;
+            headline: string;
+            bio: string;
+            portrait: components["schemas"]["Portrait"] | null;
+            sections: components["schemas"]["IdentityPublic"][];
+        };
         PublicIdentityMedia: {
             role: components["schemas"]["RoleEnum"];
             /** Format: uri */
@@ -128,6 +718,60 @@ export interface components {
             alt: string;
             width: number;
             height: number;
+        };
+        PublicInfluence: {
+            readonly name: string;
+            readonly slug: string;
+            readonly contribution: string;
+            readonly category: string;
+            /** Format: uri */
+            readonly public_url: string;
+            readonly book_title: string;
+            /** Format: uri */
+            readonly book_url: string;
+            readonly position: number;
+        };
+        PublicInfluenceList: {
+            results: components["schemas"]["PublicInfluence"][];
+        };
+        PublicLink: {
+            readonly label: string;
+            /** Format: uri */
+            readonly url: string;
+            readonly kind: components["schemas"]["PublicLinkKindEnum"];
+        };
+        /**
+         * @description * `repository` - Source repository
+         *     * `demo` - Live demo
+         *     * `writeup` - Write-up
+         *     * `other` - Other link
+         * @enum {string}
+         */
+        PublicLinkKindEnum: "repository" | "demo" | "writeup" | "other";
+        PublicMedia: {
+            /** Format: uri */
+            url: string;
+            alt: string;
+            width: number;
+            height: number;
+            caption: string;
+            credit: string;
+        };
+        PublicMetric: {
+            readonly label: string;
+            readonly value: string;
+            readonly evidence_note: string;
+        };
+        PublicPortfolio: {
+            slug: string;
+            display_name: string;
+            headline: string;
+            navigation: string[];
+            categories: string[];
+            technologies: components["schemas"]["PublicTechnology"][];
+            active_category: string;
+            active_technology: string;
+            projects: components["schemas"]["PublicProjectSummary"][];
         };
         PublicProfile: {
             slug: string;
@@ -137,8 +781,142 @@ export interface components {
             readonly settings: components["schemas"]["PublicSettings"] | null;
             readonly social_links: components["schemas"]["PublicSocialLink"][];
         };
+        PublicProjectDetail: {
+            readonly slug: string;
+            readonly title: string;
+            readonly category: string;
+            readonly summary: string;
+            readonly role: string;
+            start_precision: string;
+            readonly start_year: number | null;
+            readonly start_month: number | null;
+            readonly start_day: number | null;
+            end_precision: string;
+            readonly end_year: number | null;
+            readonly end_month: number | null;
+            readonly end_day: number | null;
+            readonly is_ongoing: boolean;
+            readonly featured: boolean;
+            readonly featured_order: number;
+            readonly technologies: components["schemas"]["PublicTechnology"][];
+            readonly cover: components["schemas"]["PublicMedia"] | null;
+            problem?: string;
+            solution?: string;
+            architecture?: string;
+            outcomes?: string;
+            lessons?: string;
+            readonly sections: components["schemas"]["PublicSection"][];
+            readonly metrics: components["schemas"]["PublicMetric"][];
+            readonly links: components["schemas"]["PublicLink"][];
+            readonly media: components["schemas"]["PublicProjectMedia"][];
+            readonly related_projects: components["schemas"]["PublicProjectSummary"][];
+        };
+        PublicProjectMedia: {
+            /** Format: uri */
+            url: string;
+            alt: string;
+            width: number;
+            height: number;
+            caption: string;
+            credit: string;
+            role: string;
+        };
+        PublicProjectSummary: {
+            readonly slug: string;
+            readonly title: string;
+            readonly category: string;
+            readonly summary: string;
+            readonly role: string;
+            start_precision: string;
+            readonly start_year: number | null;
+            readonly start_month: number | null;
+            readonly start_day: number | null;
+            end_precision: string;
+            readonly end_year: number | null;
+            readonly end_month: number | null;
+            readonly end_day: number | null;
+            readonly is_ongoing: boolean;
+            readonly featured: boolean;
+            readonly featured_order: number;
+            readonly technologies: components["schemas"]["PublicTechnology"][];
+            readonly cover: components["schemas"]["PublicMedia"] | null;
+        };
+        PublicReadingArticle: {
+            readonly slug: string;
+            readonly title: string;
+            readonly subtitle: string;
+            readonly excerpt: string;
+            readonly category: components["schemas"]["PublicCategory"] | null;
+            readonly tags: components["schemas"]["PublicTag"][];
+            /** Format: date-time */
+            readonly published_at: string;
+            readonly reading_time: number;
+            readonly featured: boolean;
+            readonly featured_order: number;
+            readonly cover: components["schemas"]["PublicMedia"] | null;
+            body?: unknown;
+            /** Format: int64 */
+            body_schema_version?: number;
+            readonly safe_html: string;
+            readonly plain_text: string;
+            readonly headings: unknown;
+            readonly references: components["schemas"]["PublicReference"][];
+            readonly seo: {
+                [key: string]: unknown;
+            };
+            readonly author: string;
+            readonly related: components["schemas"]["PublicArticleSummary"][];
+        };
+        PublicReference: {
+            readonly label: string;
+            /** Format: uri */
+            readonly url: string;
+            readonly kind: components["schemas"]["PublicReferenceKindEnum"];
+            readonly note: string;
+        };
+        /**
+         * @description * `source` - Source
+         *     * `further_reading` - Further reading
+         *     * `repository` - Repository
+         *     * `other` - Other
+         * @enum {string}
+         */
+        PublicReferenceKindEnum: "source" | "further_reading" | "repository" | "other";
+        PublicSection: {
+            readonly kind: components["schemas"]["PublicSectionKindEnum"];
+            readonly slug: string;
+            readonly title: string;
+            readonly body: string;
+            readonly position: number;
+        };
+        /**
+         * @description * `problem` - Problem
+         *     * `solution` - Solution
+         *     * `architecture` - Architecture
+         *     * `outcome` - Outcome
+         *     * `lessons` - Lessons
+         *     * `custom` - Custom section
+         * @enum {string}
+         */
+        PublicSectionKindEnum: "problem" | "solution" | "architecture" | "outcome" | "lessons" | "custom";
+        PublicService: {
+            readonly name: string;
+            readonly slug: string;
+            readonly contribution: string;
+            readonly category: string;
+            /** Format: uri */
+            readonly public_url: string;
+            /** Format: uri */
+            readonly enquiry_url: string;
+            readonly available: boolean;
+            readonly position: number;
+        };
+        PublicServiceList: {
+            results: components["schemas"]["PublicService"][];
+        };
         PublicSettings: {
             show_social_links?: boolean;
+            show_resume?: boolean;
         };
         PublicSiteIdentity: {
             slug: string;
@@ -146,13 +924,64 @@ export interface components {
             headline: string;
             show_social_links: boolean;
             media: components["schemas"]["PublicIdentityMedia"][];
+            navigation: components["schemas"]["NavigationEnum"][];
+            social_links: components["schemas"]["PublicSocialLink"][];
+        };
+        PublicSkill: {
+            readonly slug: string;
+            readonly name: string;
+            readonly description: string;
+            readonly position: number;
+            readonly is_featured: boolean;
+        };
+        PublicSkillGroup: {
+            readonly slug: string;
+            readonly name: string;
+            readonly description: string;
+            readonly position: number;
+            readonly skills: components["schemas"]["PublicSkill"][];
+        };
+        PublicSkillRef: {
+            slug: string;
+            name: string;
         };
         PublicSocialLink: {
             slug: string;
             label: string;
             /** Format: uri */
             url: string;
+            /** Format: int64 */
             position?: number;
+        };
+        PublicTag: {
+            readonly slug: string;
+            readonly name: string;
+        };
+        PublicTaxonomy: {
+            slug: string;
+            display_name: string;
+            navigation: string[];
+            categories: components["schemas"]["PublicCategory"][];
+            tags: components["schemas"]["PublicTag"][];
+            article_count: number;
+        };
+        PublicTechnology: {
+            readonly slug: string;
+            readonly name: string;
+            readonly position: number;
+        };
+        PublicWriting: {
+            slug: string;
+            display_name: string;
+            navigation: string[];
+            categories: components["schemas"]["PublicCategory"][];
+            tags: components["schemas"]["PublicTag"][];
+            article_count: number;
+            headline: string;
+            active_category: string;
+            active_tag: string;
+            search: string;
+            articles: components["schemas"]["PublicArticleSummary"][];
         };
         /**
          * @description * `logo` - logo
@@ -165,6 +994,12 @@ export interface components {
          * @enum {string}
          */
         StatusEnum: "ok";
+        /**
+         * @description * `unverified` - Unverified
+         *     * `verified` - Verified
+         * @enum {string}
+         */
+        VerificationStatusEnum: "unverified" | "verified";
     };
     responses: never;
     parameters: never;
@@ -220,6 +1055,273 @@ export interface operations {
             };
         };
     };
+    public_articles_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicArticlePage"];
+                };
+            };
+        };
+    };
+    public_articles_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicReadingArticle"];
+                };
+            };
+        };
+    };
+    public_articles_category: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicArticlePage"];
+                };
+            };
+        };
+    };
+    public_articles_tag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicArticlePage"];
+                };
+            };
+        };
+    };
+    public_career_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCareer"];
+                };
+            };
+        };
+    };
+    public_contact_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ContactInput"];
+                "multipart/form-data": components["schemas"]["ContactInput"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactAccepted"];
+                };
+            };
+        };
+    };
+    public_gallery_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicGallery"];
+                };
+            };
+        };
+    };
+    public_gallery_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicGalleryEntry"];
+                };
+            };
+        };
+    };
+    public_homepage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Homepage"];
+                };
+            };
+        };
+    };
+    public_identity_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicIdentity"];
+                };
+            };
+        };
+    };
+    public_influences_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicInfluenceList"];
+                };
+            };
+        };
+    };
+    public_portfolio_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPortfolio"];
+                };
+            };
+        };
+    };
+    public_portfolio_project: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicProjectDetail"];
+                };
+            };
+        };
+    };
     public_profiles_list: {
         parameters: {
             query?: {
@@ -263,6 +1365,67 @@ export interface operations {
             };
         };
     };
+    public_resume_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCareer"];
+                };
+            };
+        };
+    };
+    public_resume_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    public_services_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicServiceList"];
+                };
+            };
+        };
+    };
     public_site_settings_retrieve: {
         parameters: {
             query?: never;
@@ -280,6 +1443,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicSiteIdentity"];
+                };
+            };
+        };
+    };
+    public_writing_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicWriting"];
+                };
+            };
+        };
+    };
+    public_writing_article: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicArticleDetail"];
+                };
+            };
+        };
+    };
+    public_writing_taxonomy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicTaxonomy"];
                 };
             };
         };

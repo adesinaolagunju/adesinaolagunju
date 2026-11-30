@@ -21,6 +21,7 @@ def load_settings(**values):
             "from config import settings; "
             "db = settings.DATABASES['default']; "
             "print(db.get('CONN_MAX_AGE'), db.get('OPTIONS', {}).get('sslmode'), "
+            "db.get('OPTIONS', {}).get('prepare_threshold'), "
             "db.get('TEST', {}).get('NAME'))"
         )],
         cwd=BACKEND,
@@ -32,10 +33,10 @@ def load_settings(**values):
 
 
 class SettingsTests(unittest.TestCase):
-    def test_hosted_database_requires_ssl_and_no_persistent_connections(self):
+    def test_hosted_database_requires_ssl_no_persistence_and_no_prepare(self):
         result = load_settings(DATABASE_URL='postgresql://user:pass@db.example.test/app')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), '0 require None')
+        self.assertEqual(result.stdout.strip(), '0 require 0 None')
 
     def test_disposable_database_name(self):
         result = load_settings(
@@ -43,7 +44,7 @@ class SettingsTests(unittest.TestCase):
             TEST_DATABASE_NAME='test_app',
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), '0 None test_app')
+        self.assertEqual(result.stdout.strip(), '0 None None test_app')
 
     def test_invalid_urls_and_unsafe_test_names_fail(self):
         for values in (

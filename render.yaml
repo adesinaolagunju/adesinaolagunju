@@ -1,0 +1,83 @@
+# Render Blueprint for deployment preparation only.
+# No deploy, migration, DNS change, or live provider resource is created by this
+# file alone. Owner must sync it and supply every sync:false value privately.
+previews:
+  generation: "off"
+
+services:
+  - type: web
+    name: portfolio-api-staging
+    runtime: python
+    rootDir: backend
+    plan: free
+    region: oregon
+    autoDeployTrigger: "off"
+    buildCommand: >-
+      python -m pip install --upgrade pip &&
+      python -m pip install -r requirements.txt &&
+      python manage.py collectstatic --noinput
+    startCommand: >-
+      gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+      --workers 2 --timeout 60 --access-logfile - --error-logfile -
+    healthCheckPath: /api/v1/health/ready
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.4"
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: JWT_SIGNING_KEY
+        sync: false
+      - key: INTERNAL_AUTH_SECRET
+        sync: false
+      - key: SECURE_HSTS_SECONDS
+        value: "31536000"
+      - key: SECURE_HSTS_INCLUDE_SUBDOMAINS
+        value: "True"
+      - key: SECURE_HSTS_PRELOAD
+        value: "False"
+      - key: TRUST_X_FORWARDED_PROTO
+        value: "True"
+      - key: ADMIN_TOTP_ATTEMPT_LIMIT
+        value: "5"
+      - key: ANALYTICS_ENABLED
+        value: "False"
+      - key: ANALYTICS_INGEST_SECRET
+        sync: false
+      - key: NEWSLETTER_ENABLED
+        value: "False"
+      - key: NEWSLETTER_CAMPAIGNS_ENABLED
+        value: "False"
+      - key: NEWSLETTER_TEST_SEND_ENABLED
+        value: "False"
+      - key: NEWSLETTER_SITE_URL
+        sync: false
+      - key: PUBLIC_SITE_URL
+        sync: false
+      - key: NEWSLETTER_PRIVACY_URL
+        sync: false
+      - key: NEWSLETTER_PRIVACY_POLICY_VERSION
+        sync: false
+      - key: NEWSLETTER_SENDER_NAME
+        sync: false
+      - key: NEWSLETTER_MAILING_ADDRESS
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: CONTACT_RECEIVER_EMAIL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

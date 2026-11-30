@@ -1,0 +1,9 @@
+# Gallery
+
+Gallery entries reference existing media-library assets and belong to a profile. The backend supports albums, categories, tags, optional precision-aware dates, captions, stories, location, credit, alt text, consent, featured ordering and publication state. Public responses include only due, approved, published entries belonging to a published profile with published site settings, a ready public image and explicit consent. Public asset URLs are accessible independently of gallery publication; do not upload confidential material as public media.
+
+The public API exposes `GET /api/v1/public/gallery` with `category`, `album` and `year` filters and `GET /api/v1/public/gallery/<slug>`. The public pages are `/gallery` and `/gallery/<slug>`. Gallery navigation appears only when a public entry exists.
+
+Protected APIs expose `/api/v1/admin/gallery/entries`, `/entries/<id>`, `/albums`, `/categories`, `/tags`, taxonomy `/<id>`, and `/batch/{create,reorder,publish}`. Batch creation uses already-uploaded asset IDs and per-entry metadata; reorder and publish require matching revision numbers, and publish requires explicit confirmation. Writes update media usage references so referenced media cannot be deleted through the media API.
+
+`/admin/gallery` offers single-image selection/upload through the existing media library, draft creation, basic metadata editing, an ordered list, reorder, selected bulk publication and draft taxonomy creation/publication. It does **not** yet provide multi-file upload or full controls for date precision, album/category/tag assignment, taxonomy renaming, or entry grid/list toggling. These Phase 15 acceptance items remain open. Public lightbox interaction uses a native modal dialog with arrow keys, Escape and touch swipe; additional assistive-technology and device testing remains necessary.

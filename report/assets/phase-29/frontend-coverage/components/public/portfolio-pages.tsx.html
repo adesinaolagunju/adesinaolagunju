@@ -1,0 +1,529 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for components/public/portfolio-pages.tsx</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../prettify.css" />
+    <link rel="stylesheet" href="../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        <h1><a href="../../index.html">All files</a> / <a href="index.html">components/public</a> portfolio-pages.tsx</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>0/136</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>0/1</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>0/1</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>0/136</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line low'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a>
+<a name='L141'></a><a href='#L141'>141</a>
+<a name='L142'></a><a href='#L142'>142</a>
+<a name='L143'></a><a href='#L143'>143</a>
+<a name='L144'></a><a href='#L144'>144</a>
+<a name='L145'></a><a href='#L145'>145</a>
+<a name='L146'></a><a href='#L146'>146</a>
+<a name='L147'></a><a href='#L147'>147</a>
+<a name='L148'></a><a href='#L148'>148</a>
+<a name='L149'></a><a href='#L149'>149</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js"><span class="cstat-no" title="statement not covered" >import Image from "next/image";<span class="fstat-no" title="function not covered" ><span class="branch-0 cbranch-no" title="branch not covered" ></span></span></span>
+<span class="cstat-no" title="statement not covered" >import Link from "next/link";</span>
+<span class="cstat-no" title="statement not covered" >import { notFound } from "next/navigation";</span>
+<span class="cstat-no" title="statement not covered" >import { PortfolioGrid } from "@/components/public/portfolio-grid";</span>
+<span class="cstat-no" title="statement not covered" >import { formatRange } from "@/lib/career";</span>
+<span class="cstat-no" title="statement not covered" >import { portfolioExternalUrl, portfolioMediaUrl,</span>
+  type PublicLink, type PublicMetric, type PublicProjectDetail, type PublicSection } from "@/lib/portfolio";
+<span class="cstat-no" title="statement not covered" >import { getPublicPortfolio, getPublicProject } from "@/lib/public-portfolio";</span>
+<span class="cstat-no" title="statement not covered" >import { NAVIGATION } from "@/lib/public-site";</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >function PortfolioNav() {</span>
+<span class="cstat-no" title="statement not covered" >  const links = NAVIGATION.filter((item) =&gt; item.key === "portfolio" || item.key === "experience" || item.key === "resume");</span>
+<span class="cstat-no" title="statement not covered" >  return &lt;nav aria-label="Portfolio pages" className="career-nav"&gt;{links.map((item) =&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;Link key={item.key} className="ds-link text-sm" href={item.href}&gt;{item.label}&lt;/Link&gt;)}&lt;/nav&gt;;</span>
+<span class="cstat-no" title="statement not covered" >}</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >function ExternalLink({ link }: { link: PublicLink }) {</span>
+<span class="cstat-no" title="statement not covered" >  const url = portfolioExternalUrl(link.url);</span>
+<span class="cstat-no" title="statement not covered" >  if (!url) return null;</span>
+<span class="cstat-no" title="statement not covered" >  return &lt;a className="ds-link text-sm" href={url} target="_blank" rel="noopener noreferrer"&gt;</span>
+<span class="cstat-no" title="statement not covered" >    {link.label}&lt;span className="sr-only"&gt; (opens in a new tab)&lt;/span&gt;</span>
+<span class="cstat-no" title="statement not covered" >  &lt;/a&gt;;</span>
+<span class="cstat-no" title="statement not covered" >}</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >function SectionBlock({ section }: { section: PublicSection }) {</span>
+<span class="cstat-no" title="statement not covered" >  return &lt;section id={`section-${section.slug}`} className="portfolio-section"&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;p className="ds-muted text-xs font-bold uppercase tracking-[.16em]"&gt;{section.kind}&lt;/p&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;h2 className="mt-2 text-2xl font-semibold"&gt;{section.title}&lt;/h2&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;p className="ds-prose mt-3 whitespace-pre-wrap"&gt;{section.body}&lt;/p&gt;</span>
+<span class="cstat-no" title="statement not covered" >  &lt;/section&gt;;</span>
+<span class="cstat-no" title="statement not covered" >}</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >function MetricList({ metrics }: { metrics: PublicMetric[] }) {</span>
+<span class="cstat-no" title="statement not covered" >  if (!metrics.length) return null;</span>
+<span class="cstat-no" title="statement not covered" >  return &lt;dl className="portfolio-metrics"&gt;{metrics.map((metric) =&gt; &lt;div key={metric.label} className="ds-card"&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;dt className="ds-muted text-xs font-bold uppercase tracking-[.12em]"&gt;{metric.label}&lt;/dt&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;dd className="mt-2"&gt;</span>
+<span class="cstat-no" title="statement not covered" >      &lt;span className="text-2xl font-semibold"&gt;{metric.value}&lt;/span&gt;</span>
+<span class="cstat-no" title="statement not covered" >      {metric.evidence_note &amp;&amp; &lt;span className="ds-muted mt-2 block text-sm"&gt;Evidence: {metric.evidence_note}&lt;/span&gt;}</span>
+<span class="cstat-no" title="statement not covered" >    &lt;/dd&gt;</span>
+<span class="cstat-no" title="statement not covered" >  &lt;/div&gt;)}&lt;/dl&gt;;</span>
+<span class="cstat-no" title="statement not covered" >}</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >function Gallery({ items }: { items: PublicProjectDetail["media"] }) {</span>
+<span class="cstat-no" title="statement not covered" >  if (!items.length) return null;</span>
+<span class="cstat-no" title="statement not covered" >  return &lt;section aria-labelledby="portfolio-gallery" className="portfolio-section"&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;h2 id="portfolio-gallery" className="text-2xl font-semibold"&gt;Gallery&lt;/h2&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;div className="portfolio-gallery"&gt;{items.map((item, index) =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >      const url = portfolioMediaUrl(item.url);</span>
+<span class="cstat-no" title="statement not covered" >      if (!url) return null;</span>
+<span class="cstat-no" title="statement not covered" >      return &lt;figure key={`${item.url}-${index}`}&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;Image src={url} alt={item.alt} width={Math.min(item.width, 1200)} height={Math.min(item.height, 800)} className="portfolio-image" /&gt;</span>
+<span class="cstat-no" title="statement not covered" >        {(item.caption || item.credit) &amp;&amp; &lt;figcaption className="ds-muted mt-2 text-sm"&gt;</span>
+<span class="cstat-no" title="statement not covered" >          {[item.caption, item.credit].filter(Boolean).join(" · ")}</span>
+<span class="cstat-no" title="statement not covered" >        &lt;/figcaption&gt;}</span>
+<span class="cstat-no" title="statement not covered" >      &lt;/figure&gt;;</span>
+<span class="cstat-no" title="statement not covered" >    })}&lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >  &lt;/section&gt;;</span>
+<span class="cstat-no" title="statement not covered" >}</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >export async function PortfolioPage() {</span>
+<span class="cstat-no" title="statement not covered" >  const portfolio = await getPublicPortfolio();</span>
+<span class="cstat-no" title="statement not covered" >  if (!portfolio) return &lt;main id="main-content" tabIndex={-1} className="ds-container flex-1 py-20"&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;h1 className="text-3xl font-semibold"&gt;Portfolio&lt;/h1&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;p className="ds-muted mt-4"&gt;No approved case studies are available right now.&lt;/p&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;Link className="ds-link mt-4 inline-block" href="/"&gt;Return home&lt;/Link&gt;</span>
+<span class="cstat-no" title="statement not covered" >  &lt;/main&gt;;</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >  return &lt;main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24"&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;PortfolioNav /&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;header className="portfolio-hero mt-10"&gt;</span>
+<span class="cstat-no" title="statement not covered" >      &lt;p className="ds-muted text-xs font-bold uppercase tracking-[.18em]"&gt;Engineering portfolio&lt;/p&gt;</span>
+<span class="cstat-no" title="statement not covered" >      &lt;h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl"&gt;Selected case studies&lt;/h1&gt;</span>
+<span class="cstat-no" title="statement not covered" >      {portfolio.headline &amp;&amp; &lt;p className="editorial ds-muted mt-4 text-xl"&gt;{portfolio.headline}&lt;/p&gt;}</span>
+<span class="cstat-no" title="statement not covered" >      &lt;p className="ds-muted mt-3 text-sm"&gt;Approved public work only. Private and confidential material is never rendered here.&lt;/p&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;/header&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;div className="mt-12"&gt;&lt;PortfolioGrid portfolio={portfolio} /&gt;&lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >  &lt;/main&gt;;</span>
+<span class="cstat-no" title="statement not covered" >}</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >export async function CaseStudyPage({ slug }: { slug: string }) {</span>
+<span class="cstat-no" title="statement not covered" >  const project = await getPublicProject(slug);</span>
+<span class="cstat-no" title="statement not covered" >  if (!project) notFound();</span>
+<span class="cstat-no" title="statement not covered" >  const coverUrl = portfolioMediaUrl(project.cover?.url);</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >  return &lt;main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24"&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;PortfolioNav /&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;article className="mt-10"&gt;</span>
+<span class="cstat-no" title="statement not covered" >      &lt;header className="portfolio-hero"&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;p className="ds-muted text-xs font-bold uppercase tracking-[.18em]"&gt;{project.category}&lt;/p&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl"&gt;{project.title}&lt;/h1&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;p className="ds-muted mt-3"&gt;{formatRange(project) || "Dates withheld"}{project.is_ongoing ? " · Ongoing" : ""}&lt;/p&gt;</span>
+<span class="cstat-no" title="statement not covered" >        {project.summary &amp;&amp; &lt;p className="editorial ds-muted mt-5 text-xl"&gt;{project.summary}&lt;/p&gt;}</span>
+<span class="cstat-no" title="statement not covered" >        &lt;p className="ds-muted mt-4 text-sm"&gt;&lt;strong&gt;Role:&lt;/strong&gt; {project.role}&lt;/p&gt;</span>
+<span class="cstat-no" title="statement not covered" >      &lt;/header&gt;</span>
+<span class="cstat-no" title="statement not covered" >      {coverUrl &amp;&amp; project.cover &amp;&amp; &lt;div className="portfolio-hero-media"&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;Image src={coverUrl} alt={project.cover.alt} width={Math.min(project.cover.width, 1600)}</span>
+<span class="cstat-no" title="statement not covered" >          height={Math.min(project.cover.height, 1000)} className="portfolio-image" priority /&gt;</span>
+<span class="cstat-no" title="statement not covered" >        {(project.cover.caption || project.cover.credit) &amp;&amp; &lt;p className="ds-muted mt-2 text-sm"&gt;</span>
+<span class="cstat-no" title="statement not covered" >          {[project.cover.caption, project.cover.credit].filter(Boolean).join(" · ")}</span>
+<span class="cstat-no" title="statement not covered" >        &lt;/p&gt;}</span>
+<span class="cstat-no" title="statement not covered" >      &lt;/div&gt;}</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >      &lt;div className="portfolio-layout"&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;div className="portfolio-main"&gt;</span>
+<span class="cstat-no" title="statement not covered" >          {project.problem &amp;&amp; &lt;section className="portfolio-section"&gt;&lt;h2 className="text-2xl font-semibold"&gt;Problem&lt;/h2&gt;</span>
+<span class="cstat-no" title="statement not covered" >            &lt;p className="ds-prose mt-3 whitespace-pre-wrap"&gt;{project.problem}&lt;/p&gt;&lt;/section&gt;}</span>
+<span class="cstat-no" title="statement not covered" >          {project.solution &amp;&amp; &lt;section className="portfolio-section"&gt;&lt;h2 className="text-2xl font-semibold"&gt;Solution&lt;/h2&gt;</span>
+<span class="cstat-no" title="statement not covered" >            &lt;p className="ds-prose mt-3 whitespace-pre-wrap"&gt;{project.solution}&lt;/p&gt;&lt;/section&gt;}</span>
+<span class="cstat-no" title="statement not covered" >          {project.architecture &amp;&amp; &lt;section className="portfolio-section"&gt;&lt;h2 className="text-2xl font-semibold"&gt;Architecture&lt;/h2&gt;</span>
+<span class="cstat-no" title="statement not covered" >            &lt;p className="ds-prose mt-3 whitespace-pre-wrap"&gt;{project.architecture}&lt;/p&gt;&lt;/section&gt;}</span>
+<span class="cstat-no" title="statement not covered" >          {project.sections.map((section) =&gt; &lt;SectionBlock key={section.slug} section={section} /&gt;)}</span>
+<span class="cstat-no" title="statement not covered" >          {project.outcomes &amp;&amp; &lt;section className="portfolio-section"&gt;&lt;h2 className="text-2xl font-semibold"&gt;Outcomes&lt;/h2&gt;</span>
+<span class="cstat-no" title="statement not covered" >            &lt;p className="ds-prose mt-3 whitespace-pre-wrap"&gt;{project.outcomes}&lt;/p&gt;&lt;/section&gt;}</span>
+<span class="cstat-no" title="statement not covered" >          {project.lessons &amp;&amp; &lt;section className="portfolio-section"&gt;&lt;h2 className="text-2xl font-semibold"&gt;Lessons&lt;/h2&gt;</span>
+<span class="cstat-no" title="statement not covered" >            &lt;p className="ds-prose mt-3 whitespace-pre-wrap"&gt;{project.lessons}&lt;/p&gt;&lt;/section&gt;}</span>
+<span class="cstat-no" title="statement not covered" >          &lt;Gallery items={project.media} /&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;aside className="portfolio-aside" aria-label="Project facts"&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;section className="ds-card"&gt;</span>
+<span class="cstat-no" title="statement not covered" >            &lt;h2 className="text-lg font-semibold"&gt;Stack&lt;/h2&gt;</span>
+<span class="cstat-no" title="statement not covered" >            {project.technologies.length ? &lt;ul className="career-tags mt-3"&gt;{project.technologies.map((item) =&gt;</span>
+<span class="cstat-no" title="statement not covered" >              &lt;li key={item.slug}&gt;{item.name}&lt;/li&gt;)}&lt;/ul&gt; : &lt;p className="ds-muted mt-2 text-sm"&gt;Not published.&lt;/p&gt;}</span>
+<span class="cstat-no" title="statement not covered" >          &lt;/section&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;section className="ds-card"&gt;</span>
+<span class="cstat-no" title="statement not covered" >            &lt;h2 className="text-lg font-semibold"&gt;Outcomes and evidence&lt;/h2&gt;</span>
+<span class="cstat-no" title="statement not covered" >            {project.metrics.length ? &lt;div className="mt-3"&gt;&lt;MetricList metrics={project.metrics} /&gt;&lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >              : &lt;p className="ds-muted mt-2 text-sm"&gt;No approved public metrics.&lt;/p&gt;}</span>
+<span class="cstat-no" title="statement not covered" >          &lt;/section&gt;</span>
+<span class="cstat-no" title="statement not covered" >          {project.links.length &gt; 0 &amp;&amp; &lt;section className="ds-card"&gt;</span>
+<span class="cstat-no" title="statement not covered" >            &lt;h2 className="text-lg font-semibold"&gt;External links&lt;/h2&gt;</span>
+<span class="cstat-no" title="statement not covered" >            &lt;ul className="mt-3 grid gap-2"&gt;{project.links.map((item) =&gt; &lt;li key={`${item.label}-${item.url}`}&gt;</span>
+<span class="cstat-no" title="statement not covered" >              &lt;ExternalLink link={item} /&gt;&lt;/li&gt;)}&lt;/ul&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;/section&gt;}</span>
+<span class="cstat-no" title="statement not covered" >        &lt;/aside&gt;</span>
+<span class="cstat-no" title="statement not covered" >      &lt;/div&gt;</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >      {project.related_projects.length &gt; 0 &amp;&amp; &lt;section className="portfolio-related" aria-labelledby="related-heading"&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;h2 id="related-heading" className="text-2xl font-semibold"&gt;Related work&lt;/h2&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;ul className="portfolio-related-list"&gt;{project.related_projects.map((item) =&gt; &lt;li key={item.slug}&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;Link className="ds-link" href={`/portfolio/${item.slug}`}&gt;{item.title}&lt;/Link&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;span className="ds-muted text-sm"&gt; · {item.category}&lt;/span&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;/li&gt;)}&lt;/ul&gt;</span>
+<span class="cstat-no" title="statement not covered" >      &lt;/section&gt;}</span>
+<span class="cstat-no" title="statement not covered" >      &lt;p className="mt-12"&gt;&lt;Link className="ds-link" href="/portfolio"&gt;Back to all case studies&lt;/Link&gt;&lt;/p&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;/article&gt;</span>
+<span class="cstat-no" title="statement not covered" >  &lt;/main&gt;;</span>
+<span class="cstat-no" title="statement not covered" >}</span>
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
+                at 2026-11-30T13:27:15.955Z
+            </div>
+        <script src="../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../sorter.js"></script>
+        <script src="../../block-navigation.js"></script>
+    </body>
+</html>
+    

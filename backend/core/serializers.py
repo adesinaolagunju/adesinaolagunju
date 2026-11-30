@@ -29,7 +29,7 @@ class PublicSocialLinkSerializer(serializers.ModelSerializer):
 class PublicSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = SiteSettings
-        fields = ('show_social_links',)
+        fields = ('show_social_links', 'show_resume')
 
 
 class PublicProfileSerializer(serializers.ModelSerializer):
@@ -42,12 +42,14 @@ class PublicProfileSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(PublicSettingsSerializer(allow_null=True))
     def get_settings(self, obj):
-        settings = SiteSettings.public.filter(profile=obj).first()
+        settings = obj.public_settings if hasattr(obj, 'public_settings') else \
+            SiteSettings.public.filter(profile=obj).first()
         return PublicSettingsSerializer(settings).data if settings else None
 
     @extend_schema_field(PublicSocialLinkSerializer(many=True))
     def get_social_links(self, obj):
-        links = SocialLink.public.filter(profile=obj).order_by('position', 'id')
+        links = obj.public_social_links if hasattr(obj, 'public_social_links') else \
+            SocialLink.public.filter(profile=obj).order_by('position', 'id')
         return PublicSocialLinkSerializer(links, many=True).data
 
 
@@ -83,3 +85,8 @@ class PublicSiteIdentitySerializer(serializers.Serializer):
     headline = serializers.CharField(allow_blank=True)
     show_social_links = serializers.BooleanField()
     media = PublicIdentityMediaSerializer(many=True)
+    navigation = serializers.ListField(child=serializers.ChoiceField(
+        choices=['about', 'experience', 'education', 'skills', 'certifications', 'resume', 'portfolio', 'work',
+                 'writing', 'gallery', 'contact', 'initiatives', 'teaching', 'speaking', 'media',
+                 'influences', 'services']))
+    social_links = PublicSocialLinkSerializer(many=True)

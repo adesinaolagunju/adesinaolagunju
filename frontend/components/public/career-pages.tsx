@@ -1,0 +1,108 @@
+import Image from "next/image";
+import Link from "next/link";
+import { CertificateGallery } from "@/components/public/certificate-gallery";
+import { PrintButton } from "@/components/public/print-button";
+import { formatPartial, formatRange, safeExternalUrl, safeMediaUrl,
+  type PublicCareer, type PublicCredential, type PublicEducation, type PublicExperience, type PublicSkillGroup } from "@/lib/career";
+import { NAVIGATION } from "@/lib/public-site";
+import { getPublicCareer } from "@/lib/public-career";
+
+export type CareerMode = "experience" | "education" | "skills" | "certifications" | "resume";
+
+const labels: Record<CareerMode, string> = {
+  experience: "Experience", education: "Education", skills: "Skills",
+  certifications: "Certifications", resume: "Résumé",
+};
+
+function CareerNav({ career, mode }: { career: PublicCareer; mode: CareerMode }) {
+  const links = NAVIGATION.filter((item) => (["experience", "education", "skills", "certifications", "resume"] as string[]).includes(item.key) && career.navigation.includes(item.key));
+  return <nav aria-label="Career pages" className="career-nav">{links.map((item) => <Link key={item.key} className="ds-link text-sm" href={item.href} aria-current={mode === item.key ? "page" : undefined}>{item.label}</Link>)}</nav>;
+}
+
+function MediaThumb({ media }: { media: PublicExperience["media"] }) {
+  const url = safeMediaUrl(media?.url);
+  if (!url || !media) return null;
+  return <Image src={url} alt={media.alt} width={Math.min(media.width, 480)} height={Math.min(media.height, 320)} className="career-thumb" />;
+}
+
+function ExperienceItem({ item }: { item: PublicExperience }) {
+  return <li id={`experience-${item.slug}`} className="career-entry">
+    <div className="career-entry-head">
+      <p className="ds-muted text-sm">{formatRange(item, "is_current")}</p>
+      {item.is_current && <span className="career-badge">Current</span>}
+      {item.is_redacted && <span className="career-badge">Details withheld</span>}
+    </div>
+    <h2 className="mt-2 text-2xl font-semibold">{item.role}</h2>
+    {item.organization && <p className="ds-muted mt-1">{item.organization}{item.employment_type ? ` · ${item.employment_type}` : ""}{item.location ? ` · ${item.location}` : ""}</p>}
+    {item.is_redacted && <p className="ds-muted mt-3">This role is included without identifying details at the owner&apos;s request.</p>}
+    {item.summary && <p className="ds-prose mt-4 whitespace-pre-wrap">{item.summary}</p>}
+    {item.achievements.length > 0 && <ul className="career-list mt-4">{item.achievements.map((entry) => <li key={entry}>{entry}</li>)}</ul>}
+    {item.skills.length > 0 && <ul className="career-tags mt-4">{item.skills.map((skill) => <li key={skill.slug}>{skill.name}</li>)}</ul>}
+    {item.verified_url && safeExternalUrl(item.verified_url) && <a className="ds-link mt-4 inline-block text-sm" href={safeExternalUrl(item.verified_url) ?? "#"} target="_blank" rel="noopener noreferrer">Verification record<span className="sr-only"> (opens in a new tab)</span></a>}
+    <div className="mt-4"><MediaThumb media={item.media} /></div>
+  </li>;
+}
+
+function EducationItem({ item }: { item: PublicEducation }) {
+  return <li id={`education-${item.slug}`} className="career-entry">
+    <div className="career-entry-head"><p className="ds-muted text-sm">{formatRange(item, "is_current")}</p>{item.is_current && <span className="career-badge">Current</span>}</div>
+    <h2 className="mt-2 text-2xl font-semibold">{item.degree}</h2>
+    <p className="ds-muted mt-1">{[item.organization, item.field_of_study, item.location].filter(Boolean).join(" · ")}</p>
+    {item.summary && <p className="ds-prose mt-4 whitespace-pre-wrap">{item.summary}</p>}
+    {item.achievements.length > 0 && <ul className="career-list mt-4">{item.achievements.map((entry) => <li key={entry}>{entry}</li>)}</ul>}
+    {item.verified_url && safeExternalUrl(item.verified_url) && <a className="ds-link mt-4 inline-block text-sm" href={safeExternalUrl(item.verified_url) ?? "#"} target="_blank" rel="noopener noreferrer">Institution record<span className="sr-only"> (opens in a new tab)</span></a>}
+    <div className="mt-4"><MediaThumb media={item.media} /></div>
+  </li>;
+}
+
+function SkillsList({ groups }: { groups: PublicSkillGroup[] }) {
+  return <div className="career-skill-grid">{groups.map((group) => <section key={group.slug} id={`skills-${group.slug}`} className="ds-card">
+    <h2 className="text-xl font-semibold">{group.name}</h2>
+    {group.description && <p className="ds-muted mt-2">{group.description}</p>}
+    <ul className="career-tags mt-4">{group.skills.map((skill) => <li key={skill.slug}>{skill.name}</li>)}</ul>
+  </section>)}</div>;
+}
+
+function CredentialRow({ item }: { item: PublicCredential }) {
+  return <li id={`certification-${item.slug}`} className="career-entry">
+    <div className="career-entry-head"><p className="ds-muted text-sm">{formatPartial(item, "issued") ? `Issued ${formatPartial(item, "issued")}` : ""}</p>{item.verification_status === "verified" && <span className="career-badge">Verified</span>}</div>
+    <h2 className="mt-2 text-xl font-semibold">{item.title}</h2>
+    <p className="ds-muted mt-1">{item.issuer ?? "Issuer not published"}{item.credential_type ? ` · ${item.credential_type}` : ""}</p>
+    {item.description && <p className="ds-prose mt-3 whitespace-pre-wrap">{item.description}</p>}
+    {item.skills.length > 0 && <ul className="career-tags mt-3">{item.skills.map((skill) => <li key={skill.slug}>{skill.name}</li>)}</ul>}
+  </li>;
+}
+
+function Empty({ label }: { label: string }) {
+  return <p className="ds-muted mt-8">No approved {label} have been published yet.</p>;
+}
+
+export async function CareerPage({ mode }: { mode: CareerMode }) {
+  const career = await getPublicCareer();
+  if (!career || !career.navigation.includes(mode)) return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-20">
+    <h1 className="text-3xl font-semibold">{labels[mode]}</h1>
+    <p className="ds-muted mt-4">This section is not available right now.</p>
+    <Link className="ds-link mt-4 inline-block" href="/">Return home</Link>
+  </main>;
+
+  return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
+    <CareerNav career={career} mode={mode} />
+    <div className="mt-10 max-w-4xl">
+      <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">{labels[mode]}</p>
+      <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{mode === "resume" ? career.display_name : labels[mode]}</h1>
+      {career.headline && <p className="editorial ds-muted mt-4 text-xl">{career.headline}</p>}
+
+      {mode === "experience" && (career.experiences.length ? <ol className="career-timeline mt-12">{career.experiences.map((item) => <ExperienceItem key={item.slug} item={item} />)}</ol> : <Empty label="roles" />)}
+      {mode === "education" && (career.education.length ? <ol className="career-timeline mt-12">{career.education.map((item) => <EducationItem key={item.slug} item={item} />)}</ol> : <Empty label="qualifications" />)}
+      {mode === "skills" && (career.skill_groups.length ? <div className="mt-12"><SkillsList groups={career.skill_groups} /></div> : <Empty label="skill groups" />)}
+      {mode === "certifications" && (career.credentials.length ? <div className="mt-10"><CertificateGallery credentials={career.credentials} /></div> : <Empty label="certificates" />)}
+      {mode === "resume" && <div className="resume-sheet mt-12">
+        <div className="resume-actions no-print"><PrintButton /><a className="ds-button ds-button-secondary" href={`/api/resume/${career.slug}`}>Download approved PDF</a></div>
+        <section className="resume-section"><h2 className="resume-heading">Experience</h2>{career.experiences.length ? <ol className="career-timeline">{career.experiences.map((item) => <ExperienceItem key={item.slug} item={item} />)}</ol> : <Empty label="roles" />}</section>
+        <section className="resume-section"><h2 className="resume-heading">Education</h2>{career.education.length ? <ol className="career-timeline">{career.education.map((item) => <EducationItem key={item.slug} item={item} />)}</ol> : <Empty label="qualifications" />}</section>
+        <section className="resume-section"><h2 className="resume-heading">Skills</h2>{career.skill_groups.length ? <SkillsList groups={career.skill_groups} /> : <Empty label="skill groups" />}</section>
+        <section className="resume-section"><h2 className="resume-heading">Certifications</h2>{career.credentials.length ? <ul className="career-timeline">{career.credentials.map((item) => <CredentialRow key={item.slug} item={item} />)}</ul> : <Empty label="certificates" />}</section>
+      </div>}
+    </div>
+  </main>;
+}

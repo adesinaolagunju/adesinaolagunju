@@ -1,0 +1,11 @@
+# Contact and notification handling
+
+`/contact` submits name, email, subject, message and explicit consent through same-origin `POST /api/contact` to `POST /api/v1/public/contact`. The BFF checks exact Origin, JSON content type and an 8 KiB body cap. The backend validates email, header-safe fields, message length, consent and a honeypot. A UUID submission key prevents duplicate rows; a repeated key returns the same generic acceptance response.
+
+`ContactMessage` is private and never exposed by public GET endpoints. Authorized superusers can view, mark read, archive, explicitly delete and retry notifications through `/admin/inbox` and `/api/v1/admin/contact/messages`. Authenticated BFF requests retain the existing Origin/CSRF and `private, no-store` protections.
+
+The message is committed before notification. `notify` sends a plain-text Resend request using the configured sender and receiver, visitor reply-to and a stable `contact/<submission_key>` provider idempotency key. Provider failures are recorded without logging message text, addresses, credentials or provider responses. A successful provider API response is recorded as `sent`; it is provider acceptance, not proof of final inbox delivery. Retries are allowed within 23 hours of the first attempt and use the same key. After that window, automated retry is refused to avoid duplicate sends beyond the provider's idempotency retention; the owner must resolve such messages manually.
+
+The public form can display `PUBLIC_CONTACT_EMAIL`, `PUBLIC_WHATSAPP_NUMBER` and existing approved social links when supplied. Configure only owner-approved public contact details.
+
+**Production requirement:** the built-in `5/hour` throttle uses Django's configured cache and `REMOTE_ADDR`. With the current local-memory cache it is per process, and behind the Next.js BFF it sees the proxy address rather than individual visitors. It is not an adequate distributed or per-visitor production abuse control. Configure a shared, atomic rate-limiting mechanism at the trusted edge with verified client-IP handling before launch. Configure `RESEND_API_KEY`, `DEFAULT_FROM_EMAIL` (a verified sender address), and `CONTACT_RECEIVER_EMAIL`; owner approval is required before any live test email. The optional public contact values are `PUBLIC_CONTACT_EMAIL` and `PUBLIC_WHATSAPP_NUMBER`.

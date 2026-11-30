@@ -81,7 +81,7 @@ def update_profile(*, profile_id, expected_revision, actor, changes):
 
 
 RELATED_FIELDS = {
-    SiteSettings: {'status', 'approved', 'publish_at', 'show_social_links'},
+    SiteSettings: {'status', 'approved', 'publish_at', 'show_social_links', 'show_resume'},
     SocialLink: {'status', 'approved', 'publish_at', 'slug', 'label', 'url', 'position'},
 }
 

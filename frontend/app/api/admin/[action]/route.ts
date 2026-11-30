@@ -40,7 +40,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ act
   if (!access) return failure(401, "Sign in required.");
   const response = await authRequest("me", undefined, access);
   if (!response) return failure(503, "Service unavailable.");
-  if (!response.ok) return failure(401, "Sign in required.");
+  if (!response.ok) return response.status === 401 || response.status === 403
+    ? failure(401, "Sign in required.")
+    : failure(503, "Service unavailable.");
   const data: unknown = await response.json().catch(() => null);
   if (!data || typeof data !== "object" || !("username" in data) || typeof data.username !== "string") {
     return failure(502, "Service unavailable.");
@@ -60,7 +62,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (!data || typeof data !== "object" || !("username" in data) || !("password" in data) ||
         typeof data.username !== "string" || typeof data.password !== "string" ||
         data.username.length > 150 || data.password.length > 1024) return failure(400, "Invalid request.");
-    body = { username: data.username, password: data.password };
+    const code = "code" in data ? data.code : undefined;
+    if (code !== undefined && (typeof code !== "string" || code.length > 64)) return failure(400, "Invalid request.");
+    body = { username: data.username, password: data.password, ...(code ? { code } : {}) };
   } else if (action === "refresh") {
     const refresh = jar.get("admin_refresh")?.value;
     if (!refresh) return failure(401, "Sign in required.");
@@ -85,16 +89,30 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     }
   }
   if (!response) return failure(503, "Service unavailable.");
-  if (!response.ok) return failure(response.status === 429 ? 429 : 401, "Unable to authenticate.");
-  if (action === "login" || action === "refresh") {
+  if (!response.ok) {
+    const status = response.status === 429 ? 429 : response.status >= 500 ? 503 : 401;
+    return failure(status, status === 503 ? "Service unavailable." : "Unable to authenticate.");
+  }
+  if (action === "login") {
+    const data: unknown = await response.json().catch(() => null);
+    if (data && typeof data === "object" && "two_factor_required" in data && data.two_factor_required === true) {
+      return Response.json({ two_factor_required: true }, { headers: noStore });
+    }
+    if (!data || typeof data !== "object" || !("access" in data) || !("refresh" in data) ||
+        typeof data.access !== "string" || typeof data.refresh !== "string") return failure(502, "Service unavailable.");
+    jar.set("admin_access", data.access, { ...cookieOptions, maxAge: 300 });
+    jar.set("admin_refresh", data.refresh, { ...cookieOptions, maxAge: 604800 });
+    return Response.json({ ok: true }, { headers: noStore });
+  }
+  if (action === "refresh") {
     const data: unknown = await response.json().catch(() => null);
     if (!data || typeof data !== "object" || !("access" in data) || !("refresh" in data) ||
         typeof data.access !== "string" || typeof data.refresh !== "string") return failure(502, "Service unavailable.");
     jar.set("admin_access", data.access, { ...cookieOptions, maxAge: 300 });
     jar.set("admin_refresh", data.refresh, { ...cookieOptions, maxAge: 604800 });
   } else {
-    jar.delete("admin_access");
-    jar.delete("admin_refresh");
+    jar.set("admin_access", "", { ...cookieOptions, maxAge: 0 });
+    jar.set("admin_refresh", "", { ...cookieOptions, maxAge: 0 });
   }
   return Response.json({ ok: true }, { headers: noStore });
 }

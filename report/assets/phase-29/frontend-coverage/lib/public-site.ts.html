@@ -1,0 +1,316 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for lib/public-site.ts</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../prettify.css" />
+    <link rel="stylesheet" href="../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        <h1><a href="../index.html">All files</a> / <a href="index.html">lib</a> public-site.ts</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>0/65</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>0/1</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>0/1</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>0/65</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line low'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js"><span class="cstat-no" title="statement not covered" >import "server-only";<span class="fstat-no" title="function not covered" ><span class="branch-0 cbranch-no" title="branch not covered" ></span></span></span>
+<span class="cstat-no" title="statement not covered" >import { connection } from "next/server";</span>
+&nbsp;
+export type NavigationKey = "about" | "experience" | "education" | "skills" | "certifications" | "resume" |
+  "portfolio" | "work" | "writing" | "gallery" | "contact" | "initiatives" | "teaching" | "speaking" | "media" | "influences" | "services";
+<span class="cstat-no" title="statement not covered" >export const NAVIGATION: { key: NavigationKey; label: string; href: string }[] = [</span>
+<span class="cstat-no" title="statement not covered" >  { key: "about", label: "About", href: "/about" },</span>
+<span class="cstat-no" title="statement not covered" >  { key: "experience", label: "Experience", href: "/experience" },</span>
+<span class="cstat-no" title="statement not covered" >  { key: "education", label: "Education", href: "/education" },</span>
+<span class="cstat-no" title="statement not covered" >  { key: "skills", label: "Skills", href: "/skills" },</span>
+<span class="cstat-no" title="statement not covered" >  { key: "certifications", label: "Certifications", href: "/certifications" },</span>
+<span class="cstat-no" title="statement not covered" >  { key: "resume", label: "Résumé", href: "/resume" },</span>
+<span class="cstat-no" title="statement not covered" >  { key: "portfolio", label: "Portfolio", href: "/portfolio" },</span>
+<span class="cstat-no" title="statement not covered" >  { key: "work", label: "Work", href: "/work" },</span>
+<span class="cstat-no" title="statement not covered" >  { key: "writing", label: "Writing", href: "/writing" },</span>
+<span class="cstat-no" title="statement not covered" >  { key: "gallery", label: "Gallery", href: "/gallery" },</span>
+<span class="cstat-no" title="statement not covered" >  { key: "initiatives", label: "Initiatives", href: "/initiatives" },</span>
+<span class="cstat-no" title="statement not covered" >  { key: "teaching", label: "Teaching", href: "/teaching" },</span>
+<span class="cstat-no" title="statement not covered" >  { key: "speaking", label: "Speaking", href: "/speaking" },</span>
+<span class="cstat-no" title="statement not covered" >  { key: "media", label: "Media", href: "/media" },</span>
+<span class="cstat-no" title="statement not covered" >  { key: "influences", label: "Influences", href: "/influences" },</span>
+<span class="cstat-no" title="statement not covered" >  { key: "services", label: "Services", href: "/services" },</span>
+<span class="cstat-no" title="statement not covered" >  { key: "contact", label: "Contact", href: "/contact" },</span>
+<span class="cstat-no" title="statement not covered" >];</span>
+&nbsp;
+export type PublicSite = {
+  slug: string;
+  display_name: string;
+  navigation: NavigationKey[];
+  social_links: { label: string; url: string }[];
+};
+&nbsp;
+<span class="cstat-no" title="statement not covered" >export async function getPublicSite(): Promise&lt;PublicSite | null&gt; {</span>
+<span class="cstat-no" title="statement not covered" >  await connection();</span>
+<span class="cstat-no" title="statement not covered" >  const slug = process.env.SITE_PROFILE_SLUG;</span>
+<span class="cstat-no" title="statement not covered" >  if (!slug || !/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) return null;</span>
+<span class="cstat-no" title="statement not covered" >  try {</span>
+<span class="cstat-no" title="statement not covered" >    const response = await fetch(new URL(`/api/v1/public/site-settings/${slug}`, process.env.BACKEND_URL ?? "http://localhost:8000"), {</span>
+<span class="cstat-no" title="statement not covered" >      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000),</span>
+<span class="cstat-no" title="statement not covered" >    });</span>
+<span class="cstat-no" title="statement not covered" >    if (!response.ok) return null;</span>
+<span class="cstat-no" title="statement not covered" >    const data: unknown = await response.json();</span>
+<span class="cstat-no" title="statement not covered" >    if (!data || typeof data !== "object" || !("slug" in data) || data.slug !== slug ||</span>
+<span class="cstat-no" title="statement not covered" >        !("display_name" in data) || typeof data.display_name !== "string" ||</span>
+<span class="cstat-no" title="statement not covered" >        !("navigation" in data) || !Array.isArray(data.navigation) ||</span>
+<span class="cstat-no" title="statement not covered" >        !("social_links" in data) || !Array.isArray(data.social_links)) return null;</span>
+<span class="cstat-no" title="statement not covered" >    const visibleKeys: unknown[] = data.navigation;</span>
+<span class="cstat-no" title="statement not covered" >    const navigation = NAVIGATION.filter((item) =&gt; visibleKeys.includes(item.key)).map((item) =&gt; item.key);</span>
+<span class="cstat-no" title="statement not covered" >    const social_links = data.social_links.flatMap((entry: unknown) =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >      if (!entry || typeof entry !== "object" || !("label" in entry) || typeof entry.label !== "string" ||</span>
+<span class="cstat-no" title="statement not covered" >          !("url" in entry) || typeof entry.url !== "string") return [];</span>
+<span class="cstat-no" title="statement not covered" >      try {</span>
+<span class="cstat-no" title="statement not covered" >        const url = new URL(entry.url);</span>
+<span class="cstat-no" title="statement not covered" >        if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return [];</span>
+<span class="cstat-no" title="statement not covered" >        return [{ label: entry.label, url: url.href }];</span>
+<span class="cstat-no" title="statement not covered" >      } catch { return []; }</span>
+<span class="cstat-no" title="statement not covered" >    });</span>
+<span class="cstat-no" title="statement not covered" >    return { slug, display_name: data.display_name, navigation, social_links };</span>
+<span class="cstat-no" title="statement not covered" >  } catch {</span>
+<span class="cstat-no" title="statement not covered" >    return null;</span>
+<span class="cstat-no" title="statement not covered" >  }</span>
+<span class="cstat-no" title="statement not covered" >}</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >export async function getPublicBio(site: PublicSite): Promise&lt;{ name: string; bio: string } | null&gt; {</span>
+<span class="cstat-no" title="statement not covered" >  if (!site.navigation.includes("about")) return null;</span>
+<span class="cstat-no" title="statement not covered" >  try {</span>
+<span class="cstat-no" title="statement not covered" >    const response = await fetch(new URL(`/api/v1/public/profiles/${site.slug}`, process.env.BACKEND_URL ?? "http://localhost:8000"), {</span>
+<span class="cstat-no" title="statement not covered" >      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000),</span>
+<span class="cstat-no" title="statement not covered" >    });</span>
+<span class="cstat-no" title="statement not covered" >    if (!response.ok) return null;</span>
+<span class="cstat-no" title="statement not covered" >    const data: unknown = await response.json();</span>
+<span class="cstat-no" title="statement not covered" >    if (!data || typeof data !== "object" || !("slug" in data) || data.slug !== site.slug ||</span>
+<span class="cstat-no" title="statement not covered" >        !("display_name" in data) || typeof data.display_name !== "string" ||</span>
+<span class="cstat-no" title="statement not covered" >        !("bio" in data) || typeof data.bio !== "string" || !data.bio.trim()) return null;</span>
+<span class="cstat-no" title="statement not covered" >    return { name: data.display_name, bio: data.bio };</span>
+<span class="cstat-no" title="statement not covered" >  } catch { return null; }</span>
+<span class="cstat-no" title="statement not covered" >}</span>
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
+                at 2026-11-30T13:27:15.955Z
+            </div>
+        <script src="../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../sorter.js"></script>
+        <script src="../block-navigation.js"></script>
+    </body>
+</html>
+    

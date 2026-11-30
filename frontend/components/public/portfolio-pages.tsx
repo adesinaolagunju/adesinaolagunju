@@ -1,0 +1,148 @@
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { PortfolioGrid } from "@/components/public/portfolio-grid";
+import { formatRange } from "@/lib/career";
+import { portfolioExternalUrl, portfolioMediaUrl,
+  type PublicLink, type PublicMetric, type PublicProjectDetail, type PublicSection } from "@/lib/portfolio";
+import { getPublicPortfolio, getPublicProject } from "@/lib/public-portfolio";
+import { NAVIGATION } from "@/lib/public-site";
+
+function PortfolioNav() {
+  const links = NAVIGATION.filter((item) => item.key === "portfolio" || item.key === "experience" || item.key === "resume");
+  return <nav aria-label="Portfolio pages" className="career-nav">{links.map((item) =>
+    <Link key={item.key} className="ds-link text-sm" href={item.href}>{item.label}</Link>)}</nav>;
+}
+
+function ExternalLink({ link }: { link: PublicLink }) {
+  const url = portfolioExternalUrl(link.url);
+  if (!url) return null;
+  return <a className="ds-link text-sm" href={url} target="_blank" rel="noopener noreferrer">
+    {link.label}<span className="sr-only"> (opens in a new tab)</span>
+  </a>;
+}
+
+function SectionBlock({ section }: { section: PublicSection }) {
+  return <section id={`section-${section.slug}`} className="portfolio-section">
+    <p className="ds-muted text-xs font-bold uppercase tracking-[.16em]">{section.kind}</p>
+    <h2 className="mt-2 text-2xl font-semibold">{section.title}</h2>
+    <p className="ds-prose mt-3 whitespace-pre-wrap">{section.body}</p>
+  </section>;
+}
+
+function MetricList({ metrics }: { metrics: PublicMetric[] }) {
+  if (!metrics.length) return null;
+  return <dl className="portfolio-metrics">{metrics.map((metric) => <div key={metric.label} className="ds-card">
+    <dt className="ds-muted text-xs font-bold uppercase tracking-[.12em]">{metric.label}</dt>
+    <dd className="mt-2">
+      <span className="text-2xl font-semibold">{metric.value}</span>
+      {metric.evidence_note && <span className="ds-muted mt-2 block text-sm">Evidence: {metric.evidence_note}</span>}
+    </dd>
+  </div>)}</dl>;
+}
+
+function Gallery({ items }: { items: PublicProjectDetail["media"] }) {
+  if (!items.length) return null;
+  return <section aria-labelledby="portfolio-gallery" className="portfolio-section">
+    <h2 id="portfolio-gallery" className="text-2xl font-semibold">Gallery</h2>
+    <div className="portfolio-gallery">{items.map((item, index) => {
+      const url = portfolioMediaUrl(item.url);
+      if (!url) return null;
+      return <figure key={`${item.url}-${index}`}>
+        <Image src={url} alt={item.alt} width={Math.min(item.width, 1200)} height={Math.min(item.height, 800)} className="portfolio-image" />
+        {(item.caption || item.credit) && <figcaption className="ds-muted mt-2 text-sm">
+          {[item.caption, item.credit].filter(Boolean).join(" · ")}
+        </figcaption>}
+      </figure>;
+    })}</div>
+  </section>;
+}
+
+export async function PortfolioPage() {
+  const portfolio = await getPublicPortfolio();
+  if (!portfolio) return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-20">
+    <h1 className="text-3xl font-semibold">Portfolio</h1>
+    <p className="ds-muted mt-4">No approved case studies are available right now.</p>
+    <Link className="ds-link mt-4 inline-block" href="/">Return home</Link>
+  </main>;
+
+  return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
+    <PortfolioNav />
+    <header className="portfolio-hero mt-10">
+      <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">Engineering portfolio</p>
+      <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Selected case studies</h1>
+      {portfolio.headline && <p className="editorial ds-muted mt-4 text-xl">{portfolio.headline}</p>}
+      <p className="ds-muted mt-3 text-sm">Approved public work only. Private and confidential material is never rendered here.</p>
+    </header>
+    <div className="mt-12"><PortfolioGrid portfolio={portfolio} /></div>
+  </main>;
+}
+
+export async function CaseStudyPage({ slug }: { slug: string }) {
+  const project = await getPublicProject(slug);
+  if (!project) notFound();
+  const coverUrl = portfolioMediaUrl(project.cover?.url);
+
+  return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
+    <PortfolioNav />
+    <article className="mt-10">
+      <header className="portfolio-hero">
+        <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">{project.category}</p>
+        <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{project.title}</h1>
+        <p className="ds-muted mt-3">{formatRange(project) || "Dates withheld"}{project.is_ongoing ? " · Ongoing" : ""}</p>
+        {project.summary && <p className="editorial ds-muted mt-5 text-xl">{project.summary}</p>}
+        <p className="ds-muted mt-4 text-sm"><strong>Role:</strong> {project.role}</p>
+      </header>
+      {coverUrl && project.cover && <div className="portfolio-hero-media">
+        <Image src={coverUrl} alt={project.cover.alt} width={Math.min(project.cover.width, 1600)}
+          height={Math.min(project.cover.height, 1000)} className="portfolio-image" priority />
+        {(project.cover.caption || project.cover.credit) && <p className="ds-muted mt-2 text-sm">
+          {[project.cover.caption, project.cover.credit].filter(Boolean).join(" · ")}
+        </p>}
+      </div>}
+
+      <div className="portfolio-layout">
+        <div className="portfolio-main">
+          {project.problem && <section className="portfolio-section"><h2 className="text-2xl font-semibold">Problem</h2>
+            <p className="ds-prose mt-3 whitespace-pre-wrap">{project.problem}</p></section>}
+          {project.solution && <section className="portfolio-section"><h2 className="text-2xl font-semibold">Solution</h2>
+            <p className="ds-prose mt-3 whitespace-pre-wrap">{project.solution}</p></section>}
+          {project.architecture && <section className="portfolio-section"><h2 className="text-2xl font-semibold">Architecture</h2>
+            <p className="ds-prose mt-3 whitespace-pre-wrap">{project.architecture}</p></section>}
+          {project.sections.map((section) => <SectionBlock key={section.slug} section={section} />)}
+          {project.outcomes && <section className="portfolio-section"><h2 className="text-2xl font-semibold">Outcomes</h2>
+            <p className="ds-prose mt-3 whitespace-pre-wrap">{project.outcomes}</p></section>}
+          {project.lessons && <section className="portfolio-section"><h2 className="text-2xl font-semibold">Lessons</h2>
+            <p className="ds-prose mt-3 whitespace-pre-wrap">{project.lessons}</p></section>}
+          <Gallery items={project.media} />
+        </div>
+        <aside className="portfolio-aside" aria-label="Project facts">
+          <section className="ds-card">
+            <h2 className="text-lg font-semibold">Stack</h2>
+            {project.technologies.length ? <ul className="career-tags mt-3">{project.technologies.map((item) =>
+              <li key={item.slug}>{item.name}</li>)}</ul> : <p className="ds-muted mt-2 text-sm">Not published.</p>}
+          </section>
+          <section className="ds-card">
+            <h2 className="text-lg font-semibold">Outcomes and evidence</h2>
+            {project.metrics.length ? <div className="mt-3"><MetricList metrics={project.metrics} /></div>
+              : <p className="ds-muted mt-2 text-sm">No approved public metrics.</p>}
+          </section>
+          {project.links.length > 0 && <section className="ds-card">
+            <h2 className="text-lg font-semibold">External links</h2>
+            <ul className="mt-3 grid gap-2">{project.links.map((item) => <li key={`${item.label}-${item.url}`}>
+              <ExternalLink link={item} /></li>)}</ul>
+          </section>}
+        </aside>
+      </div>
+
+      {project.related_projects.length > 0 && <section className="portfolio-related" aria-labelledby="related-heading">
+        <h2 id="related-heading" className="text-2xl font-semibold">Related work</h2>
+        <ul className="portfolio-related-list">{project.related_projects.map((item) => <li key={item.slug}>
+          <Link className="ds-link" href={`/portfolio/${item.slug}`}>{item.title}</Link>
+          <span className="ds-muted text-sm"> · {item.category}</span>
+        </li>)}</ul>
+      </section>}
+      <p className="mt-12"><Link className="ds-link" href="/portfolio">Back to all case studies</Link></p>
+    </article>
+  </main>;
+}

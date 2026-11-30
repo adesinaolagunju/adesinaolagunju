@@ -1,0 +1,9 @@
+# Initiatives, teaching, speaking and media
+
+The `Initiative`, `Programme`, `TeachingResource`, `SpeakingEvent` and `MediaAppearance` records are profile-scoped and use the existing draft/approval/scheduled publication lifecycle. Public endpoints require a published profile and site settings and return only approved, due, published records. Public metrics are returned only when explicitly marked verified. Public video IDs are returned only when rights are approved; the page creates a YouTube privacy-enhanced iframe only after a reader chooses to load it. Attachment URLs are returned only when rights are approved and the asset is ready and public.
+
+`Programme.launch_date` is the platform launch date, while `start_date` and `end_date` are event or cohort dates. Duration, areas and certificates are editorial fields. No AiCE or other programme is automatically seeded or published; an authorized owner must supply and approve the real record and its supporting facts. No student counts or testimonials are generated.
+
+Public pages: `/initiatives`, `/teaching`, `/speaking`, `/media`. Public API: `GET /api/v1/public/professional/{initiatives,programmes,teaching,speaking,media}`. Admin list/create and update/archive APIs are under `/api/v1/admin/professional/<kind>` and `/<id>`, with matching allowlisted `/api/studio/professional-<kind>` BFF routes. Studio entry point: `/admin/professional`.
+
+The current media library handles images only, so attachments here are limited to media-library image assets; PDF and other file attachments are not supported. The backend supports programme-to-initiative and teaching-to-programme links, but the Studio form does not yet edit those relationships. Public list endpoints are capped at 500 entries and are excluded from the generated public OpenAPI schema.

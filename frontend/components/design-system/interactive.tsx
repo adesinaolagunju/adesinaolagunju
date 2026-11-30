@@ -2,7 +2,6 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Button } from "./primitives";
 
 export function Reveal({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion();
@@ -29,6 +28,7 @@ export function Tabs({ items }: { items: { label: string; content: ReactNode }[]
 
 export function ExampleDialog() {
   const ref = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const title = useId();
-  return <><Button variant="secondary" type="button" onClick={() => ref.current?.showModal()}>Open dialog</Button><dialog ref={ref} aria-labelledby={title} className="ds-card m-auto w-[min(90vw,28rem)] backdrop:bg-black/60"><h3 id={title} className="text-xl font-semibold">A considered decision</h3><p className="ds-muted mt-3">Use a short explanation before an important action.</p><div className="mt-6 flex justify-end"><Button type="button" onClick={() => ref.current?.close()}>Close dialog</Button></div></dialog></>;
+  return <><button ref={trigger} type="button" className="ds-button ds-button-secondary" onClick={() => ref.current?.showModal()}>Open dialog</button><dialog ref={ref} aria-labelledby={title} className="ds-dialog" onClose={() => trigger.current?.focus()} onCancel={(event) => { event.preventDefault(); ref.current?.close(); }}><h2 id={title} className="text-xl font-semibold">A considered decision</h2><p className="ds-muted mt-3">Use a short explanation before an important action.</p><div className="mt-6 flex justify-end"><button type="button" autoFocus className="ds-button ds-button-primary" onClick={() => ref.current?.close()}>Close dialog</button></div></dialog></>;
 }

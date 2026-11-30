@@ -1,0 +1,150 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend regression
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: phase29-isolated-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHON_DOTENV_DISABLED: "1"
+      SECRET_KEY: isolated-test-key
+      POSTGRES_TEST_URL: postgresql://postgres:phase29-isolated-only@127.0.0.1:5432/postgres
+      TEST_DATABASE_NAME: test_phase29_ci
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Create isolated virtual environment
+        run: python -m venv venv
+
+      - name: Install backend dependencies
+        run: |
+          venv/bin/python -m pip install --upgrade pip
+          venv/bin/python -m pip install -r requirements-dev.txt
+
+      - name: Django configuration and migration checks
+        env:
+          DJANGO_SETTINGS_MODULE: config.test_settings
+        run: |
+          venv/bin/python manage.py check
+          venv/bin/python manage.py makemigrations --check --dry-run --noinput
+
+      - name: Production configuration validation
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          DEBUG: "False"
+          SECRET_KEY: phase30-synthetic-secret-key-long-enough
+          DATABASE_URL: postgresql://placeholder:placeholder@127.0.0.1:5432/placeholder
+          ALLOWED_HOSTS: api.staging.example.test
+          CSRF_TRUSTED_ORIGINS: https://app.staging.example.test
+          JWT_SIGNING_KEY: phase30-synthetic-jwt-key-long-enough
+          INTERNAL_AUTH_SECRET: phase30-synthetic-internal-key-long-enough
+          TRUST_X_FORWARDED_PROTO: "True"
+          SECURE_HSTS_INCLUDE_SUBDOMAINS: "True"
+          ANALYTICS_ENABLED: "False"
+        run: venv/bin/python manage.py check --deploy
+
+      - name: Full suite and coverage on disposable PostgreSQL
+        env:
+          DJANGO_SETTINGS_MODULE: config.postgres_test_settings
+        run: |
+          mkdir -p ../report/assets/phase-29
+          venv/bin/coverage run --rcfile=.coveragerc manage.py test tests --verbosity 1
+          venv/bin/coverage report --rcfile=.coveragerc
+          venv/bin/coverage xml --rcfile=.coveragerc
+          venv/bin/coverage html --rcfile=.coveragerc
+
+      - name: Upload backend coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase29-backend-coverage
+          path: report/assets/phase-29/backend-coverage*
+          if-no-files-found: warn
+
+  frontend:
+    name: Frontend regression
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      BACKEND_URL: http://127.0.0.1:14201
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:14200
+      INTERNAL_AUTH_SECRET: phase29-isolated-only-secret-name
+      SITE_PROFILE_SLUG: fixture
+      CLOUDINARY_CLOUD_NAME: test-cloud
+      NEWSLETTER_ENABLED: "true"
+      NEWSLETTER_PRIVACY_URL: https://example.test/privacy
+      NEWSLETTER_PRIVACY_POLICY_VERSION: "2026-01"
+      NEWSLETTER_SENDER_NAME: Fixture sender
+      NEWSLETTER_MAILING_ADDRESS: Fixture address
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests with coverage
+        run: npm run test:unit:coverage
+
+      - name: Production build
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        run: npm run test:e2e
+
+      - name: Upload frontend evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase29-frontend-evidence
+          path: report/assets/phase-29
+          if-no-files-found: warn

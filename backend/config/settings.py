@@ -36,6 +36,16 @@ def env_bool(name, default):
     raise ImproperlyConfigured(f'{name} must be a boolean.')
 
 
+def env_int(name, default, minimum, maximum):
+    try:
+        value = int(os.environ.get(name, str(default)))
+    except ValueError:
+        raise ImproperlyConfigured(f'{name} must be an integer.') from None
+    if not minimum <= value <= maximum:
+        raise ImproperlyConfigured(f'{name} must be between {minimum} and {maximum}.')
+    return value
+
+
 def env_list(name, default=''):
     return [item.strip() for item in os.environ.get(name, default).split(',') if item.strip()]
 
@@ -56,7 +66,26 @@ if not DEBUG and (not ALLOWED_HOSTS or '*' in ALLOWED_HOSTS):
 
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_HTTPONLY = True
+CSRF_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
 SECURE_SSL_REDIRECT = not DEBUG
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+X_FRAME_OPTIONS = 'DENY'
+
+# HSTS is safe to enable in local development only when the browser is already
+# using HTTPS. Keep the production default explicit and review the preload flag
+# with the deployment owner before advertising it.
+SECURE_HSTS_SECONDS = env_int('SECURE_HSTS_SECONDS', 31536000 if not DEBUG else 0, 0, 63072000)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool('SECURE_HSTS_INCLUDE_SUBDOMAINS', not DEBUG)
+SECURE_HSTS_PRELOAD = env_bool('SECURE_HSTS_PRELOAD', False)
+
+# Set TRUST_X_FORWARDED_PROTO only when Django is behind a trusted proxy that
+# overwrites X-Forwarded-Proto. Otherwise an untrusted client could spoof it.
+TRUST_X_FORWARDED_PROTO = env_bool('TRUST_X_FORWARDED_PROTO', False)
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') if TRUST_X_FORWARDED_PROTO else None
 
 
 # Application definition
@@ -76,6 +105,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'core.middleware.RequestIDMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -97,6 +127,7 @@ SPECTACULAR_SETTINGS = {
     'TITLE': 'Personal Brand API',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
+    'ENUM_NAME_OVERRIDES': {'EndPrecisionEnum': 'core.models.DATE_PRECISION_CHOICES'},
 }
 
 TEMPLATES = [
@@ -134,7 +165,11 @@ if DATABASE_URL:
     if parsed_database_url.hostname not in ('localhost', '127.0.0.1', '::1'):
         if database.get('OPTIONS', {}).get('sslmode', 'require') not in ('require', 'verify-ca', 'verify-full'):
             raise ImproperlyConfigured('Hosted PostgreSQL requires SSL.')
+        # Hosted poolers (for example Supabase transaction mode) do not support
+        # auto-prepared statements. Django opens short-lived connections here,
+        # so disabling auto-prepare preserves pooler compatibility.
         database.setdefault('OPTIONS', {}).setdefault('sslmode', 'require')
+        database['OPTIONS'].setdefault('prepare_threshold', 0)
     test_name = os.environ.get('TEST_DATABASE_NAME', '')
     if test_name:
         if not test_name.startswith('test_') or test_name == database['NAME']:
@@ -150,10 +185,75 @@ CLOUDINARY_CLOUD_NAME = os.environ.get('CLOUDINARY_CLOUD_NAME', '')
 CLOUDINARY_API_KEY = os.environ.get('CLOUDINARY_API_KEY', '')
 CLOUDINARY_API_SECRET = os.environ.get('CLOUDINARY_API_SECRET', '')
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
+NEWSLETTER_ENABLED = env_bool('NEWSLETTER_ENABLED', False)
+NEWSLETTER_SITE_URL = os.environ.get('NEWSLETTER_SITE_URL', '')
+PUBLIC_SITE_URL = os.environ.get('PUBLIC_SITE_URL', '')
+NEWSLETTER_PRIVACY_POLICY_VERSION = os.environ.get('NEWSLETTER_PRIVACY_POLICY_VERSION', '')
+NEWSLETTER_CAMPAIGNS_ENABLED = env_bool('NEWSLETTER_CAMPAIGNS_ENABLED', False)
+NEWSLETTER_SENDER_NAME = os.environ.get('NEWSLETTER_SENDER_NAME', '')
+NEWSLETTER_MAILING_ADDRESS = os.environ.get('NEWSLETTER_MAILING_ADDRESS', '')
+NEWSLETTER_PRIVACY_URL = os.environ.get('NEWSLETTER_PRIVACY_URL', '')
+NEWSLETTER_TEST_SEND_ENABLED = env_bool('NEWSLETTER_TEST_SEND_ENABLED', False)
+NEWSLETTER_TEST_RECIPIENTS = [value.strip().lower() for value in os.environ.get('NEWSLETTER_TEST_RECIPIENTS', '').split(',') if value.strip()]
+# Provider idempotency keys expire after 24 hours; retries never extend past that window.
+NEWSLETTER_MAX_ATTEMPTS = env_int('NEWSLETTER_MAX_ATTEMPTS', 3, 1, 5)
+NEWSLETTER_RETRY_BASE_SECONDS = env_int('NEWSLETTER_RETRY_BASE_SECONDS', 300, 1, 86400)
+NEWSLETTER_RETRY_MAX_SECONDS = env_int('NEWSLETTER_RETRY_MAX_SECONDS', 3600, 1, 86400)
+NEWSLETTER_IDEMPOTENCY_RETENTION_SECONDS = env_int('NEWSLETTER_IDEMPOTENCY_RETENTION_SECONDS', 86400, 3600, 86400)
+NEWSLETTER_LEASE_SECONDS = env_int('NEWSLETTER_LEASE_SECONDS', 120, 30, 900)
+NEWSLETTER_CONFIRM_RESEND_COOLDOWN_SECONDS = env_int('NEWSLETTER_CONFIRM_RESEND_COOLDOWN_SECONDS', 300, 30, 86400)
+NEWSLETTER_REPLACEMENT_COOLDOWN_SECONDS = env_int('NEWSLETTER_REPLACEMENT_COOLDOWN_SECONDS', 600, 30, 86400)
+
+# Retention (days). These are manual, opt-in policies: nothing is deleted automatically.
+# Each value is deliberately explicit so the effect of changing it is reviewable.
+# Unconfirmed subscribers: pending opt-ins that never confirmed. Cleanup removes the address
+# but always leaves a privacy suppression, so a later subscribe still requires fresh consent.
+# Lower values minimise stored personal data; higher values preserve abandoned signups longer.
+NEWSLETTER_RETENTION_UNCONFIRMED_DAYS = env_int('NEWSLETTER_RETENTION_UNCONFIRMED_DAYS', 30, 1, 3650)
+# Used/expired token hashes: confirmation and unsubscribe links no longer needed. Lower values
+# reduce stale link material; higher values keep audit trail hashes for longer.
+NEWSLETTER_RETENTION_TOKEN_DAYS = env_int('NEWSLETTER_RETENTION_TOKEN_DAYS', 7, 1, 365)
+# Transactional outbox rows and their privacy-safe attempt records. Lower values reduce delivery
+# metadata storage; higher values preserve longer operational history. Never stores raw tokens.
+NEWSLETTER_RETENTION_OUTBOX_DAYS = env_int('NEWSLETTER_RETENTION_OUTBOX_DAYS', 30, 1, 3650)
+# Campaign delivery and test-delivery rows plus privacy-safe attempt records. Lower values reduce
+# per-recipient history; higher values preserve longer campaign reporting. No addresses are stored.
+NEWSLETTER_RETENTION_DELIVERY_DAYS = env_int('NEWSLETTER_RETENTION_DELIVERY_DAYS', 90, 1, 3650)
+# Administrative newsletter audit records. Lower values reduce staff-action history; higher values
+# preserve longer accountability. Audit rows never contain subscriber addresses or tokens.
+NEWSLETTER_RETENTION_AUDIT_DAYS = env_int('NEWSLETTER_RETENTION_AUDIT_DAYS', 365, 1, 3650)
+# Suppression records: the "do not email" list. 0 (default) means never delete; any positive value
+# deletes old entries only when no subscriber row remains for that address. Deleting a suppression
+# allows a future explicit opt-in to receive mail again and removes proof of a prior opt-out.
+NEWSLETTER_RETENTION_SUPPRESSION_DAYS = env_int('NEWSLETTER_RETENTION_SUPPRESSION_DAYS', 0, 0, 3650)
+
+# Abuse limits. All budgets are shared, database-backed and keyed only by HMAC-derived identifiers.
+# Cooldown between repeated subscribe requests for one normalized address.
+NEWSLETTER_SUBSCRIBE_COOLDOWN_SECONDS = env_int('NEWSLETTER_SUBSCRIBE_COOLDOWN_SECONDS', 60, 0, 86400)
+# Failed token verifications allowed per token per hour (all verification attempts count).
+NEWSLETTER_TOKEN_VERIFY_LIMIT = env_int('NEWSLETTER_TOKEN_VERIFY_LIMIT', 10, 1, 100)
+# Per-hour budgets for shared scopes, authenticated BFF clients and normalized addresses.
+NEWSLETTER_REQUEST_LIMIT = env_int('NEWSLETTER_REQUEST_LIMIT', 100, 1, 10000)
+NEWSLETTER_CLIENT_LIMIT = env_int('NEWSLETTER_CLIENT_LIMIT', 30, 1, 10000)
+NEWSLETTER_ADDRESS_LIMIT = env_int('NEWSLETTER_ADDRESS_LIMIT', 5, 1, 1000)
+NEWSLETTER_TOKEN_LIMIT = env_int('NEWSLETTER_TOKEN_LIMIT', 100, 1, 10000)
+# Hard cap on rows in a single subscriber CSV export.
+NEWSLETTER_EXPORT_MAX_ROWS = env_int('NEWSLETTER_EXPORT_MAX_ROWS', 50000, 100, 1000000)
+
+# Phase 26: first-party aggregate analytics. External analytics remain disabled; there is no
+# provider integration, cookie, fingerprint or raw event log.
+ANALYTICS_ENABLED = env_bool('ANALYTICS_ENABLED', True)
+ANALYTICS_INGEST_SECRET = os.environ.get('ANALYTICS_INGEST_SECRET', '')
+ANALYTICS_RETENTION_DAYS = env_int('ANALYTICS_RETENTION_DAYS', 90, 1, 365)
+ANALYTICS_AUDIT_RETENTION_DAYS = env_int('ANALYTICS_AUDIT_RETENTION_DAYS', 365, 30, 3650)
+EXTERNAL_ANALYTICS_PROVIDER = ''
+EXTERNAL_ANALYTICS_ENABLED = False
+
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', '')
 CONTACT_RECEIVER_EMAIL = os.environ.get('CONTACT_RECEIVER_EMAIL', '')
 JWT_SIGNING_KEY = os.environ.get('JWT_SIGNING_KEY', '')
 INTERNAL_AUTH_SECRET = os.environ.get('INTERNAL_AUTH_SECRET', '')
+ADMIN_TOTP_ATTEMPT_LIMIT = env_int('ADMIN_TOTP_ATTEMPT_LIMIT', 5, 3, 20)
 if JWT_SIGNING_KEY and JWT_SIGNING_KEY == SECRET_KEY:
     raise ImproperlyConfigured('JWT_SIGNING_KEY must differ from SECRET_KEY.')
 if JWT_SIGNING_KEY and len(JWT_SIGNING_KEY) < 32:
@@ -197,7 +297,12 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
 # Avoid SQL query/parameter logging, including when DEBUG is enabled.
 LOGGING = {
@@ -209,5 +314,6 @@ LOGGING = {
     'loggers': {
         'django.db.backends': {'level': 'WARNING'},
         'core.auth': {'handlers': ['auth_audit'], 'level': 'INFO', 'propagate': False},
+        'core.analytics': {'handlers': ['auth_audit'], 'level': 'ERROR', 'propagate': False},
     },
 }

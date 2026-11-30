@@ -36,7 +36,11 @@ function safeImageUrl(value: string | null): string | null {
   }
 }
 
-export function MediaLibrary({ onSelect }: { onSelect?: (asset: MediaAsset) => void }) {
+export function MediaLibrary({ onSelect, label = "Media library", dialogId = "media-library-title" }: {
+  onSelect?: (asset: MediaAsset) => void;
+  label?: string;
+  dialogId?: string;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [items, setItems] = useState<MediaAsset[]>([]);
   const [visibility, setVisibility] = useState("");
@@ -122,9 +126,9 @@ export function MediaLibrary({ onSelect }: { onSelect?: (asset: MediaAsset) => v
 
   return (
     <>
-      <button type="button" className="rounded border px-4 py-2" onClick={() => { dialog.current?.showModal(); void load(); }}>Media library</button>
-      <dialog ref={dialog} aria-labelledby="media-library-title" className="m-auto max-h-[90vh] w-[min(96vw,64rem)] overflow-y-auto rounded-xl bg-white p-6 text-black backdrop:bg-black/60">
-        <div className="flex items-center justify-between gap-4"><h2 id="media-library-title" className="text-xl font-semibold">Media library</h2><button type="button" onClick={() => dialog.current?.close()} className="rounded border px-3 py-2">Close</button></div>
+      <button type="button" className="ds-button ds-button-secondary" onClick={() => { dialog.current?.showModal(); void load(); }}>{label}</button>
+      <dialog ref={dialog} aria-labelledby={dialogId} className="m-auto max-h-[90vh] w-[min(96vw,64rem)] overflow-y-auto rounded-xl bg-white p-6 text-black backdrop:bg-black/60">
+        <div className="flex items-center justify-between gap-4"><h2 id={dialogId} className="text-xl font-semibold">{label}</h2><button type="button" onClick={() => dialog.current?.close()} className="rounded border px-3 py-2">Close</button></div>
         {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
         {message && <p role="status" className="mt-4 text-green-700">{message}</p>}
         <form onSubmit={upload} className="mt-6 grid gap-4 border-b pb-6 md:grid-cols-2">
@@ -137,7 +141,7 @@ export function MediaLibrary({ onSelect }: { onSelect?: (asset: MediaAsset) => v
           {preview && <div className="relative h-48 overflow-hidden rounded border"><Image src={preview} alt="Selected image crop preview" fill unoptimized sizes="(min-width: 768px) 40vw, 90vw" style={{ objectFit: "cover", objectPosition: `${x}% ${y}%` }} /></div>}
           <div className="self-end"><button disabled={progress !== null} className="rounded bg-black px-4 py-2 text-white disabled:opacity-50">{progress === null ? "Upload or retry" : `Uploading ${progress}%`}</button>{progress !== null && <progress className="mt-2 block w-full" value={progress} max={100}>{progress}%</progress>}</div>
         </form>
-        <div className="mt-6 flex flex-wrap gap-3"><input aria-label="Search alt text" className="rounded border p-2" placeholder="Search alt text" value={search} onChange={(event) => setSearch(event.target.value)} /><select aria-label="Filter by visibility" className="rounded border p-2" value={visibility} onChange={(event) => setVisibility(event.target.value)}><option value="">All visibility</option><option value="public">Public</option><option value="private">Private</option></select><button type="button" onClick={() => void load()} className="rounded border px-4 py-2">Apply filters</button></div>
+        <div className="mt-6 flex flex-wrap gap-3"><input aria-label="Search alt text" className="rounded border p-2" placeholder="Search alt text" value={search} onChange={(event) => setSearch(event.target.value)} /><select aria-label="Filter by visibility" className="rounded border p-2" value={visibility} onChange={(event) => setVisibility(event.target.value)}><option value="">All visibility</option><option value="public">Public</option><option value="private">Private</option></select><button type="button" onClick={() => void load()} className="ds-button ds-button-secondary">Apply filters</button></div>
         {items.length === 0 ? <p className="mt-5">No assets found.</p> : <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map((item) => {
           const url = safeImageUrl(item.url);
           return <li key={item.id} className="rounded border p-3">

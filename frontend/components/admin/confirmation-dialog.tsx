@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 export function ConfirmationDialog({ title, description, onConfirm }: {
   title: string;
@@ -8,15 +8,28 @@ export function ConfirmationDialog({ title, description, onConfirm }: {
   onConfirm: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    const restore = () => trigger.current?.focus();
+    element.addEventListener("close", restore);
+    return () => element.removeEventListener("close", restore);
+  }, []);
+
   return (
     <>
-      <button type="button" onClick={() => dialog.current?.showModal()} className="rounded border px-4 py-2">Continue</button>
-      <dialog ref={dialog} aria-labelledby="confirmation-title" className="m-auto max-w-md rounded-lg p-6 text-black backdrop:bg-black/60">
-        <h2 id="confirmation-title" className="text-lg font-semibold">{title}</h2>
-        <p className="mt-3">{description}</p>
-        <div className="mt-6 flex gap-3">
-          <button type="button" onClick={() => dialog.current?.close()} className="rounded border px-4 py-2">Cancel</button>
-          <button type="button" onClick={() => { dialog.current?.close(); onConfirm(); }} className="rounded bg-black px-4 py-2 text-white">Confirm</button>
+      <button ref={trigger} type="button" onClick={() => dialog.current?.showModal()}
+        className="ds-button ds-button-secondary" aria-haspopup="dialog">Continue</button>
+      <dialog ref={dialog} aria-labelledby={titleId} className="ds-dialog"
+        onCancel={(event) => { event.preventDefault(); dialog.current?.close(); }}>
+        <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
+        <p className="ds-muted mt-3">{description}</p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <button type="button" onClick={() => dialog.current?.close()} className="ds-button ds-button-secondary" autoFocus>Cancel</button>
+          <button type="button" onClick={() => { dialog.current?.close(); onConfirm(); }} className="ds-button ds-button-primary">Confirm</button>
         </div>
       </dialog>
     </>

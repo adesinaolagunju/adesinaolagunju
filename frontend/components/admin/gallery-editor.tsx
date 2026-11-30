@@ -1,0 +1,109 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { MediaLibrary } from "@/components/admin/media-library";
+import { studioRequest } from "@/lib/studio-client";
+
+type Entry = { id: number; profile: number; asset: number; title: string; slug: string; alt: string;
+  caption: string; story: string; location: string; credit: string; consent: boolean; status: string; revision: number };
+type Profile = { id: number; display_name: string };
+type Taxonomy = { id: number; name: string; slug: string; status: string; revision: number };
+
+export function GalleryEditor() {
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [profile, setProfile] = useState(0);
+  const [asset, setAsset] = useState(0);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [kind, setKind] = useState<"albums" | "categories" | "tags">("albums");
+  const [terms, setTerms] = useState<Taxonomy[]>([]);
+  const [editing, setEditing] = useState<Entry | null>(null);
+  const load = useCallback(async () => {
+    try {
+      const [items, persons, taxonomy] = await Promise.all([
+        studioRequest<{ results: Entry[] }>("/api/studio/gallery-entries"),
+        studioRequest<{ results: Profile[] }>("/api/studio/profiles"),
+        studioRequest<{ results: Taxonomy[] }>(`/api/studio/gallery-${kind}`),
+      ]);
+      setEntries(items.results); setProfiles(persons.results); setTerms(taxonomy.results);
+      setProfile((value) => value || persons.results[0]?.id || 0); setError("");
+    } catch { setError("Unable to load gallery. Check your connection and permissions."); }
+  }, [kind]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
+
+  async function create(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); const element = event.currentTarget; const form = new FormData(element);
+    try {
+      await studioRequest("/api/studio/gallery-entries", "POST", { profile, asset, title: form.get("title"),
+        slug: form.get("slug"), alt: form.get("alt"), caption: form.get("caption"), story: form.get("story"),
+        credit: form.get("credit"), location: form.get("location"), consent: form.has("consent") });
+      element.reset(); setAsset(0); setMessage("Draft created."); await load();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to save."); }
+  }
+  async function batch(action: "reorder" | "publish", ids: number[]) {
+    if (!ids.length || (action === "publish" && !window.confirm(`Publish ${ids.length} selected images? Public assets become visible.`))) return;
+    try {
+      await studioRequest(`/api/studio/gallery-${action}`, "POST", { confirm: action === "publish",
+        items: ids.map((id) => ({ id, expected_revision: entries.find((entry) => entry.id === id)?.revision })) });
+      setSelected([]); setMessage(`${action === "publish" ? "Published" : "Reordered"}.`); await load();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to update."); }
+  }
+  async function taxonomy(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); const element = event.currentTarget; const form = new FormData(element);
+    try {
+      await studioRequest(`/api/studio/gallery-${kind}`, "POST", { profile, name: form.get("name"), slug: form.get("slug") });
+      element.reset(); await load(); setMessage("Draft taxonomy created.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to save taxonomy."); }
+  }
+  async function publishTerm(term: Taxonomy) {
+    if (!window.confirm(`Publish ${term.name}?`)) return;
+    try {
+      await studioRequest(`/api/studio/gallery-${kind}/${term.id}`, "PATCH", { expected_revision: term.revision,
+        status: "published", approved: true, publish_at: new Date().toISOString() });
+      await load(); setMessage("Taxonomy published.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to publish taxonomy."); }
+  }
+  async function saveEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!editing) return; const form = new FormData(event.currentTarget);
+    try {
+      await studioRequest(`/api/studio/gallery-entries/${editing.id}`, "PATCH", { expected_revision: editing.revision,
+        title: form.get("title"), slug: form.get("slug"), alt: form.get("alt"), caption: form.get("caption"),
+        story: form.get("story"), location: form.get("location"), credit: form.get("credit"), consent: form.has("consent") });
+      setEditing(null); await load(); setMessage("Entry saved.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to save."); }
+  }
+  return <div className="space-y-7"><h1 className="text-3xl font-semibold">Gallery management</h1>
+    <p className="ds-muted">Upload images in the media library, then create consent-checked gallery entries. Public media URLs are accessible before publication.</p>
+    {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
+    <label className="ds-label">Profile<select className="ds-input" value={profile} onChange={(e) => setProfile(Number(e.target.value))}>
+      <option value={0}>Choose profile</option>{profiles.map((item) => <option key={item.id} value={item.id}>{item.display_name}</option>)}</select></label>
+    <section className="ds-card"><h2 className="text-xl font-semibold">Create draft</h2>
+      <MediaLibrary label="Choose or upload image" onSelect={(item) => setAsset(item.id)} /><p>Selected asset: {asset || "none"}</p>
+      <form onSubmit={create} className="grid gap-3 mt-4">{(["title", "slug", "alt", "caption", "location", "credit"] as const).map((name) =>
+        <label key={name} className="ds-label">{name}<input name={name} className="ds-input" required={["title", "slug", "alt"].includes(name)} /></label>)}
+        <label className="ds-label">Story<textarea name="story" className="ds-input" /></label>
+        <label><input type="checkbox" name="consent" /> Consent confirmed</label>
+        <button disabled={!asset || !profile} className="ds-button ds-button-primary">Create draft</button></form></section>
+    <section className="ds-card"><h2 className="text-xl font-semibold">Gallery entries</h2>
+      <div className="flex flex-wrap gap-3 my-4"><button type="button" className="ds-button ds-button-secondary" onClick={() => void batch("publish", selected)}>Publish selected</button>
+        <button type="button" className="ds-button ds-button-secondary" onClick={() => void batch("reorder", entries.map((entry) => entry.id))}>Save displayed order</button></div>
+      <ul className="grid gap-3">{entries.map((item, index) => <li key={item.id} className="ds-card">
+        <label><input type="checkbox" checked={selected.includes(item.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, item.id] : selected.filter((id) => id !== item.id))} /> {item.title} · {item.status}</label>
+        <div className="flex flex-wrap gap-3"><button type="button" className="ds-link" onClick={() => setEditing(item)}>Edit metadata</button>
+          <button type="button" className="ds-link" disabled={index === 0} onClick={() => setEntries((old) => { const copy = [...old]; [copy[index - 1], copy[index]] = [copy[index], copy[index - 1]]; return copy; })}>Move up</button></div>
+      </li>)}</ul>
+    </section>
+    {editing && <section className="ds-card"><h2 className="text-xl font-semibold">Edit {editing.title}</h2><form onSubmit={saveEdit} className="grid gap-3 mt-4">
+      {(["title", "slug", "alt", "caption", "location", "credit"] as const).map((name) => <label key={name} className="ds-label">{name}<input className="ds-input" name={name} defaultValue={editing[name]} required={["title", "slug", "alt"].includes(name)} /></label>)}
+      <label className="ds-label">Story<textarea className="ds-input" name="story" defaultValue={editing.story} /></label><label><input type="checkbox" name="consent" defaultChecked={editing.consent} /> Consent confirmed</label>
+      <button className="ds-button ds-button-primary">Save metadata</button><button type="button" className="ds-link" onClick={() => setEditing(null)}>Cancel</button></form></section>}
+    <section className="ds-card"><h2 className="text-xl font-semibold">Taxonomy</h2><form onSubmit={taxonomy} className="grid gap-3 mt-4">
+      <label className="ds-label">Type<select className="ds-input" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}><option value="albums">Albums</option><option value="categories">Categories</option><option value="tags">Tags</option></select></label>
+      <label className="ds-label">Name<input name="name" required className="ds-input" /></label><label className="ds-label">Slug<input name="slug" required className="ds-input" /></label>
+      <button disabled={!profile} className="ds-button ds-button-secondary">Create draft term</button></form>
+      <ul>{terms.map((term) => <li key={term.id}>{term.name} · {term.status} {term.status !== "published" &&
+        <button type="button" className="ds-link" onClick={() => void publishTerm(term)}>Publish</button>}</li>)}</ul></section>
+  </div>;
+}

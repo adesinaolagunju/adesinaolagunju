@@ -2,14 +2,79 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularJSONAPIView
 
 from .views import LiveView, ReadyView
-from .auth_views import LoginView, LogoutView, MeView, RefreshView, RevokeAllView
-from .content_views import ProfileAdminView, ProfileDetail, ProfileList, PublicSiteIdentityView
+from .auth_views import (LoginView, LogoutView, MeView, RefreshView, RevokeAllView, SecurityOverviewView,
+                         SessionRevokeView, TwoFactorDisableView, TwoFactorEnableView,
+                         TwoFactorRecoveryCodesView, TwoFactorSetupView)
+from .content_views import ProfileAdminView, ProfileDetail, ProfileList, PublicSiteIdentityView, StudioOverviewView, StudioProfilesView
 from .media_views import MediaDetailView, MediaListView
+from .home_views import PublicHomepageView
+from .search_views import PublicSearchView
+from .seo_views import PublicStructuredIdentityView
+from .knowledge_views import PublicDiscoveryView
+from .contact_views import ContactSubmitView, ContactInboxView, ContactInboxDetailView, ContactRetryView
+from .newsletter_views import (SubscribeView, NewsletterTokenView, NewsletterSubscribersView,
+                               NewsletterCampaignsView, NewsletterCampaignDetailView,
+                               NewsletterSubscriberDetailView, NewsletterExportView, NewsletterCampaignActionView,
+                               NewsletterReplacementView, NewsletterResendView, NewsletterCampaignDeliveriesView,
+                               NewsletterOutboxView, NewsletterOneClickView, NewsletterOverviewView,
+                                NewsletterSuppressionsView, NewsletterSuppressionDetailView, NewsletterConfigView,
+                                NewsletterDeliveriesView, NewsletterDeliveryRetryView, NewsletterStatusView)
+from .professional_views import PublicProfessionalList, ProfessionalAdminList, ProfessionalAdminDetail
+from .influences_views import PublicInfluenceView, PublicServiceView, EditorialAdminList, EditorialAdminDetail
+from .gallery_views import (PublicGalleryView, PublicGalleryDetailView, GalleryAdminEntries, GalleryAdminEntry,
+                            GalleryAdminTaxonomy, GalleryAdminTaxonomyDetail, GalleryAdminBatch)
+from .identity_views import IdentityAdminDetail, IdentityAdminList, IdentityPortraitView, IdentityReorderView, IdentitySettingsView, PublicIdentityView
+from .career_views import (CareerAdminDetail, CareerAdminList, CareerCredentialImportView, PublicCareerView,
+                            PublicResumePdfView, PublicResumeView)
+from .portfolio_views import (PortfolioAdminDetail, PortfolioAdminList, PortfolioAdminPreview,
+                               PortfolioAdminTechnologyDetail, PortfolioAdminTechnologyList, PublicPortfolioView,
+                               PublicProjectView)
+from .article_views import (PublicArticleView, PublicWritingTaxonomyView, PublicWritingView, PublicReadingListView,
+                            PublicReadingDetailView, PublicReadingCategoryView, PublicReadingTagView,
+                            WritingArticleAutosaveView, WritingArticleDetail, WritingArticleDraftView,
+                            WritingArticleList, WritingArticlePreview, WritingArticlePublishView,
+                            WritingArticleRestoreView, WritingArticleRevisionListView, WritingCategoryDetail,
+                            WritingCategoryList, WritingTagDetail, WritingTagList)
+
+from .analytics_views import (AdminAuditListView, AnalyticsIngestView, AnalyticsOverviewView,
+                              PrivacyAdminView, PublicPrivacyView)
 
 public_patterns = ([
     path('profiles', ProfileList.as_view(), name='profile-list'),
     path('profiles/<slug:slug>', ProfileDetail.as_view(), name='profile-detail'),
     path('site-settings/<slug:slug>', PublicSiteIdentityView.as_view(), name='site-identity'),
+    path('identity/<slug:slug>', PublicIdentityView.as_view(), name='identity'),
+    path('career/<slug:slug>', PublicCareerView.as_view(), name='career'),
+    path('resume/<slug:slug>', PublicResumeView.as_view(), name='resume'),
+    path('resume/<slug:slug>/pdf', PublicResumePdfView.as_view(), name='resume-pdf'),
+    path('portfolio', PublicPortfolioView.as_view(), name='portfolio'),
+    path('portfolio/<slug:slug>', PublicProjectView.as_view(), name='portfolio-project'),
+    path('writing', PublicWritingView.as_view(), name='writing'),
+    path('writing/taxonomy', PublicWritingTaxonomyView.as_view(), name='writing-taxonomy'),
+    path('writing/<slug:slug>', PublicArticleView.as_view(), name='writing-article'),
+    path('articles', PublicReadingListView.as_view(), name='articles'),
+    path('articles/category/<slug:slug>', PublicReadingCategoryView.as_view(), name='articles-category'),
+    path('articles/tag/<slug:slug>', PublicReadingTagView.as_view(), name='articles-tag'),
+    path('articles/<slug:slug>', PublicReadingDetailView.as_view(), name='articles-detail'),
+    path('gallery', PublicGalleryView.as_view(), name='gallery'),
+    path('gallery/<slug:slug>', PublicGalleryDetailView.as_view(), name='gallery-detail'),
+    path('professional/<str:kind>', PublicProfessionalList.as_view(), name='professional-list'),
+    path('influences', PublicInfluenceView.as_view(), name='influences'),
+    path('services', PublicServiceView.as_view(), name='services'),
+    path('homepage', PublicHomepageView.as_view(), name='homepage'),
+    path('search', PublicSearchView.as_view(), name='search'),
+    path('structured-identity/<slug:slug>', PublicStructuredIdentityView.as_view(), name='structured-identity'),
+    path('discovery/<slug:slug>', PublicDiscoveryView.as_view(), name='discovery'),
+    path('contact', ContactSubmitView.as_view(), name='contact'),
+    path('newsletter/status', NewsletterStatusView.as_view(), name='newsletter-status'),
+    path('newsletter/subscribe', SubscribeView.as_view(), name='newsletter-subscribe'),
+    path('newsletter/confirm', NewsletterTokenView.as_view(), {'purpose': 'confirm'}, name='newsletter-confirm'),
+    path('newsletter/unsubscribe', NewsletterTokenView.as_view(), {'purpose': 'unsubscribe'}, name='newsletter-unsubscribe'),
+    path('newsletter/replacement', NewsletterReplacementView.as_view(), name='newsletter-replacement'),
+    path('newsletter/resend', NewsletterResendView.as_view(), name='newsletter-resend'),
+    path('newsletter/one-click/<str:token>', NewsletterOneClickView.as_view(), name='newsletter-one-click'),
+    path('analytics/event', AnalyticsIngestView.as_view(), name='analytics-event'),
+    path('privacy', PublicPrivacyView.as_view(), name='privacy'),
 ], 'public')
 admin_patterns = ([
     path('auth/login', LoginView.as_view(), name='login'),
@@ -17,9 +82,71 @@ admin_patterns = ([
     path('auth/logout', LogoutView.as_view(), name='logout'),
     path('auth/me', MeView.as_view(), name='me'),
     path('auth/revoke-all', RevokeAllView.as_view(), name='revoke-all'),
+    path('auth/security', SecurityOverviewView.as_view(), name='security-overview'),
+    path('auth/sessions/revoke', SessionRevokeView.as_view(), name='session-revoke'),
+    path('auth/two-factor/setup', TwoFactorSetupView.as_view(), name='two-factor-setup'),
+    path('auth/two-factor/enable', TwoFactorEnableView.as_view(), name='two-factor-enable'),
+    path('auth/two-factor/disable', TwoFactorDisableView.as_view(), name='two-factor-disable'),
+    path('auth/two-factor/recovery-codes', TwoFactorRecoveryCodesView.as_view(), name='two-factor-recovery'),
     path('profiles/<int:pk>', ProfileAdminView.as_view(), name='profile-admin'),
+    path('profiles/<int:pk>/portrait', IdentityPortraitView.as_view(), name='profile-portrait'),
+    path('profiles/<int:pk>/settings', IdentitySettingsView.as_view(), name='profile-settings'),
+    path('profiles', StudioProfilesView.as_view(), name='studio-profiles'),
+    path('overview', StudioOverviewView.as_view(), name='studio-overview'),
+    path('analytics', AnalyticsOverviewView.as_view(), name='analytics-overview'),
+    path('audit', AdminAuditListView.as_view(), name='admin-audit'),
+    path('privacy', PrivacyAdminView.as_view(), name='privacy-admin'),
+    path('identity', IdentityAdminList.as_view(), name='identity-list'),
+    path('identity/reorder', IdentityReorderView.as_view(), name='identity-reorder'),
+    path('identity/<int:pk>', IdentityAdminDetail.as_view(), name='identity-detail'),
     path('media', MediaListView.as_view(), name='media-list'),
     path('media/<int:pk>', MediaDetailView.as_view(), name='media-detail'),
+    path('contact/messages', ContactInboxView.as_view(), name='contact-inbox'),
+    path('newsletter/subscribers', NewsletterSubscribersView.as_view(), name='newsletter-subscribers'),
+    path('newsletter/subscribers/export', NewsletterExportView.as_view(), name='newsletter-export'),
+    path('newsletter/subscribers/<int:pk>', NewsletterSubscriberDetailView.as_view(), name='newsletter-subscriber'),
+    path('newsletter/campaigns', NewsletterCampaignsView.as_view(), name='newsletter-campaigns'),
+    path('newsletter/campaigns/<int:pk>', NewsletterCampaignDetailView.as_view(), name='newsletter-campaign-detail'),
+    path('newsletter/campaigns/<int:pk>/action', NewsletterCampaignActionView.as_view(), name='newsletter-campaign-action'),
+    path('newsletter/campaigns/<int:pk>/deliveries', NewsletterCampaignDeliveriesView.as_view(), name='newsletter-campaign-deliveries'),
+    path('newsletter/outbox', NewsletterOutboxView.as_view(), name='newsletter-outbox'),
+    path('newsletter/overview', NewsletterOverviewView.as_view(), name='newsletter-overview'),
+    path('newsletter/suppressions', NewsletterSuppressionsView.as_view(), name='newsletter-suppressions'),
+    path('newsletter/suppressions/<int:pk>', NewsletterSuppressionDetailView.as_view(), name='newsletter-suppression'),
+    path('newsletter/config', NewsletterConfigView.as_view(), name='newsletter-config'),
+    path('newsletter/deliveries', NewsletterDeliveriesView.as_view(), name='newsletter-deliveries'),
+    path('newsletter/deliveries/<int:pk>/retry', NewsletterDeliveryRetryView.as_view(), name='newsletter-delivery-retry'),
+    path('contact/messages/<int:pk>', ContactInboxDetailView.as_view(), name='contact-message'),
+    path('contact/messages/<int:pk>/retry', ContactRetryView.as_view(), name='contact-retry'),
+    path('gallery/entries', GalleryAdminEntries.as_view(), name='gallery-entries'),
+    path('gallery/entries/<int:pk>', GalleryAdminEntry.as_view(), name='gallery-entry'),
+    path('gallery/<str:kind>', GalleryAdminTaxonomy.as_view(), name='gallery-taxonomy'),
+    path('gallery/<str:kind>/<int:pk>', GalleryAdminTaxonomyDetail.as_view(), name='gallery-taxonomy-detail'),
+    path('gallery/batch/<str:action>', GalleryAdminBatch.as_view(), name='gallery-batch'),
+    path('professional/<str:kind>', ProfessionalAdminList.as_view(), name='professional-list'),
+    path('professional/<str:kind>/<int:pk>', ProfessionalAdminDetail.as_view(), name='professional-detail'),
+    path('editorial/<str:kind>', EditorialAdminList.as_view(), name='editorial-list'),
+    path('editorial/<str:kind>/<int:pk>', EditorialAdminDetail.as_view(), name='editorial-detail'),
+    path('career/credentials/import', CareerCredentialImportView.as_view(), name='career-import'),
+    path('career/<str:resource>', CareerAdminList.as_view(), name='career-list'),
+    path('career/<str:resource>/<int:pk>', CareerAdminDetail.as_view(), name='career-detail'),
+    path('portfolio/technologies', PortfolioAdminTechnologyList.as_view(), name='portfolio-technology-list'),
+    path('portfolio/technologies/<int:pk>', PortfolioAdminTechnologyDetail.as_view(), name='portfolio-technology-detail'),
+    path('portfolio/projects', PortfolioAdminList.as_view(), name='portfolio-list'),
+    path('portfolio/projects/<int:pk>', PortfolioAdminDetail.as_view(), name='portfolio-detail'),
+    path('portfolio/projects/<int:pk>/preview', PortfolioAdminPreview.as_view(), name='portfolio-preview'),
+    path('writing/articles', WritingArticleList.as_view(), name='writing-article-list'),
+    path('writing/articles/<int:pk>', WritingArticleDetail.as_view(), name='writing-article-detail'),
+    path('writing/articles/<int:pk>/preview', WritingArticlePreview.as_view(), name='writing-article-preview'),
+    path('writing/articles/<int:pk>/draft', WritingArticleDraftView.as_view(), name='writing-article-draft'),
+    path('writing/articles/<int:pk>/publish', WritingArticlePublishView.as_view(), name='writing-article-publish'),
+    path('writing/articles/<int:pk>/autosave', WritingArticleAutosaveView.as_view(), name='writing-article-autosave'),
+    path('writing/articles/<int:pk>/revisions', WritingArticleRevisionListView.as_view(), name='writing-article-revisions'),
+    path('writing/articles/<int:pk>/restore', WritingArticleRestoreView.as_view(), name='writing-article-restore'),
+    path('writing/categories', WritingCategoryList.as_view(), name='writing-category-list'),
+    path('writing/categories/<int:pk>', WritingCategoryDetail.as_view(), name='writing-category-detail'),
+    path('writing/tags', WritingTagList.as_view(), name='writing-tag-list'),
+    path('writing/tags/<int:pk>', WritingTagDetail.as_view(), name='writing-tag-detail'),
 ], 'api_admin')
 
 urlpatterns = [

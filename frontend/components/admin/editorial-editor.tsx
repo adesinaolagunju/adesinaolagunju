@@ -1,0 +1,81 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { toLocalDateTime } from "@/lib/dates";
+import { studioRequest } from "@/lib/studio-client";
+
+type Kind = "influences" | "services";
+type Item = { id: number; profile: number; revision: number; name: string; slug: string; contribution: string;
+  category: string; public_url: string; book_title?: string; book_url?: string; private_note?: string;
+  enquiry_url?: string; available?: boolean; position: number; status: string; approved: boolean; publish_at: string | null };
+type Profile = { id: number; display_name: string };
+
+export function EditorialEditor() {
+  const [kind, setKind] = useState<Kind>("influences");
+  const [items, setItems] = useState<Item[]>([]);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [profile, setProfile] = useState(0);
+  const [editing, setEditing] = useState<Item | null>(null);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const load = useCallback(async () => {
+    try {
+      const [data, persons] = await Promise.all([studioRequest<{ results: Item[] }>(`/api/studio/editorial-${kind}`),
+        studioRequest<{ results: Profile[] }>("/api/studio/profiles")]);
+      setItems(data.results); setProfiles(persons.results); setProfile((id) => id || persons.results[0]?.id || 0);
+      setError("");
+    } catch { setError("Unable to load entries. Check your connection and permissions."); }
+  }, [kind]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); const element = event.currentTarget; const form = new FormData(element);
+    const value = (key: string) => String(form.get(key) ?? "").trim();
+    const payload: Record<string, unknown> = { profile, name: value("name"), slug: value("slug"), contribution: value("contribution"),
+      category: value("category"), public_url: value("public_url"), position: Number(value("position") || 0),
+      status: value("status"), approved: form.has("approved"),
+      publish_at: value("publish_at") ? new Date(value("publish_at")).toISOString() : null };
+    if (kind === "influences") Object.assign(payload, { book_title: value("book_title"), book_url: value("book_url"), private_note: value("private_note") });
+    else Object.assign(payload, { enquiry_url: value("enquiry_url"), available: form.has("available") });
+    if (editing) payload.expected_revision = editing.revision;
+    try {
+      await studioRequest(`/api/studio/editorial-${kind}${editing ? `/${editing.id}` : ""}`, editing ? "PATCH" : "POST", payload);
+      element.reset(); setEditing(null); setMessage("Saved."); await load();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to save."); }
+  }
+  async function archive(item: Item) {
+    if (!window.confirm(`Archive ${item.name}?`)) return;
+    try { await studioRequest(`/api/studio/editorial-${kind}/${item.id}`, "DELETE", { expected_revision: item.revision }); await load(); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to archive."); }
+  }
+  return <div className="space-y-7"><h1 className="text-3xl font-semibold">Influences and services</h1>
+    <p className="ds-muted">Publish only approved details and confirmed offerings. Influence does not imply endorsement.</p>
+    {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
+    <label className="ds-label">Content type<select className="ds-input" value={kind} onChange={(e) => { setKind(e.target.value as Kind); setEditing(null); }}>
+      <option value="influences">Influences</option><option value="services">Services</option></select></label>
+    <section className="ds-card"><h2 className="text-xl font-semibold">Entries</h2><ul className="grid gap-3 mt-4">{items.map((item) =>
+      <li key={item.id} className="flex flex-wrap gap-3">{item.name} · {item.status}
+        <button type="button" className="ds-link" onClick={() => { setProfile(item.profile); setEditing(item); }}>Edit</button>
+        <button type="button" className="ds-link" onClick={() => void archive(item)}>Archive</button></li>)}</ul></section>
+    <section className="ds-card"><h2 className="text-xl font-semibold">{editing ? "Edit entry" : "New entry"}</h2>
+      <form key={`${kind}-${editing?.id ?? "new"}`} onSubmit={save} className="mt-4 grid gap-4">
+        <label className="ds-label">Profile<select className="ds-input" value={profile} disabled={!!editing} onChange={(e) => setProfile(Number(e.target.value))}>
+          <option value={0}>Choose profile</option>{profiles.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select></label>
+        {(["name", "slug", "category", "public_url"] as const).map((key) => <label key={key} className="ds-label">
+          {key.replaceAll("_", " ")}<input className="ds-input" name={key} defaultValue={editing?.[key] ?? ""} required={key === "name" || key === "slug"} /></label>)}
+        <label className="ds-label">Contribution / description<textarea className="ds-input" name="contribution" defaultValue={editing?.contribution ?? ""} /></label>
+        {kind === "influences" ? <>
+          <label className="ds-label">Book title<input className="ds-input" name="book_title" defaultValue={editing?.book_title ?? ""} /></label>
+          <label className="ds-label">Book URL<input className="ds-input" name="book_url" type="url" defaultValue={editing?.book_url ?? ""} /></label>
+          <label className="ds-label">Private note (never public)<textarea className="ds-input" name="private_note" defaultValue={editing?.private_note ?? ""} /></label>
+        </> : <><label className="ds-label">Enquiry URL<input className="ds-input" type="url" name="enquiry_url" defaultValue={editing?.enquiry_url ?? ""} /></label>
+          <label><input type="checkbox" name="available" defaultChecked={editing?.available} /> Available for enquiries</label></>}
+        <label className="ds-label">Display order<input className="ds-input" type="number" min="0" name="position" defaultValue={editing?.position ?? 0} /></label>
+        <label className="ds-label">Status<select className="ds-input" name="status" defaultValue={editing?.status ?? "draft"}>
+          <option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+        <label><input type="checkbox" name="approved" defaultChecked={editing?.approved} /> Approved for publication</label>
+        <label className="ds-label">Publish at (local time)<input className="ds-input" type="datetime-local" name="publish_at" defaultValue={toLocalDateTime(editing?.publish_at ?? null)} /></label>
+        <button disabled={!profile} className="ds-button ds-button-primary">Save</button>
+        {editing && <button type="button" className="ds-link" onClick={() => setEditing(null)}>Cancel edit</button>}
+      </form></section>
+  </div>;
+}

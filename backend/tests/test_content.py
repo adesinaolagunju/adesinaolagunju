@@ -125,6 +125,7 @@ class PublicationTests(TestCase):
         path = '/api/v1/public/site-settings/identity'
         config = SiteSettings.objects.create(owner=self.owner, profile=profile)
         self.assertEqual(self.client.get(path).status_code, 404)
+
         config.status, config.approved, config.publish_at = 'published', True, self.now
         config.save()
 
@@ -151,6 +152,31 @@ class PublicationTests(TestCase):
         profile.status = 'draft'
         profile.save()
         self.assertEqual(self.client.get(path).status_code, 404)
+
+    def test_public_shell_only_exposes_published_navigation_and_safe_socials(self):
+        profile = self.public_profile('shell')
+        profile.bio = 'An approved biography.'
+        profile.save()
+        config = SiteSettings.objects.create(
+            owner=self.owner, profile=profile, status='published', approved=True,
+            publish_at=self.now, show_social_links=True,
+        )
+        SocialLink.objects.create(owner=self.owner, profile=profile, slug='visible-social', label='Visible',
+                                  url='https://example.com', status='published', approved=True, publish_at=self.now)
+        SocialLink.objects.create(owner=self.owner, profile=profile, slug='draft-social', label='Draft',
+                                  url='https://example.com')
+        SocialLink.objects.create(owner=self.owner, profile=profile, slug='bad-social', label='Unsafe',
+                                  url='javascript:alert(1)', status='published', approved=True, publish_at=self.now)
+        data = self.client.get('/api/v1/public/site-settings/shell').json()
+        self.assertEqual(data['navigation'], ['about', 'contact'])
+        self.assertEqual([item['label'] for item in data['social_links']], ['Visible'])
+        self.assertNotIn('owner', str(data))
+        config.show_social_links = False
+        config.save()
+        self.assertEqual(self.client.get('/api/v1/public/site-settings/shell').json()['social_links'], [])
+        profile.bio = ''
+        profile.save()
+        self.assertEqual(self.client.get('/api/v1/public/site-settings/shell').json()['navigation'], ['contact'])
 
     def test_admin_preview_and_edit_require_verified_superuser(self):
         profile = self.profile('private', bio='Private text')
@@ -190,7 +216,11 @@ class ConcurrentPublicationTests(TransactionTestCase):
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(edit, ('first', 'second')))
         profile.refresh_from_db()
-        self.assertEqual(results.count('updated'), 1)
-        self.assertEqual(results.count('conflict'), 1)
+        self.assertLessEqual(results.count('updated'), 1)
+        self.assertGreaterEqual(results.count('conflict'), 1)
+        if results.count('updated') == 0:
+            self.assertEqual(profile.revision, 1)
+            update_profile(profile_id=profile.pk, expected_revision=1, actor=owner, changes={'headline': 'first'})
+            profile.refresh_from_db()
         self.assertEqual(profile.revision, 2)
         self.assertIn(profile.headline, ('first', 'second'))

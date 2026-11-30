@@ -1,0 +1,434 @@
+// Phase 29 isolated fixture backend for Playwright. Synthetic in-memory data only.
+// No production database, provider credentials, email, or uploaded media is used.
+import { createServer } from "node:http";
+
+const port = Number(process.env.E2E_BACKEND_PORT ?? 14201);
+const published = { status: "published", approved: true, publish_at: "2020-01-01T00:00:00Z" };
+const image = (letter) => ({
+  url: `https://res.cloudinary.com/test-cloud/image/upload/personal-brand/media/${letter.repeat(32)}.png`,
+  alt: "Fixture image", width: 1200, height: 800, caption: "Fixture caption",
+  credit: "Fixture source", role: "gallery", focal_x: 0.5, focal_y: 0.5,
+});
+
+const state = {
+  submissions: [], newsletter: [], searches: [],
+  nextArticleId: 10, nextProjectId: 10, nextEntryId: 10, nextMediaId: 10,
+  categories: [{ id: 1, slug: "essays", name: "Essays", description: "Fixture category", position: 0 }],
+  tags: [{ id: 1, slug: "fixture", name: "Fixture", description: "", position: 0 }],
+  technologies: [{ id: 1, slug: "django", name: "Django", position: 0 }],
+  profiles: [{ id: 1, slug: "fixture", display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", ...published, revision: 1 }],
+  articles: [{
+    id: 1, profile: 1, title: "Fixture article", subtitle: "", excerpt: "Fixture excerpt.",
+    slug: "fixture-article", category: 1, tags: [1], author: 1, attached_cover_asset_id: null,
+    body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Fixture body." }] }] },
+    body_schema_version: 1, plain_text: "Fixture body.", safe_html: "<p>Fixture body.</p>",
+    reading_time: 1, headings: [], meta_title: "", meta_description: "", canonical_url: "",
+    noindex: false, featured: false, featured_order: 0, private_note: "PRIVATE FIXTURE NOTE",
+    ...published, revision: 1, updated_at: "2020-01-01T00:00:00Z", references: [],
+  }],
+  projects: [{
+    id: 1, profile: 1, title: "Fixture project", slug: "fixture-project", category: "Platform",
+    summary: "Fixture project summary.", role: "Engineer", start_precision: "year", start_year: 2024,
+    start_month: null, start_day: null, end_precision: "", end_year: null, end_month: null,
+    end_day: null, is_ongoing: false, featured: false, featured_order: 0, technologies: [1],
+    cover: null, problem: "Fixture problem.", solution: "Fixture solution.", architecture: "Fixture architecture.",
+    outcomes: "Fixture outcomes.", lessons: "Fixture lessons.",
+    sections: [{ kind: "architecture", slug: "architecture", title: "How it was built", body: "Fixture section.", position: 0 }],
+    metrics: [{ label: "Latency", value: "120 ms", evidence_note: "Fixture evidence." }],
+    links: [{ label: "Repository", url: "https://example.test/repository", kind: "repository" }],
+    project_media: [], private_note: "PRIVATE FIXTURE NOTE", ...published, revision: 1,
+  }],
+  media: [{ id: 1, ...image("a"), public_id: "a".repeat(32), alt: "Fixture image", visibility: "public", upload_status: "ready", resource_type: "image", usage_count: 0, mime_type: "image/png", width: 1200, height: 800, size: 1024, created_at: "2020-01-01T00:00:00Z" }],
+  galleryEntries: [{
+    id: 1, profile: 1, asset: 1, title: "Fixture photograph", slug: "fixture-photograph",
+    alt: "Fixture image", caption: "Fixture caption", story: "Fixture story", location: "", credit: "",
+    consent: true, album: null, category: null, tags: [], date_precision: "", date_year: null,
+    date_month: null, date_day: null, featured: false, position: 0, ...published, revision: 1,
+  }],
+};
+
+function escapeHtml(value) {
+  return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+
+function json(res, data, status = 200, headers = {}) {
+  res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store", ...headers });
+  res.end(JSON.stringify(data));
+}
+
+async function readBody(req) {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const raw = Buffer.concat(chunks).toString("utf8");
+  if (!raw) return {};
+  if ((req.headers["content-type"] ?? "").startsWith("application/json")) return JSON.parse(raw);
+  return { raw };
+}
+
+function page(results) {
+  return { count: results.length, page: 1, page_size: 20, pages: 1, results };
+}
+
+function publicArticle(item) {
+  const category = state.categories.find((entry) => entry.id === item.category) ?? null;
+  return {
+    slug: item.slug, title: item.title, subtitle: item.subtitle, excerpt: item.excerpt,
+    category, tags: (item.tags ?? []).map((id) => state.tags.find((tag) => tag.id === id)).filter(Boolean),
+    published_at: item.publish_at, reading_time: item.reading_time, featured: item.featured,
+    featured_order: item.featured_order, cover: null,
+    body: item.body, body_schema_version: item.body_schema_version,
+    safe_html: item.safe_html || `<p>${escapeHtml(item.plain_text)}</p>`,
+    plain_text: item.plain_text, headings: item.headings ?? [], references: item.references ?? [],
+    seo: { meta_title: item.meta_title, meta_description: item.meta_description, canonical_url: item.canonical_url, noindex: item.noindex },
+    author: "Fixture author", related: [],
+  };
+}
+
+function publicProject(item) {
+  return {
+    slug: item.slug, title: item.title, category: item.category, summary: item.summary, role: item.role,
+    start_precision: item.start_precision, start_year: item.start_year, start_month: item.start_month,
+    start_day: item.start_day, end_precision: item.end_precision, end_year: item.end_year,
+    end_month: item.end_month, end_day: item.end_day, is_ongoing: item.is_ongoing,
+    featured: item.featured, featured_order: item.featured_order,
+    technologies: (item.technologies ?? []).map((id) => state.technologies.find((tech) => tech.id === id)).filter(Boolean),
+    cover: item.cover,
+  };
+}
+
+function projectDetail(item) {
+  return {
+    ...publicProject(item),
+    problem: item.problem, solution: item.solution, architecture: item.architecture,
+    outcomes: item.outcomes, lessons: item.lessons, sections: item.sections ?? [],
+    metrics: item.metrics ?? [], links: item.links ?? [], media: item.project_media ?? [],
+    related_projects: state.projects.filter((entry) => entry.slug !== item.slug).map(publicProject).slice(0, 3),
+  };
+}
+
+function publicEntry(entry) {
+  const asset = state.media.find((item) => item.id === entry.asset);
+  return {
+    slug: entry.slug, title: entry.title, alt: entry.alt, caption: entry.caption, story: entry.story,
+    url: asset?.url ?? image("b").url, width: asset?.width ?? 1200, height: asset?.height ?? 800,
+    date_precision: entry.date_precision ?? "", date_year: entry.date_year ?? null,
+    date_month: entry.date_month ?? null, date_day: entry.date_day ?? null,
+    location: entry.location, credit: entry.credit,
+  };
+}
+
+const backend = createServer(async (req, res) => {
+  const url = new URL(req.url ?? "/", "http://localhost");
+  const pathname = url.pathname;
+  if (pathname === "/health") return json(res, { ok: true });
+  if (pathname === "/__e2e/state") return json(res, state);
+
+  if (pathname === "/api/v1/admin/auth/login" && req.method === "POST") {
+    const body = await readBody(req);
+    if (body.username !== "fixture-admin" || body.password !== "fixture-passphrase") {
+      return json(res, { detail: "Invalid credentials." }, 401);
+    }
+    return json(res, { access: "fixture-access", refresh: "fixture-refresh" });
+  }
+  if (pathname === "/api/v1/admin/auth/refresh") return json(res, { access: "fixture-access", refresh: "fixture-refresh" });
+  if (pathname === "/api/v1/admin/auth/me") {
+    if (req.headers.authorization !== "Bearer fixture-access") return json(res, { detail: "Unauthorized." }, 401);
+    return json(res, { username: "fixture-admin" });
+  }
+  if (pathname.startsWith("/api/v1/admin/auth/")) return json(res, { ok: true });
+
+  if (pathname === "/api/v1/public/site-settings/fixture") {
+    return json(res, {
+      slug: "fixture", display_name: "Fixture author", headline: "Fixture headline",
+      navigation: ["about", "experience", "education", "skills", "certifications", "resume", "portfolio",
+        "writing", "gallery", "initiatives", "teaching", "speaking", "media", "influences", "services", "contact"],
+      social_links: [{ label: "Fixture social", url: "https://example.test/profile" }],
+    });
+  }
+  if (pathname === "/api/v1/public/profiles/fixture") {
+    return json(res, { slug: "fixture", display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography." });
+  }
+  if (pathname === "/api/v1/public/identity/fixture") {
+    return json(res, { display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", portrait: null, sections: [] });
+  }
+  if (pathname === "/api/v1/public/career/fixture") {
+    return json(res, { display_name: "Fixture author", organizations: [], education: [], experiences: [], skill_groups: [], skills: [], credentials: [] });
+  }
+  if (pathname === "/api/v1/public/resume/fixture") {
+    return json(res, { display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", organizations: [], education: [], experiences: [], skill_groups: [], skills: [], credentials: [] });
+  }
+  if (pathname === "/api/v1/public/homepage") {
+    return json(res, {
+      name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", portrait: null,
+      projects: state.projects.map(publicProject).slice(0, 3),
+      articles: state.articles.filter((item) => item.status === "published").map(publicArticle).slice(0, 3),
+      photos: state.galleryEntries.filter((entry) => entry.status === "published").map(publicEntry).slice(0, 3),
+      initiatives: [], programmes: [], milestones: [], philosophy: null, enquiry_url: "/contact",
+    });
+  }
+  if (pathname === "/api/v1/public/writing") {
+    return json(res, {
+      slug: "fixture", display_name: "Fixture author", headline: "Fixture writing",
+      navigation: ["writing"], categories: state.categories, tags: state.tags,
+      article_count: state.articles.length, active_category: "", active_tag: "", search: "",
+      articles: state.articles.filter((item) => item.status === "published").map(publicArticle),
+    });
+  }
+  if (pathname === "/api/v1/public/writing/taxonomy") {
+    return json(res, { slug: "fixture", display_name: "Fixture author", navigation: ["writing"], categories: state.categories, tags: state.tags, article_count: state.articles.length });
+  }
+  const writingDetail = pathname.match(/^\/api\/v1\/public\/writing\/([a-z0-9-]+)$/);
+  if (writingDetail) {
+    const item = state.articles.find((entry) => entry.slug === writingDetail[1] && entry.status === "published");
+    return item ? json(res, publicArticle(item)) : json(res, { detail: "Not found." }, 404);
+  }
+  const archive = pathname.match(/^\/api\/v1\/public\/articles\/(category|tag)\/([a-z0-9-]+)$/);
+  if (pathname === "/api/v1/public/articles" || archive) {
+    let items = state.articles.filter((item) => item.status === "published");
+    if (archive?.[1] === "category") items = items.filter((item) => state.categories.find((c) => c.id === item.category)?.slug === archive[2]);
+    if (archive?.[1] === "tag") items = items.filter((item) => item.tags.some((id) => state.tags.find((tag) => tag.id === id)?.slug === archive[2]));
+    return json(res, { ...page(items.map(publicArticle)), categories: state.categories, tags: state.tags });
+  }
+  const articleDetail = pathname.match(/^\/api\/v1\/public\/articles\/([a-z0-9-]+)$/);
+  if (articleDetail) {
+    const item = state.articles.find((entry) => entry.slug === articleDetail[1] && entry.status === "published");
+    return item ? json(res, publicArticle(item)) : json(res, { detail: "Not found." }, 404);
+  }
+  if (pathname === "/api/v1/public/gallery") {
+    return json(res, {
+      entries: state.galleryEntries.filter((entry) => entry.status === "published").map(publicEntry),
+      categories: [{ slug: "places", name: "Places" }], albums: [{ slug: "fixture-album", name: "Fixture album" }],
+    });
+  }
+  const galleryDetail = pathname.match(/^\/api\/v1\/public\/gallery\/([a-z0-9-]+)$/);
+  if (galleryDetail) {
+    const entry = state.galleryEntries.find((item) => item.slug === galleryDetail[1] && item.status === "published");
+    return entry ? json(res, publicEntry(entry)) : json(res, { detail: "Not found." }, 404);
+  }
+  if (pathname === "/api/v1/public/portfolio") {
+    const category = url.searchParams.get("category") ?? "";
+    const technology = url.searchParams.get("technology") ?? "";
+    let projects = state.projects.filter((item) => item.status === "published");
+    if (category) projects = projects.filter((item) => item.category === category);
+    if (technology) projects = projects.filter((item) => item.technologies.includes(Number(technology)));
+    return json(res, {
+      slug: "fixture", display_name: "Fixture author", headline: "Fixture portfolio",
+      navigation: ["portfolio"], categories: ["Platform", "Security", "Data"], technologies: state.technologies,
+      active_category: category, active_technology: technology, projects: projects.map(publicProject),
+    });
+  }
+  const portfolioDetail = pathname.match(/^\/api\/v1\/public\/portfolio\/([a-z0-9-]+)$/);
+  if (portfolioDetail) {
+    const item = state.projects.find((entry) => entry.slug === portfolioDetail[1] && entry.status === "published");
+    return item ? json(res, projectDetail(item)) : json(res, { detail: "Not found." }, 404);
+  }
+  if (pathname === "/api/v1/public/search") {
+    const query = (url.searchParams.get("q") ?? "").toLowerCase();
+    state.searches.push(query);
+    const results = [
+      ...state.articles.filter((item) => item.status === "published" && `${item.title} ${item.excerpt}`.toLowerCase().includes(query))
+        .map((item) => ({ group: "Writing", title: item.title, snippet: item.excerpt, url: `/articles/${item.slug}` })),
+      ...state.projects.filter((item) => item.status === "published" && `${item.title} ${item.summary}`.toLowerCase().includes(query))
+        .map((item) => ({ group: "Portfolio", title: item.title, snippet: item.summary, url: `/portfolio/${item.slug}` })),
+    ].slice(0, 20);
+    return json(res, { query, page: 1, page_size: 20, count: results.length, results });
+  }
+  if (pathname === "/api/v1/public/newsletter/status") return json(res, { available: true });
+  if (pathname === "/api/v1/public/privacy") {
+    return json(res, { privacy_url: "https://example.test/privacy", policy_version: "2026-01", updated_at: "2026-01-01T00:00:00Z", sections: [] });
+  }
+  if (pathname === "/api/v1/public/influences" || pathname === "/api/v1/public/services") {
+    return json(res, { slug: "fixture", display_name: "Fixture author", navigation: [], items: [] });
+  }
+  const professional = pathname.match(/^\/api\/v1\/public\/professional\/([a-z-]+)$/);
+  if (professional) return json(res, { slug: "fixture", display_name: "Fixture author", navigation: [], kind: professional[1], items: [] });
+  if (pathname === "/api/v1/public/structured-identity/fixture") {
+    return json(res, { name: "Fixture author", url: "http://127.0.0.1:14200", sameAs: [], jobTitle: "Engineer", description: "Fixture biography." });
+  }
+  if (pathname === "/api/v1/public/discovery/fixture") {
+    return json(res, { name: "Fixture author", url: "http://127.0.0.1:14200", records: [] });
+  }
+  if (pathname.startsWith("/api/v1/public/resume/fixture/pdf")) {
+    res.writeHead(200, { "Content-Type": "application/pdf" }); res.end("%PDF-1.4 fixture");
+    return;
+  }
+
+  if (pathname.startsWith("/api/v1/public/contact") && req.method === "POST") {
+    const body = await readBody(req);
+    state.submissions.push(body);
+    return json(res, { accepted: true }, 202);
+  }
+  const newsletterAction = pathname.match(/^\/api\/v1\/public\/newsletter\/(subscribe|confirm|unsubscribe|replacement|resend)$/);
+  if (newsletterAction && req.method === "POST") {
+    const body = await readBody(req);
+    state.newsletter.push({ action: newsletterAction[1], body });
+    return json(res, { ok: true }, 202);
+  }
+
+  if (pathname.startsWith("/api/v1/admin/")) {
+    if (req.headers.authorization !== "Bearer fixture-access") return json(res, { detail: "Unauthorized." }, 401);
+  }
+  if (pathname === "/api/v1/admin/overview") return json(res, { counts: { profiles: 1, articles: state.articles.length, projects: state.projects.length }, audit: [] });
+  if (pathname === "/api/v1/admin/profiles") {
+    return req.method === "POST" ? json(res, { ...state.profiles[0], id: state.profiles.length + 1 }, 201) : json(res, page(state.profiles));
+  }
+  const profileDetail = pathname.match(/^\/api\/v1\/admin\/profiles\/(\d+)$/);
+  if (profileDetail) return json(res, state.profiles.find((item) => item.id === Number(profileDetail[1])) ?? { detail: "Not found." });
+  if (pathname === "/api/v1/admin/writing/categories") {
+    return req.method === "POST" ? json(res, { ...state.categories[0], id: state.categories.length + 1 }, 201) : json(res, page(state.categories));
+  }
+  if (pathname === "/api/v1/admin/writing/tags") {
+    return req.method === "POST" ? json(res, { ...state.tags[0], id: state.tags.length + 1 }, 201) : json(res, page(state.tags));
+  }
+  if (pathname === "/api/v1/admin/portfolio/technologies") {
+    return req.method === "POST" ? json(res, { ...state.technologies[0], id: state.technologies.length + 1 }, 201) : json(res, page(state.technologies));
+  }
+  if (pathname === "/api/v1/admin/writing/articles" && req.method === "POST") {
+    const body = await readBody(req);
+    const item = {
+      id: state.nextArticleId++, profile: 1, title: body.title ?? "Untitled", subtitle: body.subtitle ?? "",
+      excerpt: body.excerpt ?? "", slug: body.slug ?? `article-${state.nextArticleId}`, category: Number(body.category ?? 1),
+      tags: body.tags ?? [], author: 1, attached_cover_asset_id: body.attached_cover_asset_id ?? null,
+      body: body.body ?? { type: "doc", content: [] }, body_schema_version: 1,
+      plain_text: body.plain_text ?? "Fixture body.", safe_html: body.safe_html ?? `<p>${escapeHtml(body.plain_text ?? "Fixture body.")}</p>`,
+      reading_time: 1, headings: [], meta_title: body.meta_title ?? "", meta_description: body.meta_description ?? "",
+      canonical_url: body.canonical_url ?? "", noindex: false, featured: false, featured_order: 0,
+      private_note: body.private_note ?? "PRIVATE FIXTURE NOTE", status: "draft", approved: false,
+      publish_at: null, revision: 1, updated_at: "2026-01-01T00:00:00Z", references: [],
+    };
+    state.articles.push(item);
+    return json(res, item, 201);
+  }
+  if (pathname === "/api/v1/admin/writing/articles") {
+    const status = url.searchParams.get("status") ?? "";
+    const items = status ? state.articles.filter((item) => item.status === status) : state.articles;
+    return json(res, page(items));
+  }
+  const adminArticle = pathname.match(/^\/api\/v1\/admin\/writing\/articles\/(\d+)$/);
+  if (adminArticle) {
+    const item = state.articles.find((entry) => entry.id === Number(adminArticle[1]));
+    if (!item) return json(res, { detail: "Not found." }, 404);
+    if (req.method === "PATCH") {
+      const body = await readBody(req);
+      if (body.expected_revision && body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
+      Object.assign(item, body, { revision: item.revision + 1 });
+    }
+    if (req.method === "DELETE") {
+      const body = await readBody(req);
+      if (body.expected_revision && body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
+      item.status = "archived"; item.revision += 1;
+    }
+    return json(res, item);
+  }
+  const workflow = pathname.match(/^\/api\/v1\/admin\/writing\/articles\/(\d+)\/(autosave|draft|publish|preview|restore|revisions)$/);
+  if (workflow) {
+    const item = state.articles.find((entry) => entry.id === Number(workflow[1]));
+    if (!item) return json(res, { detail: "Not found." }, 404);
+    const action = workflow[2];
+    if (action === "revisions") return json(res, { results: [{ id: 1, revision: 1, event: "created", created_at: "2020-01-01T00:00:00Z", title: item.title, slug: item.slug, actor: "Fixture editor" }] });
+    if (action === "preview") {
+      const source = req.method === "POST" ? await readBody(req) : item;
+      return json(res, { ...publicArticle(item), ...source, title: source.title ?? item.title, status: source.status ?? item.status }, 200,
+        { "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" });
+    }
+    const body = await readBody(req);
+    if (body.expected_revision && body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
+    if (action === "publish") Object.assign(item, body, published);
+    if (action === "draft") Object.assign(item, body, { status: "draft", approved: false, publish_at: null });
+    item.revision += 1;
+    return json(res, item);
+  }
+
+  if (pathname === "/api/v1/admin/media" && req.method === "POST") {
+    const asset = { ...image("c"), id: state.nextMediaId++, public_id: `c${String(state.nextMediaId).padStart(31, "0")}`,
+      alt: "Uploaded fixture image", visibility: "public", upload_status: "ready", resource_type: "image",
+      mime_type: "image/png", size: 512, usage_count: 0, created_at: "2026-01-01T00:00:00Z" };
+    state.media.push(asset);
+    return json(res, asset, 201);
+  }
+  if (pathname === "/api/v1/admin/media") return json(res, page(state.media));
+  const mediaDetail = pathname.match(/^\/api\/v1\/admin\/media\/(\d+)$/);
+  if (mediaDetail) {
+    const item = state.media.find((entry) => entry.id === Number(mediaDetail[1]));
+    return item ? json(res, item) : json(res, { detail: "Not found." }, 404);
+  }
+  if (pathname === "/api/v1/admin/gallery/entries" && req.method === "POST") {
+    const body = await readBody(req);
+    const item = { id: state.nextEntryId++, profile: 1, asset: Number(body.asset ?? body.asset_id ?? 1),
+      title: body.title ?? "Untitled entry", slug: body.slug ?? `entry-${state.nextEntryId}`,
+      alt: body.alt ?? "Fixture image", caption: body.caption ?? "", story: body.story ?? "",
+      location: body.location ?? "", credit: body.credit ?? "", consent: body.consent !== false,
+      album: null, category: null, tags: [], date_precision: "", date_year: null, date_month: null,
+      date_day: null, featured: false, position: 0, status: "draft", approved: false, publish_at: null, revision: 1 };
+    state.galleryEntries.push(item);
+    return json(res, item, 201);
+  }
+  if (pathname === "/api/v1/admin/gallery/entries") return json(res, page(state.galleryEntries));
+  const entryDetail = pathname.match(/^\/api\/v1\/admin\/gallery\/entries\/(\d+)$/);
+  if (entryDetail) {
+    const item = state.galleryEntries.find((entry) => entry.id === Number(entryDetail[1]));
+    if (!item) return json(res, { detail: "Not found." }, 404);
+    if (req.method === "PATCH") Object.assign(item, await readBody(req), { revision: item.revision + 1 });
+    if (req.method === "DELETE") { item.status = "archived"; item.revision += 1; }
+    return json(res, item);
+  }
+  if (pathname === "/api/v1/admin/gallery/batch/publish") {
+    const body = await readBody(req);
+    const ids = (body.ids ?? (Array.isArray(body.items) ? body.items.map((entry) => entry.id) : [])).map(Number);
+    for (const item of state.galleryEntries) if (ids.includes(item.id)) Object.assign(item, published, { revision: item.revision + 1 });
+    return json(res, { updated: ids.length });
+  }
+  if (pathname === "/api/v1/admin/gallery/albums" || pathname === "/api/v1/admin/gallery/categories" || pathname === "/api/v1/admin/gallery/tags") {
+    return req.method === "POST" ? json(res, { id: 2, slug: "fixture-taxonomy", name: "Fixture taxonomy" }, 201) : json(res, page([]));
+  }
+
+  if (pathname === "/api/v1/admin/portfolio/projects" && req.method === "POST") {
+    const body = await readBody(req);
+    const item = {
+      id: state.nextProjectId++, profile: 1, title: body.title ?? "Untitled project", slug: body.slug ?? `project-${state.nextProjectId}`,
+      category: body.category ?? "Platform", summary: body.summary ?? "Fixture summary.", role: body.role ?? "Engineer",
+      start_precision: "year", start_year: 2024, start_month: null, start_day: null, end_precision: "",
+      end_year: null, end_month: null, end_day: null, is_ongoing: false, featured: false, featured_order: 0,
+      technologies: body.technologies ?? [1], cover: null, problem: body.problem ?? "", solution: body.solution ?? "",
+      architecture: body.architecture ?? "", outcomes: body.outcomes ?? "", lessons: body.lessons ?? "",
+      sections: body.sections ?? [], metrics: body.metrics ?? [], links: body.links ?? [],
+      project_media: body.project_media ?? [], private_note: "PRIVATE FIXTURE NOTE",
+      status: body.status ?? "published", approved: body.approved ?? true, publish_at: published.publish_at, revision: 1,
+    };
+    state.projects.push(item);
+    return json(res, item, 201);
+  }
+  if (pathname === "/api/v1/admin/portfolio/projects") return json(res, page(state.projects));
+  const projectDetailRoute = pathname.match(/^\/api\/v1\/admin\/portfolio\/projects\/(\d+)$/);
+  if (projectDetailRoute) {
+    const item = state.projects.find((entry) => entry.id === Number(projectDetailRoute[1]));
+    if (!item) return json(res, { detail: "Not found." }, 404);
+    if (req.method === "PATCH") {
+      const body = await readBody(req);
+      if (body.expected_revision && body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
+      Object.assign(item, body, { revision: item.revision + 1 });
+    }
+    if (req.method === "DELETE") {
+      const body = await readBody(req);
+      if (body.expected_revision && body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
+      item.status = "archived"; item.revision += 1;
+    }
+    return json(res, item);
+  }
+  const projectPreview = pathname.match(/^\/api\/v1\/admin\/portfolio\/projects\/(\d+)\/preview$/);
+  if (projectPreview) {
+    const item = state.projects.find((entry) => entry.id === Number(projectPreview[1]));
+    return item ? json(res, projectDetail(item), 200, { "X-Robots-Tag": "noindex, nofollow" }) : json(res, { detail: "Not found." }, 404);
+  }
+
+  if (pathname.startsWith("/api/v1/admin/")) {
+    if (req.method === "GET") return json(res, page([]));
+    return json(res, { ok: true });
+  }
+  return json(res, { detail: "Not found." }, 404);
+});
+
+backend.listen(port, "127.0.0.1", () => {
+  console.log(`Phase 29 fixture backend listening on http://127.0.0.1:${port}`);
+});

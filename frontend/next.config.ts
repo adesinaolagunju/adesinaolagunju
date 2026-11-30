@@ -11,16 +11,97 @@ function validateUrl(name: string, value: string): void {
   }
 }
 
-validateUrl("BACKEND_URL", process.env.BACKEND_URL ?? "http://localhost:8000");
-validateUrl("NEXT_PUBLIC_SITE_URL", process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000");
+const backendUrl = process.env.BACKEND_URL ?? "http://localhost:8000";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+validateUrl("BACKEND_URL", backendUrl);
+validateUrl("NEXT_PUBLIC_SITE_URL", siteUrl);
+
+if (process.env.NODE_ENV === "production") {
+  for (const [name, value] of [["BACKEND_URL", backendUrl], ["NEXT_PUBLIC_SITE_URL", siteUrl]] as const) {
+    const parsed = new URL(value);
+    if (parsed.protocol === "http:" && !["localhost", "127.0.0.1", "::1"].includes(parsed.hostname)) {
+      throw new Error(`${name} must use HTTPS outside loopback deployments`);
+    }
+  }
+}
+
+const serverOnlyNames = [
+  "BACKEND_URL",
+  "INTERNAL_AUTH_SECRET",
+  "RESEND_API_KEY",
+  "CLOUDINARY_API_KEY",
+  "CLOUDINARY_API_SECRET",
+  "ANALYTICS_INGEST_SECRET",
+];
+const publicLeaks = serverOnlyNames.filter((name) => process.env[`NEXT_PUBLIC_${name}`] !== undefined);
+if (publicLeaks.length > 0) {
+  throw new Error(`Server-only values must not use NEXT_PUBLIC_: ${publicLeaks.join(", ")}`);
+}
+
+function envFlag(value: string | undefined): boolean {
+  return value === "1" || ["true", "yes", "on"].includes((value ?? "").toLowerCase());
+}
+
+// Vercel exposes VERCEL_ENV when system environment variables are enabled.
+// PREVIEW_NOINDEX provides an explicit, owner-controlled fallback for preview
+// projects where system environment variables are not enabled.
+const isPreviewDeployment = envFlag(process.env.PREVIEW_NOINDEX) || process.env.VERCEL_ENV === "preview";
 
 const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
 if (cloudName && !/^[a-zA-Z0-9_-]+$/.test(cloudName)) {
   throw new Error("CLOUDINARY_CLOUD_NAME is invalid");
 }
 
+const isDev = process.env.NODE_ENV !== "production";
+const csp = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://res.cloudinary.com",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "media-src 'self' https://res.cloudinary.com",
+  "frame-src 'self' https://www.youtube-nocookie.com",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "worker-src 'self' blob:",
+].join("; ");
+
+const privateHeaders = [
+  { key: "Cache-Control", value: "private, no-store" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+  { key: "Referrer-Policy", value: "no-referrer" },
+];
+
+const previewHeaders = isPreviewDeployment ? [
+  { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+  { key: "Cache-Control", value: "private, no-store" },
+] : [];
+
 const nextConfig: NextConfig = {
   /* config options here */
+  headers() {
+    return [
+      { source: "/:path*", headers: [
+        { key: "Content-Security-Policy", value: csp },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+        { key: "X-Frame-Options", value: "DENY" },
+        ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),
+        ...previewHeaders,
+      ] },
+      { source: "/admin/:path*", headers: privateHeaders },
+      { source: "/api/admin/:path*", headers: privateHeaders },
+      { source: "/api/studio/:path*", headers: privateHeaders },
+      { source: "/api/media/:path*", headers: privateHeaders },
+      { source: "/api/newsletter/:path*", headers: privateHeaders },
+      { source: "/api/analytics", headers: privateHeaders },
+      { source: "/api/resume/:path*", headers: privateHeaders },
+    ];
+  },
   experimental: {
     agentFeedback: true,
   },

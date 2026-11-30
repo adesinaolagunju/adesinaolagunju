@@ -3,7 +3,8 @@ import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 
 export const secureCookie = process.env.NODE_ENV === "production";
-export const cookieOptions = { httpOnly: true, secure: secureCookie, sameSite: "lax" as const, path: "/" };
+export const cookieOptions = { httpOnly: true, secure: secureCookie, sameSite: "lax" as const,
+                               path: "/", priority: "high" as const };
 
 export async function validMutation(request: Request): Promise<boolean> {
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -27,6 +28,12 @@ const paths = {
   logout: "logout",
   me: "me",
   "revoke-all": "revoke-all",
+  security: "security",
+  "session-revoke": "sessions/revoke",
+  "two-factor-setup": "two-factor/setup",
+  "two-factor-enable": "two-factor/enable",
+  "two-factor-disable": "two-factor/disable",
+  "two-factor-recovery": "two-factor/recovery-codes",
 } as const;
 export type Action = keyof typeof paths;
 
@@ -35,7 +42,7 @@ export async function authRequest(action: Action, body?: unknown, access?: strin
   if (!secret) return null;
   try {
     return await fetch(new URL(`/api/v1/admin/auth/${paths[action]}`, process.env.BACKEND_URL ?? "http://localhost:8000"), {
-      method: action === "me" ? "GET" : "POST",
+      method: action === "me" || action === "security" ? "GET" : "POST",
       headers: {
         "Content-Type": "application/json",
         "X-Internal-Auth": secret,
