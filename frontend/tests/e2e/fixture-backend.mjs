@@ -126,6 +126,12 @@ const backend = createServer(async (req, res) => {
 
   if (pathname === "/api/v1/admin/auth/login" && req.method === "POST") {
     const body = await readBody(req);
+    // Synthetic cold-start path: a correct first sign-in that takes longer than
+    // the old 5-second BFF budget. Used by the slow-sign-in regression test.
+    if (body.username === "fixture-slow-admin" && body.password === "fixture-passphrase") {
+      await new Promise((resolve) => setTimeout(resolve, 6_000));
+      return json(res, { access: "fixture-access", refresh: "fixture-refresh" });
+    }
     if (body.username !== "fixture-admin" || body.password !== "fixture-passphrase") {
       return json(res, { detail: "Invalid credentials." }, 401);
     }
@@ -269,7 +275,21 @@ const backend = createServer(async (req, res) => {
   if (pathname.startsWith("/api/v1/admin/")) {
     if (req.headers.authorization !== "Bearer fixture-access") return json(res, { detail: "Unauthorized." }, 401);
   }
-  if (pathname === "/api/v1/admin/overview") return json(res, { counts: { profiles: 1, articles: state.articles.length, projects: state.projects.length }, audit: [] });
+  if (pathname === "/api/v1/admin/overview") {
+    return json(res, {
+      counts: {
+        profiles: { draft: 0, published: state.profiles.length, archived: 0 },
+        settings: { draft: 0, published: 1, archived: 0 },
+        social_links: { draft: 0, published: 1, archived: 0 },
+      },
+      media_count: state.media.length,
+      recent_profiles: state.profiles.map((profile) => ({
+        id: profile.id, display_name: profile.display_name, slug: profile.slug,
+        status: profile.status, revision: profile.revision, updated_at: "2020-01-01T00:00:00Z",
+      })),
+      activity: [],
+    });
+  }
   if (pathname === "/api/v1/admin/profiles") {
     return req.method === "POST" ? json(res, { ...state.profiles[0], id: state.profiles.length + 1 }, 201) : json(res, page(state.profiles));
   }

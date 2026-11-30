@@ -37,12 +37,23 @@ const paths = {
 } as const;
 export type Action = keyof typeof paths;
 
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+// A cold backend/database can take longer than five seconds for the first
+// sign-in (connection setup plus the session write). Keep the wait bounded but
+// long enough that a successful login is not aborted after Django has already
+// created the session. Operators can tune it with AUTH_UPSTREAM_TIMEOUT_MS.
+const configuredTimeout = Number(process.env.AUTH_UPSTREAM_TIMEOUT_MS);
+const authTimeout = clamp(Number.isFinite(configuredTimeout) && configuredTimeout > 0 ? configuredTimeout : 15_000, 1_000, 60_000);
+const readTimeout = Math.min(authTimeout, 8_000);
+
 export async function authRequest(action: Action, body?: unknown, access?: string): Promise<Response | null> {
   const secret = process.env.INTERNAL_AUTH_SECRET;
   if (!secret) return null;
+  const read = action === "me" || action === "security";
   try {
     return await fetch(new URL(`/api/v1/admin/auth/${paths[action]}`, process.env.BACKEND_URL ?? "http://localhost:8000"), {
-      method: action === "me" || action === "security" ? "GET" : "POST",
+      method: read ? "GET" : "POST",
       headers: {
         "Content-Type": "application/json",
         "X-Internal-Auth": secret,
@@ -51,7 +62,7 @@ export async function authRequest(action: Action, body?: unknown, access?: strin
       ...(body ? { body: JSON.stringify(body) } : {}),
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(read ? readTimeout : authTimeout),
     });
   } catch {
     return null;

@@ -28,7 +28,14 @@ export default function AdminLogin() {
         body: JSON.stringify({ username: form.get("username"), password: form.get("password"),
                                ...(code ? { code } : {}) }),
       });
-      if (!response.ok) throw new Error();
+      if (!response.ok) {
+        setError(response.status === 429
+          ? "Too many sign-in attempts. Please wait a moment and try again."
+          : response.status === 503 || response.status === 504
+            ? "The sign-in service is temporarily unavailable. Please try again."
+            : "Unable to sign in. Please check your details and try again.");
+        return;
+      }
       const data: unknown = await response.json().catch(() => null);
       if (data && typeof data === "object" && "two_factor_required" in data && data.two_factor_required === true) {
         setNotice("Enter your authenticator code or one unused recovery code, then sign in again.");
