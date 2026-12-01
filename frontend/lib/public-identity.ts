@@ -1,4 +1,5 @@
 import "server-only";
+import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
 import { getPublicSite } from "@/lib/public-site";
 
 export type IdentitySection = {
@@ -16,8 +17,8 @@ export async function getPublicIdentity(): Promise<PublicIdentity | null> {
   const site = await getPublicSite();
   if (!site) return null;
   try {
-    const response = await fetch(new URL(`/api/v1/public/identity/${site.slug}`, process.env.BACKEND_URL ?? "http://localhost:8000"), {
-      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000),
+    const response = await fetch(new URL(`/api/v1/public/identity/${site.slug}`, publicBackendUrl), {
+      cache: "no-store", redirect: "error", signal: publicAbortSignal(),
     });
     if (!response.ok) return null;
     const value: unknown = await response.json();

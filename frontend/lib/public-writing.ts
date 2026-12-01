@@ -1,4 +1,5 @@
 import "server-only";
+import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
 import { connection } from "next/server";
 import type { components } from "./schema.generated";
 
@@ -29,8 +30,8 @@ export async function getPublicWriting(query: WritingQuery = {}): Promise<Public
   if (query.tag) params.set("tag", query.tag.slice(0, 120));
   if (query.search) params.set("search", query.search.slice(0, 150));
   try {
-    const url = new URL(`/api/v1/public/writing?${params}`, process.env.BACKEND_URL ?? "http://localhost:8000");
-    const response = await fetch(url, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000) });
+    const url = new URL(`/api/v1/public/writing?${params}`, publicBackendUrl);
+    const response = await fetch(url, { cache: "no-store", redirect: "error", signal: publicAbortSignal() });
     if (!response.ok) return null;
     const data: unknown = await response.json();
     return validPayload(data) ? data : null;

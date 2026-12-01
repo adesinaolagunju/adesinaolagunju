@@ -1,4 +1,5 @@
 import "server-only";
+import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
 import { connection } from "next/server";
 import { getPublicSite } from "@/lib/public-site";
 import { portfolioExternalUrl, portfolioMediaUrl,
@@ -95,8 +96,8 @@ async function fetchPortfolio(path: string): Promise<unknown | null> {
   const site = await getPublicSite();
   if (!site || !site.navigation.includes("portfolio")) return null;
   try {
-    const response = await fetch(new URL(path, process.env.BACKEND_URL ?? "http://localhost:8000"), {
-      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000),
+    const response = await fetch(new URL(path, publicBackendUrl), {
+      cache: "no-store", redirect: "error", signal: publicAbortSignal(),
     });
     if (!response.ok) return null;
     return await response.json();

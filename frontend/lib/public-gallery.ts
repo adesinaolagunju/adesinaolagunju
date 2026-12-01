@@ -1,4 +1,5 @@
 import "server-only";
+import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
 import { connection } from "next/server";
 
 export type GalleryPhoto = {
@@ -11,8 +12,8 @@ export type GalleryData = { entries: GalleryPhoto[]; categories: { slug: string;
 export async function galleryFetch(path = ""): Promise<unknown> {
   await connection();
   try {
-    const response = await fetch(new URL(`/api/v1/public/gallery${path}`, process.env.BACKEND_URL ?? "http://localhost:8000"),
-      { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000) });
+    const response = await fetch(new URL(`/api/v1/public/gallery${path}`, publicBackendUrl),
+      { cache: "no-store", redirect: "error", signal: publicAbortSignal() });
     return response.ok ? await response.json() : null;
   } catch { return null; }
 }

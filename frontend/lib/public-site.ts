@@ -1,4 +1,5 @@
 import "server-only";
+import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
 import { connection } from "next/server";
 
 export type NavigationKey = "about" | "experience" | "education" | "skills" | "certifications" | "resume" |
@@ -35,8 +36,8 @@ export async function getPublicSite(): Promise<PublicSite | null> {
   const slug = process.env.SITE_PROFILE_SLUG;
   if (!slug || !/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) return null;
   try {
-    const response = await fetch(new URL(`/api/v1/public/site-settings/${slug}`, process.env.BACKEND_URL ?? "http://localhost:8000"), {
-      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000),
+    const response = await fetch(new URL(`/api/v1/public/site-settings/${slug}`, publicBackendUrl), {
+      cache: "no-store", redirect: "error", signal: publicAbortSignal(),
     });
     if (!response.ok) return null;
     const data: unknown = await response.json();
@@ -64,8 +65,8 @@ export async function getPublicSite(): Promise<PublicSite | null> {
 export async function getPublicBio(site: PublicSite): Promise<{ name: string; bio: string } | null> {
   if (!site.navigation.includes("about")) return null;
   try {
-    const response = await fetch(new URL(`/api/v1/public/profiles/${site.slug}`, process.env.BACKEND_URL ?? "http://localhost:8000"), {
-      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000),
+    const response = await fetch(new URL(`/api/v1/public/profiles/${site.slug}`, publicBackendUrl), {
+      cache: "no-store", redirect: "error", signal: publicAbortSignal(),
     });
     if (!response.ok) return null;
     const data: unknown = await response.json();

@@ -139,17 +139,84 @@ Future scheduled times remain allowed; only the empty value is blocked.
 
 Homepage `photos` was `0` because the gallery entry is not featured; this is expected and separate from the publication gate.
 
+## Deployed verification
+
+The live deployment was then checked directly:
+
+| URL | Result |
+| --- | --- |
+| `https://adesinaolagunju.onrender.com/api/v1/health/ready` | `200` |
+| `https://adesinaolagunju.onrender.com/api/v1/public/homepage` | `200` with name, headline, bio, portrait |
+| `https://adesinaolagunju.onrender.com/api/v1/public/gallery` | `200` with the `wole` entry |
+| `https://adesinaolagunju.vercel.app/` | Renders “Adesina / Software Engineer / biography” |
+| `https://adesinaolagunju.vercel.app/gallery` | Renders the published photograph |
+
+So the Render backend and the Vercel frontend share the corrected database. A stale browser tab was showing the old fallback; a fresh load shows content.
+
+## Local development: why `http://localhost:3000` stayed empty
+
+After the data fix the deployed site rendered, but the local frontend still showed the fallback. The cause was latency, not data:
+
+- The local Django server talks to Supabase in `eu-west-1`. Measured from this machine: first DNS lookup ~10s, TCP connect 0.2–1s, a fresh database connection 2–20s, and individual queries 0.2–2.7s.
+- The homepage issues many sequential queries, so `/api/v1/public/homepage` took **~26s cold and ~12s warm** on the local backend.
+- Every public frontend fetcher had a hard-coded `AbortSignal.timeout(3000)`. The 3-second abort fired, `getHomepage()` returned `null`, and the page showed “Published information is not available right now.”
+
+Production was unaffected because Render can reach Supabase quickly.
+
+### Local fix
+
+- `frontend/lib/upstream-timeout.ts` (new, server-only):
+  - `PUBLIC_UPSTREAM_TIMEOUT_MS` — configurable public fetch timeout, default **3000ms**, clamped to 1,000–120,000ms.
+  - `PUBLIC_BACKEND_URL` — optional origin for public, read-only requests only; defaults to `BACKEND_URL`, so admin/BFF traffic is unchanged.
+- Replaced the hard-coded public timeouts/base URLs across the public fetchers (`public-home`, `public-site`, `public-gallery`, `public-articles`, `public-identity`, `public-career`, `public-portfolio`, `public-writing`, `public-professional`, `public-editorial`, `public-privacy`, `seo`, `discovery`, `public-search`, `media-proxy`, and the site-settings/resume route handlers).
+- `backend/config/settings.py` now accepts `DATABASE_CONN_MAX_AGE` (default `0`, unchanged for production). Local `backend/.env` sets `600`; use `manage.py runserver --nothreading` to reuse the connection.
+- Local `frontend/.env.local` (ignored) now sets:
+  - `SITE_PROFILE_SLUG=ade123`
+  - `PUBLIC_BACKEND_URL=https://adesinaolagunju.onrender.com`
+  - `PUBLIC_UPSTREAM_TIMEOUT_MS=45000`
+
+With those values the local public pages read from the fast deployed API while admin traffic still uses the local backend. Verified locally:
+
+| Local URL | Result |
+| --- | --- |
+| `/` | Renders Adesina, headline, biography |
+| `/about` | Renders biography |
+| `/profile` | Renders identity |
+| `/gallery` | Renders the published photograph |
+
+Warm local loads are still ~6–12s because this machine’s route to the remote services is slow; that is a development-environment limitation, not the publication gate. Production uses the same code with the 3s default.
+
+## Remaining deployment gap (separate from publication)
+
+The live site still shows a minimal header/footer (`Home / Privacy / Sitemap`) and `/about` and `/profile` say “This information is not available right now.” That is not a data-publish problem:
+
+- `getPublicSite()` in `frontend/lib/public-site.ts` reads `process.env.SITE_PROFILE_SLUG` and returns `null` when it is missing or malformed.
+- A `null` site yields the minimal navigation, and `/about` and `/profile` fall back to the unavailable state.
+- The backend endpoints are correct: `/api/v1/public/site-settings/ade123` and `/api/v1/public/structured-identity/ade123` both return `200`.
+
+**Owner action:** in the Vercel project (Production environment) set `SITE_PROFILE_SLUG=ade123` and redeploy. Optionally also set `PUBLIC_CONTACT_EMAIL` / `PUBLIC_WHATSAPP_NUMBER`, which the contact page currently reports as unavailable.
+
 ## Not done
 
 - No deploy, migration, credential, DNS/TLS or live email change.
-- The public site was verified through the Django test client against the configured database, not by loading the deployed public URL in a browser.
+- `SITE_PROFILE_SLUG` was not set on Vercel because no Vercel CLI/API credential is available in this workspace.
 - The gallery entry was not marked featured, so it appears on `/gallery` but not in the homepage photo strip.
 
 ## Files changed
 
 - `frontend/lib/dates.ts`
+- `frontend/lib/upstream-timeout.ts` (new)
+- `frontend/lib/public-home.ts`, `public-site.ts`, `public-gallery.ts`, `public-articles.ts`, `public-identity.ts`,
+  `public-career.ts`, `public-portfolio.ts`, `public-writing.ts`, `public-professional.ts`, `public-editorial.ts`,
+  `public-privacy.ts`, `seo.ts`, `discovery.ts`, `public-search.ts`, `media-proxy.ts`
+- `frontend/app/api/site-settings/[slug]/route.ts`, `frontend/app/api/resume/[slug]/route.ts`
 - `frontend/app/(admin)/admin/(studio)/profiles/[id]/page.tsx`
 - `frontend/components/admin/site-settings-panel.tsx`
-- `docs/publishing-workflow.md`
+- `frontend/.env.example`
+- `backend/config/settings.py`
+- `docs/publishing-workflow.md`, `docs/deployment-staging.md`
 - `report/51-app-system-guide/10-troubleshooting-for-beginners.md`
 - `report/53-homepage-empty-publish-time-diagnosis.md` (this report)
+
+Ignored local configuration (not committed): `backend/.env` (`DATABASE_CONN_MAX_AGE=600`) and
+`frontend/.env.local` (`SITE_PROFILE_SLUG`, `PUBLIC_BACKEND_URL`, `PUBLIC_UPSTREAM_TIMEOUT_MS`).

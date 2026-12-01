@@ -1,4 +1,5 @@
 import "server-only";
+import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
 import { connection } from "next/server";
 
 export type SearchResult = { group: string; title: string; snippet: string; url: string };
@@ -8,8 +9,8 @@ export async function searchPublic(q: string, page = 1): Promise<SearchResponse 
   await connection();
   try {
     const params = new URLSearchParams({ q, page: String(page) });
-    const response = await fetch(new URL(`/api/v1/public/search?${params}`, process.env.BACKEND_URL ?? "http://localhost:8000"), {
-      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
+    const response = await fetch(new URL(`/api/v1/public/search?${params}`, publicBackendUrl), {
+      cache: "no-store", redirect: "error", signal: publicAbortSignal(),
     });
     if (!response.ok) return null;
     const data = await response.json() as SearchResponse;

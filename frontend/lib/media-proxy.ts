@@ -1,4 +1,5 @@
 import "server-only";
+import { publicBackendUrl } from "@/lib/upstream-timeout";
 import { cookies } from "next/headers";
 
 export async function mediaProxy(method: "GET" | "POST" | "DELETE", path: string, body?: Uint8Array, contentType?: string) {
@@ -6,7 +7,7 @@ export async function mediaProxy(method: "GET" | "POST" | "DELETE", path: string
   const secret = process.env.INTERNAL_AUTH_SECRET;
   if (!access || !secret) return null;
   try {
-    return await fetch(new URL(path, process.env.BACKEND_URL ?? "http://localhost:8000"), {
+    return await fetch(new URL(path, publicBackendUrl), {
       method,
       headers: {
         "X-Internal-Auth": secret,

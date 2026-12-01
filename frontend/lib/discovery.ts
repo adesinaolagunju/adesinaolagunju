@@ -1,4 +1,5 @@
 import "server-only";
+import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
 import { connection } from "next/server";
 
 export type RecordItem = { id: string; kind: "article" | "project" | "gallery"; title: string;
@@ -11,8 +12,8 @@ export async function discovery(): Promise<Discovery | null> {
   if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) return null;
   try {
     const response = await fetch(new URL(`/api/v1/public/discovery/${encodeURIComponent(slug)}`,
-      process.env.BACKEND_URL ?? "http://localhost:8000"), {
-      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
+      publicBackendUrl), {
+      cache: "no-store", redirect: "error", signal: publicAbortSignal(),
     });
     if (!response.ok) return null;
     const data = await response.json() as Discovery;

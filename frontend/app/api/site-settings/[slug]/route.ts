@@ -1,3 +1,4 @@
+import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
 export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const headers = { "Cache-Control": "no-store" };
@@ -5,8 +6,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     return Response.json({ error: "Not found." }, { status: 404, headers });
   }
   try {
-    const url = new URL(`/api/v1/public/site-settings/${slug}`, process.env.BACKEND_URL ?? "http://localhost:8000");
-    const response = await fetch(url, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000) });
+    const url = new URL(`/api/v1/public/site-settings/${slug}`, publicBackendUrl);
+    const response = await fetch(url, { cache: "no-store", redirect: "error", signal: publicAbortSignal() });
     if (response.status === 404) return Response.json({ error: "Not found." }, { status: 404, headers });
     if (!response.ok) return Response.json({ error: "Site settings unavailable." }, { status: 503, headers });
     return Response.json(await response.json(), { headers });

@@ -40,8 +40,8 @@ Values are supplied privately in the provider dashboards or secret manager. Only
 | `NEXT_PUBLIC_SITE_URL` | Approved canonical HTTPS origin, inlined at build time; the preflight rejects loopback and fixture domains. |
 | `INTERNAL_AUTH_SECRET`, `ANALYTICS_INGEST_SECRET` | Server-only shared secrets matching the backend configuration. |
 | `NEWSLETTER_ENABLED`, `NEWSLETTER_PRIVACY_URL`, `NEWSLETTER_PRIVACY_POLICY_VERSION`, `NEWSLETTER_SENDER_NAME`, `NEWSLETTER_MAILING_ADDRESS` | Frontend gate/metadata only; the Django public status endpoint remains authoritative. |
-| `CLOUDINARY_CLOUD_NAME`, `NEXT_PUBLIC_MEDIA_CLOUD_NAME` | `CLOUDINARY_CLOUD_NAME` is the build-time source of truth; `next.config.ts` injects the public cloud name. No API key or secret belongs in the frontend. |
-| `SITE_PROFILE_SLUG`, `PUBLIC_CONTACT_EMAIL`, `PUBLIC_WHATSAPP_NUMBER` | Approved published profile and contact display values. |
+| `CLOUDINARY_CLOUD_NAME`, `NEXT_PUBLIC_MEDIA_CLOUD_NAME` | `CLOUDINARY_CLOUD_NAME` is the build-time source of truth; `next.config.ts` injects the public cloud name. No API key or secret belongs in the frontend. It is required for images: when missing, `safeMediaUrl()` drops every image URL and `next/image` rejects the host (optimizer `400`). Set it before building and redeploy after changing it. |
+| `SITE_PROFILE_SLUG`, `PUBLIC_CONTACT_EMAIL`, `PUBLIC_WHATSAPP_NUMBER` | Approved published profile and contact display values. `SITE_PROFILE_SLUG` is required for the navigation, `/about` and `/profile`; when it is missing the shell falls back to a neutral Home wordmark and those pages report unavailable. It must exactly match the published `SiteProfile.slug`. |
 | `PREVIEW_NOINDEX` | Optional explicit fallback when Vercel system variables are disabled; `VERCEL_ENV=preview` is honoured when system variables are enabled. |
 | `VERCEL_ENV` | System variable; enable access in Vercel project settings for automatic preview detection. |
 

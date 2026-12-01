@@ -1,4 +1,5 @@
 import "server-only";
+import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
 import { connection } from "next/server";
 
 export type HomeImage = { url: string; alt: string; width: number; height: number; focal_x: number; focal_y: number };
@@ -11,8 +12,8 @@ export type Homepage = { name: string; headline: string; bio: string; portrait: 
 export async function getHomepage(): Promise<Homepage | null> {
   await connection();
   try {
-    const response = await fetch(new URL("/api/v1/public/homepage", process.env.BACKEND_URL ?? "http://localhost:8000"),
-      { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000) });
+    const response = await fetch(new URL("/api/v1/public/homepage", publicBackendUrl),
+      { cache: "no-store", redirect: "error", signal: publicAbortSignal() });
     if (!response.ok) return null;
     const value: unknown = await response.json();
     if (!value || typeof value !== "object" || !("name" in value) || typeof value.name !== "string" ||

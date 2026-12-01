@@ -159,7 +159,10 @@ if DATABASE_URL:
                 or not parsed_database_url.hostname or not parsed_database_url.path.strip('/')
                 or parsed_database_url.port is not None and not 1 <= parsed_database_url.port <= 65535):
             raise ValueError
-        database = dj_database_url.parse(DATABASE_URL, conn_max_age=0)
+        # Default 0 keeps production behaviour unchanged. Local development can
+        # raise this to avoid re-paying the remote pooler handshake on every
+        # request (use a non-threaded server so the connection is reused).
+        database = dj_database_url.parse(DATABASE_URL, conn_max_age=env_int('DATABASE_CONN_MAX_AGE', 0, 0, 3600))
     except (ValueError, TypeError):
         raise ImproperlyConfigured('DATABASE_URL must be a valid PostgreSQL URL.') from None
     if parsed_database_url.hostname not in ('localhost', '127.0.0.1', '::1'):

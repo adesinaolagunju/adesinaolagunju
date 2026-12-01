@@ -1,4 +1,5 @@
 import "server-only";
+import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
 import { connection } from "next/server";
 
 export type ProfessionalItem = {
@@ -11,8 +12,8 @@ export type ProfessionalItem = {
 export async function getProfessional(kind: "initiatives" | "programmes" | "teaching" | "speaking" | "media"): Promise<ProfessionalItem[]> {
   await connection();
   try {
-    const response = await fetch(new URL(`/api/v1/public/professional/${kind}`, process.env.BACKEND_URL ?? "http://localhost:8000"),
-      { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000) });
+    const response = await fetch(new URL(`/api/v1/public/professional/${kind}`, publicBackendUrl),
+      { cache: "no-store", redirect: "error", signal: publicAbortSignal() });
     if (!response.ok) return [];
     const data: unknown = await response.json();
     if (!data || typeof data !== "object" || !("results" in data) || !Array.isArray(data.results)) return [];

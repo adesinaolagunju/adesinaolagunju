@@ -1,4 +1,5 @@
 import "server-only";
+import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
 import { connection } from "next/server";
 import { safeExternalUrl, safeMediaUrl, type PublicCareer, type PublicCredential, type PublicEducation,
   type PublicExperience, type PublicMedia, type PublicSkillGroup } from "@/lib/career";
@@ -117,8 +118,8 @@ export async function getPublicCareer(): Promise<PublicCareer | null> {
   const site = await getPublicSite();
   if (!site) return null;
   try {
-    const response = await fetch(new URL(`/api/v1/public/career/${site.slug}`, process.env.BACKEND_URL ?? "http://localhost:8000"), {
-      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000),
+    const response = await fetch(new URL(`/api/v1/public/career/${site.slug}`, publicBackendUrl), {
+      cache: "no-store", redirect: "error", signal: publicAbortSignal(),
     });
     if (!response.ok) return null;
     const value: unknown = await response.json();

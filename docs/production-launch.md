@@ -44,6 +44,8 @@ Backend/Render names: `SECRET_KEY`, `JWT_SIGNING_KEY`, `INTERNAL_AUTH_SECRET`, `
 
 Frontend/Vercel names: `BACKEND_URL`, `NEXT_PUBLIC_SITE_URL`, `INTERNAL_AUTH_SECRET`, `ANALYTICS_INGEST_SECRET`, `SITE_PROFILE_SLUG`, `CLOUDINARY_CLOUD_NAME`, `NEXT_PUBLIC_MEDIA_CLOUD_NAME`, `PUBLIC_CONTACT_EMAIL`, `PUBLIC_WHATSAPP_NUMBER`, `NEWSLETTER_ENABLED`, `NEWSLETTER_PRIVACY_URL`, `NEWSLETTER_PRIVACY_POLICY_VERSION`, `NEWSLETTER_SENDER_NAME`, `NEWSLETTER_MAILING_ADDRESS`, `PREVIEW_NOINDEX`.
 
+`CLOUDINARY_CLOUD_NAME` is required for the portrait and other media to render: set it before building and redeploy after changing it. `next.config.ts` derives `NEXT_PUBLIC_MEDIA_CLOUD_NAME` from it. When it is missing, `safeMediaUrl()` drops every image URL and `next/image` rejects the host.
+
 `SECRET_KEY`, `JWT_SIGNING_KEY` and `INTERNAL_AUTH_SECRET` must be independent values of at least 32 characters. Never duplicate a server-only name with a `NEXT_PUBLIC_` prefix. HSTS preload is an owner decision and is off by default.
 
 ## Approved content, contact, media and monitoring

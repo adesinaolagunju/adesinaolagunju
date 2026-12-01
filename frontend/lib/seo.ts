@@ -1,4 +1,5 @@
 import "server-only";
+import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { getPublicSite } from "./public-site";
@@ -38,7 +39,7 @@ export async function getStructuredIdentity(): Promise<Identity | null> {
   if (!site) return null;
   try {
     const response = await fetch(new URL(`/api/v1/public/structured-identity/${encodeURIComponent(site.slug)}`,
-      process.env.BACKEND_URL ?? "http://localhost:8000"), { cache: "no-store", signal: AbortSignal.timeout(3000) });
+      publicBackendUrl), { cache: "no-store", signal: publicAbortSignal() });
     if (!response.ok) return null;
     const data = await response.json() as Identity;
     return data.slug === site.slug && Array.isArray(data.same_as) && Array.isArray(data.education)
