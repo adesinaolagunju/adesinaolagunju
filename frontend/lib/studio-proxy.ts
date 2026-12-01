@@ -2,7 +2,12 @@ import "server-only";
 import { cookies } from "next/headers";
 import { revalidatePublicAfterWrite } from "./public-revalidation";
 
-export async function studioProxy(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: Uint8Array, timeout = 5000) {
+const configuredTimeout = Number(process.env.STUDIO_UPSTREAM_TIMEOUT_MS);
+const studioTimeoutMs = Number.isFinite(configuredTimeout) && configuredTimeout >= 1000
+  ? Math.min(configuredTimeout, 120000)
+  : 30000;
+
+export async function studioProxy(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: Uint8Array, timeout = studioTimeoutMs) {
   const access = (await cookies()).get("admin_access")?.value;
   const secret = process.env.INTERNAL_AUTH_SECRET;
   if (!access) return new Response(null, { status: 401 });

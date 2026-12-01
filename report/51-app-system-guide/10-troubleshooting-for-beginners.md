@@ -46,7 +46,8 @@ Use this table to identify what is usually happening. It avoids technical jargon
 | What you see | What it usually means | What to do |
 | --- | --- | --- |
 | “Conflict” / 409 | Someone saved a newer version first. | Choose “use latest saved version” or deliberately overwrite. |
-| Saving does nothing | Validation failed. | Read the field errors; check required fields and dates. |
+| Saving does nothing | Validation failed, the request was rejected, or the save is still waiting on a slow backend. | Read the error above the form; check required fields and dates. If it says the Studio is unavailable, wait and retry once. A very slow database can exceed the old 5-second save budget; the current default is 30 seconds and can be raised with `STUDIO_UPSTREAM_TIMEOUT_MS`. |
+| “Unsaved changes” warning remains after Save | The save did not complete, so the form is still different from the stored version. | Read the error, retry, or reload and re-apply the edit. If it reports a conflict, another save happened first. |
 | Image does not appear | The image is private, not ready, belongs to a different provider cloud, or the site’s image-cloud setting is missing. | Use a public, ready image; configure the non-secret image cloud name. |
 | Upload rejected | Wrong file type/size, animated image, or non-image file. | Use a single-frame JPEG, PNG, or WebP under the limits. |
 | Publish button blocked | Required checklist items are missing. | Complete the checklist, approval, and publication fields. |

@@ -53,5 +53,5 @@ export async function POST(request: Request, { params }: { params: Promise<{ res
   if (!await validMutation(request)) return Response.json({ error: "Request rejected." }, { status: 403 });
   const body = await boundedBody(request);
   if (!body || body.byteLength > 65536) return Response.json({ error: "Invalid request." }, { status: 400 });
-  return studioResponse(await studioProxy("POST", target, body, resource === "contact-messages" ? 15000 : 5000));
+  return studioResponse(await studioProxy("POST", target, body, resource === "contact-messages" ? 15000 : undefined));
 }
