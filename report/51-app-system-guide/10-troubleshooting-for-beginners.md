@@ -7,7 +7,8 @@ Use this table to identify what is usually happening. It avoids technical jargon
 | What you see | What it usually means | What to do |
 | --- | --- | --- |
 | “Published information is not available right now” | The server could not get public content, or none is published/due yet. | Check that the profile and settings are public, that the content is approved/published/due, and that the backend is running. |
-| Homepage is empty but the Studio has content | The content is not public yet, or the profile/settings are not public/due. | Publish and approve the profile and settings, then the content. |
+| Homepage is empty but the Studio has content | The content is not public yet, or the profile/settings are not public/due. | Publish and approve the profile and settings, then the content. A published, approved profile with an **empty Publish at** is still hidden; open the profile and site settings and set Publish at to now (or click **Publish now**). |
+| Profile and gallery both say “Published” but the site is still empty | “Published” alone is not enough: the publish time must also be set and due. | Set **Publish at** on the profile and on the site settings, and tick **Approved for publication** on the site settings. The gallery is hidden whenever its parent profile is hidden. |
 | A page is missing from the menu | That section has no public content. | Publish at least one approved, due item in that section. |
 | Gallery photo is missing | It lacks consent, a public-ready image, approval, or a due publish time. | Review the entry’s consent and media state. |
 | Portfolio project is missing | It is confidential, a draft, archived, or not due. | Check confidentiality and publication state. |

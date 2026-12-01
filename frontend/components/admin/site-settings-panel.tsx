@@ -5,7 +5,7 @@ import { Field } from "@/components/design-system/primitives";
 import { useUnsavedChanges } from "@/components/admin/crud";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import { studioRequest } from "@/lib/studio-client";
-import { toLocalDateTime, toUtcDateTime } from "@/lib/dates";
+import { nowLocalDateTime, toLocalDateTime, toUtcDateTime } from "@/lib/dates";
 
 type Settings = { exists: boolean; revision: number | null; status: "draft" | "published" | "archived"; approved: boolean; publish_at: string | null; show_social_links: boolean; show_resume: boolean };
 type Form = Pick<Settings, "status" | "approved" | "show_social_links" | "show_resume"> & { publish_local: string };
@@ -18,6 +18,7 @@ export function SiteSettingsPanel({ profileId, otherDirty }: { profileId: string
   const [saving, setSaving] = useState(false);
   const toast = useStudioToast();
   const dirty = !!settings && !!form && JSON.stringify(asForm(settings)) !== JSON.stringify(form);
+  const publishMissing = !!form && form.status === "published" && form.approved && !form.publish_local;
   useUnsavedChanges(dirty);
   useEffect(() => {
     let active = true;
@@ -31,6 +32,10 @@ export function SiteSettingsPanel({ profileId, otherDirty }: { profileId: string
     if (!settings || !form) return;
     if (otherDirty) { setError("Save or discard profile edits before changing site settings."); return; }
     if (form.status === "archived" && settings.status !== "archived" && !window.confirm("Archive site settings? Public identity pages will be hidden.")) return;
+    if (publishMissing) {
+      setError("Published, approved site settings need a publish time. Choose “Publish now” or set a date and time; otherwise the public site stays hidden.");
+      return;
+    }
     setSaving(true);
     try {
       const result = await studioRequest<Settings>(`/api/studio/profiles/${profileId}?operation=settings`, "POST", {
@@ -49,8 +54,9 @@ export function SiteSettingsPanel({ profileId, otherDirty }: { profileId: string
       <label className="flex items-center gap-2"><input type="checkbox" checked={form.approved} onChange={(event) => setForm({ ...form, approved: event.target.checked })} />Approved for publication</label>
       <label className="flex items-center gap-2"><input type="checkbox" checked={form.show_social_links} onChange={(event) => setForm({ ...form, show_social_links: event.target.checked })} />Show public social links</label>
       <label className="flex items-center gap-2"><input type="checkbox" checked={form.show_resume} onChange={(event) => setForm({ ...form, show_resume: event.target.checked })} />Publish résumé and PDF</label>
-      <Field id="settings-publish" label="Publish at (your local time)" type="datetime-local" value={form.publish_local} onChange={(event) => setForm({ ...form, publish_local: event.target.value })} />
-      <button type="submit" disabled={!dirty || saving} className="ds-button ds-button-primary">{saving ? "Saving…" : "Save site settings"}</button>
+      <Field id="settings-publish" label="Publish at (your local time)" type="datetime-local" value={form.publish_local} onChange={(event) => setForm({ ...form, publish_local: event.target.value })} error={publishMissing ? "Required when status is Published and approval is checked." : undefined} />
+      <div><button type="button" className="ds-link" onClick={() => setForm({ ...form, publish_local: nowLocalDateTime() })}>Publish now</button><span className="ds-muted text-sm"> — sets the publish time to the current local time.</span></div>
+      <button type="submit" disabled={!dirty || saving || publishMissing} className="ds-button ds-button-primary">{saving ? "Saving…" : "Save site settings"}</button>
     </form> : !error && <p role="status">Loading settings…</p>}
   </section>;
 }

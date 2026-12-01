@@ -11,7 +11,7 @@ import { useStudioToast } from "@/components/admin/studio-shell";
 import { MediaLibrary, type MediaAsset } from "@/components/admin/media-library";
 import { SiteSettingsPanel } from "@/components/admin/site-settings-panel";
 import { studioRequest, StudioError } from "@/lib/studio-client";
-import { toLocalDateTime, toUtcDateTime } from "@/lib/dates";
+import { nowLocalDateTime, toLocalDateTime, toUtcDateTime } from "@/lib/dates";
 import type { ProfilePreview, PublicationStatus } from "@/lib/content";
 
 type Fields = Pick<ProfilePreview, "display_name" | "slug" | "headline" | "bio" | "status" | "approved"> & { publish_local: string };
@@ -29,6 +29,7 @@ export default function ProfileDetailPage() {
   const [saving, setSaving] = useState(false);
   const toast = useStudioToast();
   const dirty = !!profile && !!values && JSON.stringify(fields(profile)) !== JSON.stringify(values);
+  const publishMissing = !!values && values.status === "published" && values.approved && !values.publish_local;
   useUnsavedChanges(dirty);
   const load = useCallback(async () => {
     try {
@@ -49,6 +50,10 @@ export default function ProfileDetailPage() {
     if (!profile || !values) return;
     if (values.status === "archived" && profile.status !== "archived" &&
         !window.confirm("Archive this profile? It will no longer be public.")) return;
+    if (publishMissing) {
+      setError("A published, approved profile needs a publish time. Choose “Publish now” or set a date and time; otherwise the public site stays hidden.");
+      return;
+    }
     setSaving(true);
     try {
       const { publish_local, ...rest } = values;
@@ -86,8 +91,9 @@ export default function ProfileDetailPage() {
       <label className="ds-label" htmlFor="edit-bio">Biography</label><textarea id="edit-bio" className="ds-input min-h-40" value={values.bio} onChange={(event) => setValues({ ...values, bio: event.target.value })} />
       <label className="ds-label" htmlFor="edit-status">Status</label><select id="edit-status" className="ds-input" value={values.status} onChange={(event) => setValues({ ...values, status: event.target.value as PublicationStatus })}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select>
       <label className="flex items-center gap-2"><input type="checkbox" checked={values.approved} onChange={(event) => setValues({ ...values, approved: event.target.checked })} />Approved for publication</label>
-      <Field id="edit-publish-at" label="Publish at (your local time)" type="datetime-local" value={values.publish_local} onChange={(event) => setValues({ ...values, publish_local: event.target.value })} hint="Status, approval and a due publication time are all required for public visibility." />
-      <div className="flex flex-wrap items-center gap-3"><button type="submit" className="ds-button ds-button-primary" disabled={!dirty || saving}>{saving ? "Saving…" : "Save changes"}</button>{dirty && <span className="ds-muted text-sm">Unsaved changes</span>}</div>
+      <Field id="edit-publish-at" label="Publish at (your local time)" type="datetime-local" value={values.publish_local} onChange={(event) => setValues({ ...values, publish_local: event.target.value })} hint="Status, approval and a due publication time are all required for public visibility." error={publishMissing ? "Required when status is Published and approval is checked." : undefined} />
+      <div><button type="button" className="ds-link" onClick={() => setValues({ ...values, publish_local: nowLocalDateTime() })}>Publish now</button><span className="ds-muted text-sm"> — sets the publish time to the current local time.</span></div>
+      <div className="flex flex-wrap items-center gap-3"><button type="submit" className="ds-button ds-button-primary" disabled={!dirty || saving || publishMissing}>{saving ? "Saving…" : "Save changes"}</button>{dirty && <span className="ds-muted text-sm">Unsaved changes</span>}</div>
     </CrudDetail>}
     {profile && <section className="ds-card space-y-4"><h2 className="text-lg font-semibold">Editorial portrait</h2><p className="ds-muted text-sm">Choose a ready public image. Public images are accessible by URL.</p><div className="flex flex-wrap gap-3"><MediaLibrary onSelect={(asset) => { void portrait(asset); }} /><button type="button" className="ds-button ds-button-secondary" onClick={() => void portrait(null)}>Remove portrait</button></div></section>}
     {profile && <SiteSettingsPanel profileId={id} otherDirty={dirty} />}
