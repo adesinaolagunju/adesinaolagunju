@@ -6,6 +6,7 @@ import { formatRange } from "@/lib/career";
 import { portfolioExternalUrl, portfolioMediaUrl,
   type PublicLink, type PublicMetric, type PublicProjectDetail, type PublicSection } from "@/lib/portfolio";
 import { getPublicPortfolio, getPublicProject } from "@/lib/public-portfolio";
+import type { PublicPortfolio } from "@/lib/portfolio";
 import { NAVIGATION } from "@/lib/public-site";
 
 function PortfolioNav() {
@@ -58,6 +59,20 @@ function Gallery({ items }: { items: PublicProjectDetail["media"] }) {
   </section>;
 }
 
+export function PortfolioPageContent({ portfolio, preview = false }: { portfolio: PublicPortfolio; preview?: boolean }) {
+  const Main = preview ? "div" : "main";
+  return <Main {...(!preview ? { id: "main-content", tabIndex: -1 } : {})} className={preview ? "" : "ds-container flex-1 py-16 sm:py-24"}>
+    {!preview && <PortfolioNav />}
+    <header className={preview ? "portfolio-hero" : "portfolio-hero mt-10"}>
+      <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">Engineering portfolio</p>
+      <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Selected case studies</h1>
+      {portfolio.headline && <p className="editorial ds-muted mt-4 text-xl">{portfolio.headline}</p>}
+      {!preview && <p className="ds-muted mt-3 text-sm">Approved public work only. Private and confidential material is never rendered here.</p>}
+    </header>
+    <div className="mt-12"><PortfolioGrid portfolio={portfolio} /></div>
+  </Main>;
+}
+
 export async function PortfolioPage() {
   const portfolio = await getPublicPortfolio();
   if (!portfolio) return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-20">
@@ -65,17 +80,7 @@ export async function PortfolioPage() {
     <p className="ds-muted mt-4">No approved case studies are available right now.</p>
     <Link className="ds-link mt-4 inline-block" href="/">Return home</Link>
   </main>;
-
-  return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
-    <PortfolioNav />
-    <header className="portfolio-hero mt-10">
-      <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">Engineering portfolio</p>
-      <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Selected case studies</h1>
-      {portfolio.headline && <p className="editorial ds-muted mt-4 text-xl">{portfolio.headline}</p>}
-      <p className="ds-muted mt-3 text-sm">Approved public work only. Private and confidential material is never rendered here.</p>
-    </header>
-    <div className="mt-12"><PortfolioGrid portfolio={portfolio} /></div>
-  </main>;
+  return <PortfolioPageContent portfolio={portfolio} />;
 }
 
 export async function CaseStudyPage({ slug }: { slug: string }) {

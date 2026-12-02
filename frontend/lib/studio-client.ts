@@ -1,7 +1,9 @@
 "use client";
 
+export type StudioFieldErrors = Record<string, string[]>;
+
 export class StudioError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public fields?: StudioFieldErrors) { super(message); }
 }
 
 async function csrf(): Promise<string> {
@@ -30,7 +32,9 @@ export async function studioRequest<T>(path: string, method: "GET" | "POST" | "P
   }
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
-    throw new StudioError(response.status, typeof data.error === "string" ? data.error : "Request failed.");
+    const fields = data && typeof data === "object" && "fields" in data && data.fields && typeof data.fields === "object"
+      ? (data.fields as StudioFieldErrors) : undefined;
+    throw new StudioError(response.status, typeof data.error === "string" ? data.error : "Request failed.", fields);
   }
   return response.status === 204 ? undefined as T : response.json() as Promise<T>;
 }

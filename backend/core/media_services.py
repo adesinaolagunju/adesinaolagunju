@@ -30,6 +30,10 @@ class MediaInUse(Exception):
     pass
 
 
+class RevisionConflict(Exception):
+    pass
+
+
 def _require_superuser(actor):
     if not actor.is_authenticated or not actor.is_active or not actor.is_superuser:
         raise PermissionDenied
@@ -140,3 +144,32 @@ def delete_media(*, actor, asset_id):
     except Exception:
         raise ProviderFailure from None
     asset.delete()
+
+
+@transaction.atomic
+def update_media_details(*, actor, asset_id, expected_revision, alt, caption='', credit='', focal_x=0.5, focal_y=0.5):
+    _require_superuser(actor)
+    if not alt or not str(alt).strip() or len(str(alt)) > 250:
+        raise ValidationError('Provide valid alt text.')
+    caption = '' if caption is None else str(caption)
+    credit = '' if credit is None else str(credit)
+    if len(caption) > 500 or len(credit) > 250:
+        raise ValidationError('Invalid metadata.')
+    try:
+        focal_x = float(focal_x)
+        focal_y = float(focal_y)
+    except (TypeError, ValueError):
+        raise ValidationError('Invalid focal point.') from None
+    if not (0 <= focal_x <= 1 and 0 <= focal_y <= 1):
+        raise ValidationError('Invalid focal point.')
+    asset = MediaAsset.objects.select_for_update().get(pk=asset_id)
+    if asset.revision != expected_revision:
+        raise RevisionConflict
+    asset.alt = str(alt).strip()
+    asset.caption = caption
+    asset.credit = credit
+    asset.focal_x = focal_x
+    asset.focal_y = focal_y
+    asset.revision += 1
+    asset.save(update_fields=['alt', 'caption', 'credit', 'focal_x', 'focal_y', 'revision', 'updated_at'])
+    return asset

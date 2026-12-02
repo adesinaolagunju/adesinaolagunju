@@ -24,7 +24,7 @@ const backend = createServer(async (req, res) => {
     media_count: 0, recent_profiles: profiles, activity: [],
   });
   if (/^\/api\/v1\/admin\/profiles\/\d+\/settings$/.test(url.pathname)) {
-    return json({ exists: false, revision: null, status: "draft", approved: false, publish_at: null, show_social_links: true, show_resume: false });
+    return json({ exists: false, revision: null, status: "draft", approved: false, publish_at: null, show_social_links: true, show_resume: false, contact_email: '', show_contact_email: false, whatsapp_number: '', show_whatsapp: false, location: '', show_location: false });
   }
   if (url.pathname === "/api/v1/admin/identity") {
     if (req.method === "POST") {

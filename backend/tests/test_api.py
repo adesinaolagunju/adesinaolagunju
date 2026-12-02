@@ -22,13 +22,30 @@ class HealthAPITests(SimpleTestCase):
             SimpleNamespace(user=SimpleNamespace(is_authenticated=True, is_active=False, is_superuser=True)), None,
         ))
 
-    def test_liveness_and_request_id(self):
+    def test_root_returns_welcome_text(self):
+        response = self.client.get('/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content.decode(), 'Welcome to Adesina Olagunju Personal Brand')
+        self.assertTrue(response['Content-Type'].startswith('text/plain'))
+
+    @patch('core.views.connection')
+    def test_liveness_and_request_id(self, connection):
+        connection.cursor.return_value.__enter__.return_value = MagicMock()
         response = self.client.get('/api/v1/health/live')
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(data['status'], 'ok')
         self.assertEqual(str(UUID(data['request_id'])), response['X-Request-ID'])
         self.assertTrue(data['timestamp'].endswith('Z'))
+        connection.cursor.return_value.__enter__.return_value.execute.assert_called_once_with('SELECT 1')
+
+    @patch('core.views.connection')
+    def test_liveness_survives_a_database_failure(self, connection):
+        connection.cursor.side_effect = RuntimeError('private database detail')
+        response = self.client.get('/api/v1/health/live')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['status'], 'ok')
+        self.assertNotIn('private database detail', response.content.decode())
 
     @patch('core.views.connection')
     def test_readiness_success(self, connection):

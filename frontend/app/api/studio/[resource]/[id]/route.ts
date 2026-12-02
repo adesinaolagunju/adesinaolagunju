@@ -13,6 +13,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ reso
   let target = await path(Promise.resolve(values));
   if (target && values.resource === "newsletter-campaigns" && new URL(request.url).searchParams.get("view") === "preview") target += "/action";
   if (target && values.resource === "profiles" && new URL(request.url).searchParams.get("view") === "settings") target += "/settings";
+  if (target && values.resource === "profiles" && new URL(request.url).searchParams.get("view") === "readiness") target += "/readiness";
+  if (target && values.resource === "profiles" && new URL(request.url).searchParams.get("view") === "preview") target += "?view=preview";
   return target ? studioResponse(await studioProxy("GET", target)) : Response.json({ error: "Not found." }, { status: 404 });
 }
 
@@ -47,8 +49,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ res
       ? `/api/v1/admin/newsletter/deliveries/${id}/retry` :
     resource === "contact-messages" && /^[1-9]\d{0,9}$/.test(id) && operation === "retry"
       ? `/api/v1/admin/contact/messages/${id}/retry` :
-    resource === "profiles" && /^[1-9]\d{0,9}$/.test(id) && (operation === "settings" || operation === null)
-      ? `/api/v1/admin/profiles/${id}/${operation === "settings" ? "settings" : "portrait"}` : null;
+    resource === "profiles" && /^[1-9]\d{0,9}$/.test(id) && (operation === "settings" || operation === "publish-together" || operation === null)
+      ? `/api/v1/admin/profiles/${id}/${operation === "settings" ? "settings" : operation === "publish-together" ? "publish-together" : "portrait"}` : null;
   if (!target) return Response.json({ error: "Not found." }, { status: 404 });
   if (!await validMutation(request)) return Response.json({ error: "Request rejected." }, { status: 403 });
   const body = await boundedBody(request);

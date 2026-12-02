@@ -13,6 +13,7 @@ The browser never uploads directly to the image provider. The backend signs the 
 3. Wait for the upload to finish. Progress measures the transfer to the site server, not the provider’s later processing.
 4. Fill in the alt text and choose visibility.
 5. If needed, set the focal point used for cropping previews.
+6. After upload, use **Edit details** to update alt/caption/credit/focal point. Edits use revision checks to avoid overwriting newer changes.
 
 Accepted files:
 
@@ -40,8 +41,11 @@ Private library entries currently show metadata only, not a remote preview.
 - **Consent** is required for public gallery entries.
 - **Focal point** helps show the important part of a photo in different shapes.
 
-## Reusing and deleting
+## Browsing, editing, reusing and deleting
 
+- The library supports search and visibility filters, shows newest first, and loads 20 items per page with **Load more**.
+- Each card shows visibility/upload status, reference count, and actions. **Edit details** updates alt/caption/credit/focal point; visibility is not changed by metadata edit.
+- Private->public visibility remains a separate explicit, confirmed action with a warning that the file becomes world-readable.
 - Content references images through usage records. A referenced image is protected from deletion.
 - Deleting an image is a deliberate action; provider errors are reported generically and the record is kept if deletion fails.
 - Failed or pending uploads remain visible so they can be inspected or retried.

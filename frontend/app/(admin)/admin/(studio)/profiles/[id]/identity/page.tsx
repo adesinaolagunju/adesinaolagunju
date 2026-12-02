@@ -9,6 +9,11 @@ import { useStudioToast } from "@/components/admin/studio-shell";
 import { studioRequest } from "@/lib/studio-client";
 import { toLocalDateTime, toUtcDateTime } from "@/lib/dates";
 
+function slugify(value: string) {
+  return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120);
+}
+const pageByKind: Record<Kind, string> = { chapter: "My story", acknowledgement: "About", value: "Philosophy", mission: "Philosophy/Vision", vision: "Vision", philosophy: "Philosophy", milestone: "Journey" };
+
 type Kind = "chapter" | "acknowledgement" | "value" | "mission" | "vision" | "philosophy" | "milestone";
 type Section = {
   id: number; profile: number; kind: Kind; slug: string; title: string; body: string; position: number;
@@ -42,6 +47,7 @@ export default function IdentityEditor() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [slugTouched, setSlugTouched] = useState(false);
   const toast = useStudioToast();
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   useUnsavedChanges(dirty);
@@ -61,10 +67,11 @@ export default function IdentityEditor() {
   function select(item: Section | null) {
     if (dirty && !window.confirm("Discard unsaved changes?")) return;
     const next = item ? asForm(item) : empty();
-    setSelected(item); setForm(next); setInitial(next); setError("");
+    setSelected(item); setForm(next); setInitial(next); setSlugTouched(!!item); setError("");
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (form.kind !== "milestone" && !form.body.trim()) { setError("Body is required for non-milestone sections."); return; }
     setSaving(true);
     try {
       const { publish_local, year, month, day, ...rest } = form;
@@ -89,29 +96,39 @@ export default function IdentityEditor() {
       toast("Section archived."); await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to archive section."); }
   }
+  async function restore(item: Section) {
+    try {
+      const result = await studioRequest<Section>(`/api/studio/identity/${item.id}`, "PATCH", { expected_revision: item.revision, status: "draft" });
+      if (selected?.id === item.id) { const next = asForm(result); setSelected(result); setForm(next); setInitial(next); }
+      toast("Section restored to draft."); await load();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to restore section."); }
+  }
   async function move(item: Section, offset: number) {
     if (dirty && !window.confirm("Discard unsaved changes before reordering?")) return;
-    const chapters = items.filter((entry) => entry.kind === "chapter").sort((a, b) => a.position - b.position || a.id - b.id);
-    const index = chapters.findIndex((entry) => entry.id === item.id);
+    const group = items.filter((entry) => entry.kind === item.kind).sort((a, b) => a.position - b.position || a.id - b.id);
+    const index = group.findIndex((entry) => entry.id === item.id);
     const target = index + offset;
-    if (target < 0 || target >= chapters.length) return;
-    [chapters[index], chapters[target]] = [chapters[target], chapters[index]];
+    if (target < 0 || target >= group.length) return;
+    [group[index], group[target]] = [group[target], group[index]];
     try {
-      await studioRequest("/api/studio/identity/reorder", "POST", { profile: Number(id), chapters: chapters.map((entry) => ({ id: entry.id, revision: entry.revision })) });
-      const next = empty(); setSelected(null); setForm(next); setInitial(next); toast("Chapter order updated."); await load();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to reorder chapters."); }
+      await studioRequest("/api/studio/identity/reorder", "POST", { profile: Number(id), kind: item.kind, items: group.map((entry) => ({ id: entry.id, revision: entry.revision })) });
+      const next = empty(); setSelected(null); setForm(next); setInitial(next); setSlugTouched(false); toast("Section order updated."); await load();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to reorder sections."); }
   }
   return <div className="space-y-7">
     <Breadcrumbs items={[{ label: "Studio", href: "/admin/dashboard" }, { label: "Profiles", href: "/admin/profiles" }, { label: "Profile", href: `/admin/profiles/${id}` }, { label: "Identity" }]} />
     <header><h1 className="text-3xl font-semibold">Biography and identity</h1><p className="ds-muted mt-2">Create private drafts, then explicitly approve and publish what may be shared.</p></header>
     {error && <div role="alert" className="ds-card">{error} <button type="button" className="ds-link" onClick={() => void load()}>Retry list</button></div>}
     <div className="grid gap-6 lg:grid-cols-2"><Card><div className="flex items-center justify-between gap-4"><h2 className="text-xl font-semibold">Sections</h2><button type="button" className="ds-button ds-button-secondary" onClick={() => select(null)}>New section</button></div>
-      {loading ? <p role="status" className="mt-4">Loading…</p> : !items.length ? <p className="ds-muted mt-4">No identity sections yet.</p> : <ul className="mt-4 space-y-3">{items.map((item) => <li key={item.id} className="rounded border p-3"><div className="flex flex-wrap items-center justify-between gap-2"><button type="button" className="ds-link text-left" onClick={() => select(item)}>{item.title}</button><span className="ds-muted text-xs">{item.kind} · {item.status} · {item.is_private ? "private" : "shareable"}</span></div><div className="mt-2 flex flex-wrap gap-3">{item.kind === "chapter" && <><button type="button" aria-label={`Move up: ${item.title}`} className="ds-link text-sm" onClick={() => void move(item, -1)}>Move up</button><button type="button" aria-label={`Move down: ${item.title}`} className="ds-link text-sm" onClick={() => void move(item, 1)}>Move down</button></>}<button type="button" aria-label={`Archive ${item.title}`} className="ds-link text-sm" onClick={() => void archive(item)}>Archive</button></div></li>)}</ul>}
+      {loading ? <p role="status" className="mt-4">Loading…</p> : !items.length ? <p className="ds-muted mt-4">No identity sections yet.</p> : <ul className="mt-4 space-y-3">{items.map((item) => {
+        const warning = item.status === "published" && item.is_private ? "Published but marked private; it will not appear publicly." : "";
+        return <li key={item.id} className="rounded border p-3"><div className="flex flex-wrap items-center justify-between gap-2"><button type="button" className="ds-link text-left" onClick={() => select(item)}>{item.title}</button><span className="ds-muted text-xs">{item.kind} · {item.status} · {item.is_private ? "private" : "shareable"}</span></div><p className="ds-muted mt-1 text-xs">Appears on: {pageByKind[item.kind]}</p>{warning && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300" role="status">{warning}</p>}<div className="mt-2 flex flex-wrap gap-3"><button type="button" aria-label={`Move up: ${item.title}`} className="ds-link text-sm" onClick={() => void move(item, -1)}>Move up</button><button type="button" aria-label={`Move down: ${item.title}`} className="ds-link text-sm" onClick={() => void move(item, 1)}>Move down</button>{item.status === "archived" ? <button type="button" aria-label={`Restore ${item.title}`} className="ds-link text-sm" onClick={() => void restore(item)}>Restore</button> : <button type="button" aria-label={`Archive ${item.title}`} className="ds-link text-sm" onClick={() => void archive(item)}>Archive</button>}</div></li>;
+      })}</ul>}
     </Card><Card><h2 className="text-xl font-semibold">{selected ? "Edit section" : "New private section"}</h2><form onSubmit={save} className="mt-4 grid gap-4">
       <label className="ds-label">Section type<select className="ds-input" value={form.kind} disabled={!!selected} onChange={(event) => setForm({ ...form, kind: event.target.value as Kind, date_precision: "", year: "", month: "", day: "" })}>{kinds.map((kind) => <option key={kind.value} value={kind.value}>{kind.label}</option>)}</select></label>
-      <Field id="identity-title" label="Title" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} required maxLength={200} />
-      <Field id="identity-slug" label="Anchor slug" value={form.slug} onChange={(event) => setForm({ ...form, slug: event.target.value })} required maxLength={120} pattern="[a-zA-Z0-9_-]+" />
-      <label className="ds-label" htmlFor="identity-body">Text</label><textarea id="identity-body" className="ds-input min-h-32" value={form.body} onChange={(event) => setForm({ ...form, body: event.target.value })} />
+      <Field id="identity-title" label="Title" value={form.title} onChange={(event) => { const title = event.target.value; setForm((current) => ({ ...current, title, slug: !slugTouched && !selected ? slugify(title) : current.slug })); }} required maxLength={200} />
+      <Field id="identity-slug" label="Anchor slug" value={form.slug} onChange={(event) => { setSlugTouched(true); setForm({ ...form, slug: event.target.value }); }} required maxLength={120} pattern="[a-zA-Z0-9_-]+" hint="Auto-suggested from title for new sections; you can edit it." />
+      <label className="ds-label" htmlFor="identity-body">Text{form.kind !== "milestone" ? " *" : ""}</label><textarea id="identity-body" className="ds-input min-h-32" required={form.kind !== "milestone"} value={form.body} onChange={(event) => setForm({ ...form, body: event.target.value })} />{form.kind !== "milestone" && <p className="ds-muted text-sm">Body is required for non-milestone identity sections.</p>}
       {form.kind === "milestone" && <fieldset className="grid gap-3"><legend className="font-semibold">Date precision</legend><label className="ds-label">Known precision<select className="ds-input" value={form.date_precision} onChange={(event) => setForm({ ...form, date_precision: event.target.value as Form["date_precision"], year: "", month: "", day: "" })}><option value="">Undated</option><option value="year">Year only</option><option value="month">Year and month</option><option value="day">Full date</option></select></label>{form.date_precision && <Field id="identity-year" label="Year" type="number" min="1" max="9999" required value={form.year} onChange={(event) => setForm({ ...form, year: event.target.value })} />}{["month", "day"].includes(form.date_precision) && <Field id="identity-month" label="Month" type="number" min="1" max="12" required value={form.month} onChange={(event) => setForm({ ...form, month: event.target.value })} />}{form.date_precision === "day" && <Field id="identity-day" label="Day" type="number" min="1" max="31" required value={form.day} onChange={(event) => setForm({ ...form, day: event.target.value })} />}</fieldset>}
       <label className="ds-label" htmlFor="identity-source">Private source note</label><textarea id="identity-source" className="ds-input" value={form.source_note} onChange={(event) => setForm({ ...form, source_note: event.target.value })} /><p className="ds-muted text-sm">Source notes are never included in public responses.</p>
       <label className="flex items-center gap-2"><input type="checkbox" checked={form.is_private} onChange={(event) => setForm({ ...form, is_private: event.target.checked })} />Keep this section private</label>

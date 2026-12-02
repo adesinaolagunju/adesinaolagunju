@@ -32,9 +32,7 @@ function Section({ item }: { item: IdentitySection }) {
   </section>;
 }
 
-export async function IdentityPage({ mode }: { mode: Mode }) {
-  const identity = await getPublicIdentity();
-  if (!identity) return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-20"><h1 className="text-3xl font-semibold">{labels[mode]}</h1><p className="ds-muted mt-4">This information is not available right now.</p><a className="ds-link mt-4 inline-block" href={`/${mode}`}>Try again</a></main>;
+export function IdentityPageContent({ mode, identity, preview = false }: { mode: Mode; identity: PublicIdentity; preview?: boolean }) {
   const matches = identity.sections.filter((section) => {
     if (mode === "my-story") return section.kind === "chapter";
     if (mode === "journey") return section.kind === "milestone";
@@ -44,8 +42,9 @@ export async function IdentityPage({ mode }: { mode: Mode }) {
     return false;
   });
   const navigation = (Object.keys(labels) as Mode[]).filter((key) => visible(key, identity));
-  return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
-    <nav aria-label="Identity pages" className="mb-10 flex flex-wrap gap-x-5 gap-y-3">{navigation.map((key) => <Link key={key} className="ds-link text-sm" href={`/${key}`} aria-current={mode === key ? "page" : undefined}>{labels[key]}</Link>)}</nav>
+  const Main = preview ? "div" : "main";
+  return <Main {...(!preview ? { id: "main-content", tabIndex: -1 } : {})} className={preview ? "" : "ds-container flex-1 py-16 sm:py-24"}>
+    {!preview && <nav aria-label="Identity pages" className="mb-10 flex flex-wrap gap-x-5 gap-y-3">{navigation.map((key) => <Link key={key} className="ds-link text-sm" href={`/${key}`} aria-current={mode === key ? "page" : undefined}>{labels[key]}</Link>)}</nav>}
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
       <div><p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">{labels[mode]}</p><h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{mode === "about" || mode === "profile" ? identity.display_name : labels[mode]}</h1>
         {identity.headline && (mode === "about" || mode === "profile") && <p className="editorial ds-muted mt-4 text-xl">{identity.headline}</p>}
@@ -56,5 +55,11 @@ export async function IdentityPage({ mode }: { mode: Mode }) {
       </div>
       {identity.portrait && <div className="relative aspect-[4/5] overflow-hidden rounded-xl"><Image src={identity.portrait.url} alt={identity.portrait.alt} fill sizes="(min-width: 1024px) 320px, 100vw" className="object-cover" /></div>}
     </div>
-  </main>;
+  </Main>;
+}
+
+export async function IdentityPage({ mode }: { mode: Mode }) {
+  const identity = await getPublicIdentity();
+  if (!identity) return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-20"><h1 className="text-3xl font-semibold">{labels[mode]}</h1><p className="ds-muted mt-4">This information is not available right now.</p><a className="ds-link mt-4 inline-block" href={`/${mode}`}>Try again</a></main>;
+  return <IdentityPageContent mode={mode} identity={identity} />;
 }

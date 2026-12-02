@@ -7,7 +7,7 @@ import { Breadcrumbs, Card, Field } from "@/components/design-system/primitives"
 import { CrudList, useUnsavedChanges } from "@/components/admin/crud";
 import { StatusChip } from "@/components/admin/status-chip";
 import { useStudioToast } from "@/components/admin/studio-shell";
-import { studioRequest } from "@/lib/studio-client";
+import { studioRequest, StudioError } from "@/lib/studio-client";
 import type { PublicationStatus } from "@/lib/content";
 
 type Item = { id: number; slug: string; display_name: string; status: PublicationStatus; revision: number; updated_at: string };
@@ -22,6 +22,7 @@ export default function ProfilesPage() {
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
+  const [createFieldErrors, setCreateFieldErrors] = useState<Record<string, string[]>>({});
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
@@ -52,12 +53,15 @@ export default function ProfilesPage() {
       await studioRequest("/api/studio/profiles", "POST", { display_name: name, slug });
       setName(""); setSlug(""); dialog.current?.close(); toast("Draft profile created.");
       setPage(1); await load();
-    } catch (reason) { setCreateError(reason instanceof Error ? reason.message : "Unable to create profile."); }
+    } catch (reason) {
+      if (reason instanceof StudioError && reason.fields) { setCreateFieldErrors(reason.fields); setCreateError("Please correct the highlighted fields."); }
+      else { setCreateFieldErrors({}); setCreateError(reason instanceof Error ? reason.message : "Unable to create profile."); }
+    }
     finally { setCreating(false); }
   }
   function closeDialog() {
     if ((name || slug) && !window.confirm("Discard the new profile details?")) return;
-    setName(""); setSlug(""); setCreateError(""); dialog.current?.close();
+    setName(""); setSlug(""); setCreateError(""); setCreateFieldErrors({}); dialog.current?.close();
   }
   return <div className="space-y-7">
     <Breadcrumbs items={[{ label: "Studio", href: "/admin/dashboard" }, { label: "Profiles" }]} />
@@ -72,7 +76,7 @@ export default function ProfilesPage() {
       ]} /><div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" className="ds-button ds-button-secondary" disabled={page <= 1} onClick={() => setPage((n) => n - 1)}>Previous</button><span className="text-sm">Page {page} · {data.count} total</span><button type="button" className="ds-button ds-button-secondary" disabled={page * data.page_size >= data.count} onClick={() => setPage((n) => n + 1)}>Next</button></div></div>}
     </Card>
     <dialog ref={dialog} aria-labelledby="new-profile-title" onCancel={(event) => { event.preventDefault(); closeDialog(); }} className="ds-card m-auto w-[min(92vw,32rem)] backdrop:bg-black/60">
-      <h2 id="new-profile-title" className="text-xl font-semibold">New draft profile</h2><form onSubmit={create} className="mt-5 grid gap-4"><Field id="profile-name" label="Display name" required maxLength={150} value={name} onChange={(event) => setName(event.target.value)} /><Field id="profile-slug" label="Slug" required maxLength={120} pattern="[a-zA-Z0-9_-]+" hint="Letters, numbers, hyphens and underscores." value={slug} onChange={(event) => setSlug(event.target.value)} />{createError && <p role="alert">{createError}</p>}<div className="flex flex-wrap gap-3"><button type="submit" disabled={creating} className="ds-button ds-button-primary">{creating ? "Creating…" : "Create draft"}</button><button type="button" className="ds-button ds-button-secondary" onClick={closeDialog}>Cancel</button></div></form>
+      <h2 id="new-profile-title" className="text-xl font-semibold">New draft profile</h2><form onSubmit={create} className="mt-5 grid gap-4"><Field id="profile-name" label="Display name" required maxLength={150} value={name} onChange={(event) => { setName(event.target.value); setCreateFieldErrors((c) => ({...c, display_name: []})); }} error={createFieldErrors.display_name?.[0]} /><Field id="profile-slug" label="Slug" required maxLength={120} pattern="[a-zA-Z0-9_-]+" hint="Letters, numbers, hyphens and underscores." value={slug} onChange={(event) => { setSlug(event.target.value); setCreateFieldErrors((c) => ({...c, slug: []})); }} error={createFieldErrors.slug?.[0]} />{createError && <p role="alert">{createError}</p>}<div className="flex flex-wrap gap-3"><button type="submit" disabled={creating} className="ds-button ds-button-primary">{creating ? "Creating…" : "Create draft"}</button><button type="button" className="ds-button ds-button-secondary" onClick={closeDialog}>Cancel</button></div></form>
     </dialog>
   </div>;
 }

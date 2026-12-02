@@ -2,7 +2,7 @@
 
 ## Routes
 
-- `GET /api/v1/health/live`: process liveness; does not use the database.
+- `GET /api/v1/health/live`: process liveness; also performs a best-effort `SELECT 1` keepalive against the configured database so a low-traffic hosted database still sees activity. The query result is ignored and a failure never changes the `200` response; use readiness for a strict database check.
 - `GET /api/v1/health/ready`: checks the configured database with `SELECT 1`; returns a generic 503 error when unavailable. It reveals no database details. Consider restricting health access at the deployment edge if readiness status is sensitive.
 - `GET /api/v1/schema`: OpenAPI JSON.
 - `/api/v1/public/profiles` and `/api/v1/public/profiles/<slug>` provide filtered profile list, search and detail. `/api/v1/admin/auth/` contains internal-only login, refresh, logout, me, revoke-all, security, session-revoke, and two-factor setup/enable/disable/recovery-code endpoints; `/api/v1/admin/profiles/<id>` provides protected preview and update. See `docs/admin-auth.md`, `docs/security-recovery.md`, and `docs/content-domain.md`. Private endpoints are intentionally excluded from the public OpenAPI schema.

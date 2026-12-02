@@ -29,7 +29,7 @@ class PublicStructuredIdentityView(APIView):
     @extend_schema(exclude=True)
     def get(self, request, slug):
         profile = get_object_or_404(SiteProfile.public, slug=slug)
-        get_object_or_404(SiteSettings.public, profile=profile)
+        settings = get_object_or_404(SiteSettings.public, profile=profile)
         links = [link.url for link in SocialLink.public.filter(profile=profile).order_by('position', 'pk')
                  if safe_url(link.url)]
         education = [{'name': name} for item in Education.public.filter(profile=profile).select_related('organization')
@@ -54,8 +54,10 @@ class PublicStructuredIdentityView(APIView):
                                              asset__visibility='public', asset__upload_status='ready',
                                              asset__resource_type='image').select_related('asset').order_by('pk').first()
         image = public_url(portrait.asset) if portrait else None
+        contact_email = settings.contact_email if settings.show_contact_email and settings.contact_email else ''
         return Response({'slug': profile.slug, 'name': profile.display_name, 'headline': profile.headline,
                          'description': profile.bio, 'same_as': links, 'education': education,
                          'credentials': credentials, 'qualifications': qualifications, 'experience': positions,
-                         'initiatives': initiatives, 'skills': skills, 'portrait': image, 'works': articles + projects},
+                         'initiatives': initiatives, 'skills': skills, 'portrait': image, 'works': articles + projects,
+                         'contact_email': contact_email},
                         headers={'Cache-Control': 'no-store'})

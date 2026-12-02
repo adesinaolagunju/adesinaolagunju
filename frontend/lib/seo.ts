@@ -30,7 +30,7 @@ type Identity = {
   qualifications: { name: string; field: string }[];
   experience: { role: string; organization: string | null; current: boolean }[];
   initiatives: { title: string; path: string }[];
-  skills: string[]; portrait: string | null;
+  skills: string[]; portrait: string | null; contact_email?: string;
 };
 
 export async function getStructuredIdentity(): Promise<Identity | null> {
@@ -65,6 +65,7 @@ export function personSchema(identity: Identity) {
     ...(identity.experience?.some((item) => item.current && item.organization) ? { worksFor: identity.experience
       .filter((item) => item.current && item.organization).map((item) => ({ "@type": "Organization", name: item.organization })) } : {}),
     ...(identity.skills?.length ? { knowsAbout: identity.skills } : {}),
+    ...(identity.contact_email ? { contactPoint: [{ "@type": "ContactPoint", email: identity.contact_email, contactType: "inquiries" }] } : {}),
     ...(identity.works.length ? { subjectOf: identity.works.map((item) =>
       ({ "@type": "CreativeWork", name: item.title, url: canonical(item.path) })) } : {}),
   };

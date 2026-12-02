@@ -79,14 +79,22 @@ class PublicIdentityMediaSerializer(serializers.Serializer):
     height = serializers.IntegerField()
 
 
+class PublicContactSerializer(serializers.Serializer):
+    email = serializers.EmailField(allow_blank=True)
+    whatsapp = serializers.CharField(allow_blank=True)
+    location = serializers.CharField(allow_blank=True)
+
+
 class PublicSiteIdentitySerializer(serializers.Serializer):
     slug = serializers.SlugField()
     display_name = serializers.CharField()
     headline = serializers.CharField(allow_blank=True)
     show_social_links = serializers.BooleanField()
+    show_resume = serializers.BooleanField()
     media = PublicIdentityMediaSerializer(many=True)
     navigation = serializers.ListField(child=serializers.ChoiceField(
         choices=['about', 'experience', 'education', 'skills', 'certifications', 'resume', 'portfolio', 'work',
                  'writing', 'gallery', 'contact', 'initiatives', 'teaching', 'speaking', 'media',
                  'influences', 'services']))
     social_links = PublicSocialLinkSerializer(many=True)
+    contact = PublicContactSerializer()

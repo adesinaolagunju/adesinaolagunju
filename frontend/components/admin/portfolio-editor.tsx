@@ -112,19 +112,27 @@ function payloadFor(form: ProjectForm, selected: ProjectItem | null, profile: nu
   payload.technologies = form.technologies;
   payload.cover_asset_id = form.cover_asset_id;
   payload.publish_at = toUtcDateTime(form.publish_local, selected && typeof selected.publish_at === "string" ? selected.publish_at : null);
-  payload.sections = form.sections.map((section, index) => ({
-    ...(section.id ? { id: section.id } : {}), kind: section.kind, slug: section.slug, title: section.title,
-    body: section.body, position: index, status: section.status, approved: section.approved,
-    publish_at: toUtcDateTime(section.publish_local, null),
-  }));
-  payload.metrics = form.metrics.map((metric, index) => ({ ...(metric.id ? { id: metric.id } : {}),
-    label: metric.label, value: metric.value, evidence_note: metric.evidence_note,
-    claim_approved: metric.claim_approved, position: index }));
-  payload.links = form.links.map((link, index) => ({ ...(link.id ? { id: link.id } : {}), label: link.label,
-    url: link.url, kind: link.kind, is_public: link.is_public, position: index }));
-  payload.project_media = form.project_media.map((media, index) => ({ ...(media.id ? { id: media.id } : {}),
-    asset: media.asset, role: media.role, caption: media.caption, position: index,
-    is_confidential: media.is_confidential }));
+  payload.sections = form.sections
+    .filter((section) => [section.slug, section.title, section.body].some((v) => v.trim()))
+    .map((section, index) => ({
+      ...(section.id ? { id: section.id } : {}), kind: section.kind, slug: section.slug, title: section.title,
+      body: section.body, position: index, status: section.status, approved: section.approved,
+      publish_at: toUtcDateTime(section.publish_local, null),
+    }));
+  payload.metrics = form.metrics
+    .filter((metric) => [metric.label, metric.value, metric.evidence_note].some((v) => v.trim()) || metric.claim_approved)
+    .map((metric, index) => ({ ...(metric.id ? { id: metric.id } : {}),
+      label: metric.label, value: metric.value, evidence_note: metric.evidence_note,
+      claim_approved: metric.claim_approved, position: index }));
+  payload.links = form.links
+    .filter((link) => [link.label, link.url].some((v) => v.trim()) || link.is_public)
+    .map((link, index) => ({ ...(link.id ? { id: link.id } : {}), label: link.label,
+      url: link.url, kind: link.kind, is_public: link.is_public, position: index }));
+  payload.project_media = form.project_media
+    .filter((media) => media.asset !== null || media.caption.trim() || media.is_confidential || media.role !== "gallery")
+    .map((media, index) => ({ ...(media.id ? { id: media.id } : {}),
+      asset: media.asset, role: media.role, caption: media.caption, position: index,
+      is_confidential: media.is_confidential }));
   if (selected) payload.expected_revision = selected.revision;
   else payload.profile = profile;
   return payload;
@@ -269,11 +277,21 @@ export function PortfolioEditor() {
     {tab === "technologies" ? <div className="grid gap-6 lg:grid-cols-2">
       <section className="ds-card"><h2 className="text-xl font-semibold">Technologies</h2>
         {!technologies.length ? <p className="ds-muted mt-4">No technologies yet.</p> : <ul className="mt-4 space-y-2">{technologies.map((item) =>
-          <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-3">
-            <button type="button" className="ds-link" onClick={() => { setTechSelected(item); setTechForm({ name: item.name, slug: item.slug,
-              position: item.position, status: item.status, approved: item.approved,
-              publish_local: toLocalDateTime(typeof item.publish_at === "string" ? item.publish_at : null) }); }}>{item.name}</button>
-            <StatusChip status={item.status as PublicationStatus} />
+          <li key={item.id} className="rounded border p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" className="ds-link" onClick={() => { setTechSelected(item); setTechForm({ name: item.name, slug: item.slug,
+                position: item.position, status: item.status, approved: item.approved,
+                publish_local: toLocalDateTime(typeof item.publish_at === "string" ? item.publish_at : null) }); }}>{item.name}</button>
+              <StatusChip status={item.status as PublicationStatus} />
+            </div>
+            <div className="mt-2"><button type="button" className="ds-link text-sm" aria-label={`Archive ${item.name}`} onClick={async () => {
+              if (!window.confirm(`Archive technology "${item.name}"? It will no longer appear publicly.`)) return;
+              try {
+                await studioRequest(`/api/studio/portfolio-technologies/${item.id}`, "DELETE", { expected_revision: item.revision });
+                if (techSelected?.id === item.id) { setTechSelected(null); setTechForm(emptyTechnology()); }
+                toast("Technology archived."); await load();
+              } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to archive technology."); }
+            }}>Archive</button></div>
           </li>)}</ul>}
       </section>
       <section className="ds-card"><h2 className="text-xl font-semibold">{techSelected ? "Edit technology" : "New technology"}</h2>
@@ -320,10 +338,14 @@ export function PortfolioEditor() {
             <label className="ds-label md:col-span-2">Outcomes<textarea className="ds-input min-h-20" value={form.outcomes} onChange={(event) => set("outcomes", event.target.value)} /></label>
             <label className="ds-label md:col-span-2">Lessons<textarea className="ds-input min-h-20" value={form.lessons} onChange={(event) => set("lessons", event.target.value)} /></label>
             <label className="ds-label md:col-span-2">Private note<textarea className="ds-input min-h-16" value={form.private_note} onChange={(event) => set("private_note", event.target.value)} /></label>
-            <label className="ds-label">Start precision<select className="ds-input" value={form.start_precision} onChange={(event) => set("start_precision", event.target.value)}>{precisions.map((value) => <option key={value} value={value}>{value || "Undated"}</option>)}</select></label>
+            <label className="ds-label">Start precision<select className="ds-input" value={form.start_precision} onChange={(event) => { const value = event.target.value; set("start_precision", value); if (value === "" || value === "year") { set("start_month", null); set("start_day", null); } if (value === "month") set("start_day", null); }}>{precisions.map((value) => <option key={value} value={value}>{value || "Undated"}</option>)}</select></label>
             <label className="ds-label">Start year<input className="ds-input" type="number" value={form.start_year ?? ""} onChange={(event) => set("start_year", num({ value: event.target.value }, "value"))} /></label>
-            <label className="ds-label">End precision<select className="ds-input" value={form.end_precision} onChange={(event) => set("end_precision", event.target.value)}>{precisions.map((value) => <option key={value} value={value}>{value || "Undated"}</option>)}</select></label>
+            {["month", "day"].includes(form.start_precision) && <label className="ds-label">Start month<input className="ds-input" type="number" min={1} max={12} value={form.start_month ?? ""} onChange={(event) => set("start_month", num({ value: event.target.value }, "value"))} /></label>}
+            {form.start_precision === "day" && <label className="ds-label">Start day<input className="ds-input" type="number" min={1} max={31} value={form.start_day ?? ""} onChange={(event) => set("start_day", num({ value: event.target.value }, "value"))} /></label>}
+            <label className="ds-label">End precision<select className="ds-input" value={form.end_precision} onChange={(event) => { const value = event.target.value; set("end_precision", value); if (value === "" || value === "year") { set("end_month", null); set("end_day", null); } if (value === "month") set("end_day", null); }}>{precisions.map((value) => <option key={value} value={value}>{value || "Undated"}</option>)}</select></label>
             <label className="ds-label">End year<input className="ds-input" type="number" value={form.end_year ?? ""} onChange={(event) => set("end_year", num({ value: event.target.value }, "value"))} /></label>
+            {["month", "day"].includes(form.end_precision) && <label className="ds-label">End month<input className="ds-input" type="number" min={1} max={12} value={form.end_month ?? ""} onChange={(event) => set("end_month", num({ value: event.target.value }, "value"))} /></label>}
+            {form.end_precision === "day" && <label className="ds-label">End day<input className="ds-input" type="number" min={1} max={31} value={form.end_day ?? ""} onChange={(event) => set("end_day", num({ value: event.target.value }, "value"))} /></label>}
             <label className="ds-label">Technologies<select className="ds-input" multiple size={4} value={form.technologies.map(String)}
               onChange={(event) => set("technologies", Array.from(event.target.selectedOptions).map((option) => Number(option.value)))}>
               {technologies.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>

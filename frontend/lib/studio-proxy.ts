@@ -33,11 +33,23 @@ export async function studioResponse(response: Response | null) {
   if (!response) return Response.json({ error: "Studio unavailable." }, { status: 503, headers });
   if (!response.ok) {
     const status = response.status === 403 || response.status === 401 ? 401 :
-      [400, 404, 409].includes(response.status) ? response.status : 503;
+      [400, 404, 409, 422].includes(response.status) ? response.status : 503;
+    let payload: unknown = null;
+    try { payload = await response.clone().json(); } catch {}
+    const fields = payload && typeof payload === "object" && "fields" in payload && payload.fields && typeof payload.fields === "object"
+      ? Object.fromEntries(Object.entries(payload.fields as Record<string, unknown>).flatMap(([key, value]) => {
+          if (!Array.isArray(value)) return [];
+          const messages = value.filter((item): item is string => typeof item === "string").slice(0, 5);
+          return messages.length ? [[key, messages] as const] : [];
+        }))
+      : undefined;
     const error = status === 409 ? "This content changed or the slug is unavailable." :
-      status === 400 ? "Please check the submitted fields." : status === 404 ? "Content not found." :
+      status === 400 ? (typeof (payload as { error?: unknown })?.error === "string" ? (payload as { error: string }).error : "Please check the submitted fields.") :
+      status === 404 ? "Content not found." :
         status === 401 ? "Sign in required." : "Studio unavailable.";
-    return Response.json({ error }, { status, headers });
+    const body: Record<string, unknown> = { error };
+    if (fields && Object.keys(fields).length) body.fields = fields;
+    return Response.json(body, { status, headers });
   }
   if (response.status === 204) return new Response(null, { status: 204, headers });
   const data: unknown = await response.json().catch(() => null);

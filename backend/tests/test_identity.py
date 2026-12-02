@@ -17,7 +17,9 @@ class IdentityTests(TestCase):
         self.now = timezone.now()
         self.profile = create_profile(actor=self.user, slug='profile', display_name='Profile', bio='Published biography',
                                       status='published', approved=True, publish_at=self.now - timedelta(days=1))
-        SiteSettings.objects.create(owner=self.user, profile=self.profile, status='published', approved=True, publish_at=self.now)
+        config = SiteSettings.objects.get(profile=self.profile)
+        config.owner = self.user; config.status = 'published'; config.approved = True; config.publish_at = self.now
+        config.save()
         session = AdminSession.objects.create(user=self.user, expires_at=self.now + timedelta(days=1))
         self.headers = {'HTTP_X_INTERNAL_AUTH': settings.INTERNAL_AUTH_SECRET,
                         'HTTP_AUTHORIZATION': 'Bearer ' + issue_token(session, 'access')}
@@ -58,10 +60,15 @@ class IdentityTests(TestCase):
         self.assertIsNone(sections[1]['month'])
         self.assertIsNone(sections[2]['day'])
         self.assertIsNone(sections[-1]['year'])
-        self.assertEqual(self.create(kind='milestone', slug='invalid', date_precision='day',
-                                     year=2023, month=2, day=30).status_code, 400)
-        self.assertEqual(self.create(kind='milestone', slug='invented', date_precision='year',
-                                     year=2020, month=1).status_code, 400)
+        invalid = self.create(kind='milestone', slug='invalid-date', date_precision='day',
+                              year=2023, month=2, day=30)
+        self.assertEqual(invalid.status_code, 400)
+        self.assertEqual(invalid.json()['code'], 'validation_error')
+        self.assertIn('day', invalid.json()['fields'])
+        invented = self.create(kind='milestone', slug='invented', date_precision='year',
+                               year=2020, month=1)
+        self.assertEqual(invented.status_code, 400)
+        self.assertIn('date_precision', invented.json()['fields'])
 
     def test_future_draft_archived_and_unpublished_parent_excluded(self):
         for slug, extra in [
@@ -87,6 +94,18 @@ class IdentityTests(TestCase):
                                             content_type='application/json', **self.headers).status_code, 204)
         a.refresh_from_db()
         self.assertEqual(a.status, 'archived')
+
+    def test_field_errors_for_identity_slug_and_overlength(self):
+        self.create(slug='dup-slug')
+        dup = self.create(slug='dup-slug', title='Another')
+        self.assertEqual(dup.status_code, 400)
+        self.assertEqual(dup.json()['code'], 'validation_error')
+        self.assertEqual(dup.json()['fields']['slug'], ['This slug is already in use.'])
+        long_title = self.create(slug='long-title', title='x' * 201)
+        self.assertEqual(long_title.status_code, 400)
+        self.assertIn('title', long_title.json()['fields'])
+        body = long_title.content.decode()
+        self.assertNotIn('SECRET_VALUE', body)
 
     @override_settings(CLOUDINARY_CLOUD_NAME='test-cloud')
     def test_settings_and_portrait_updates_are_revisioned_and_public_only(self):

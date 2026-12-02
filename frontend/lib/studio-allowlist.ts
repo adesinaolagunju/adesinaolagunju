@@ -37,6 +37,7 @@ const COLLECTIONS: Record<string, string> = {
   "professional-media": "professional/media",
   "editorial-influences": "editorial/influences",
   "editorial-services": "editorial/services",
+  "social-links": "social-links",
 };
 
 const DETAILS: Record<string, string> = {
@@ -67,6 +68,7 @@ const DETAILS: Record<string, string> = {
   "professional-media": "professional/media",
   "editorial-influences": "editorial/influences",
   "editorial-services": "editorial/services",
+  "social-links": "social-links",
 };
 
 const ID = /^[1-9]\d{0,9}$/;

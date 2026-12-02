@@ -2,7 +2,7 @@ import "server-only";
 import { publicBackendUrl } from "@/lib/upstream-timeout";
 import { cookies } from "next/headers";
 
-export async function mediaProxy(method: "GET" | "POST" | "DELETE", path: string, body?: Uint8Array, contentType?: string) {
+export async function mediaProxy(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: Uint8Array, contentType?: string) {
   const access = (await cookies()).get("admin_access")?.value;
   const secret = process.env.INTERNAL_AUTH_SECRET;
   if (!access || !secret) return null;

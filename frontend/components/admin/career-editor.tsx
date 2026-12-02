@@ -19,7 +19,7 @@ type Choice = { value: string; label: string };
 type Field = {
   key: string; label: string;
   kind: "text" | "textarea" | "number" | "checkbox" | "select" | "lines" | "multi";
-  options?: Choice[]; hint?: string; width?: "full";
+  options?: Choice[]; hint?: string; width?: "full"; required?: boolean;
 };
 
 const resources: { key: Resource; label: string; description: string }[] = [
@@ -95,7 +95,7 @@ function fields(resource: Resource, organizations: Choice[], skillGroups: Choice
     { key: "description", label: "Description", kind: "textarea" }, { key: "position", label: "Position", kind: "number" },
   ];
   if (resource === "skills") return [
-    { key: "group", label: "Group", kind: "select", options: [{ value: "", label: "Choose a group" }, ...skillGroups] },
+    { key: "group", label: "Group", kind: "select", required: true, options: [{ value: "", label: "Choose a group" }, ...skillGroups] },
     { key: "name", label: "Skill name", kind: "text" }, { key: "slug", label: "Slug", kind: "text" },
     { key: "description", label: "Description", kind: "textarea" }, { key: "position", label: "Position", kind: "number" },
     { key: "is_featured", label: "Featured", kind: "checkbox" },
@@ -320,11 +320,11 @@ export function CareerEditor() {
                 value={field.kind === "lines" ? lines(form, field.key).join("\n") : str(form, field.key)}
                 onChange={(event) => setForm({ ...form, [field.key]: event.target.value })} />
               {field.hint && <span className="ds-muted text-sm">{field.hint}</span>}</label>;
-            if (field.kind === "select") return <label key={field.key} className="ds-label" htmlFor={common.id}>{field.label}
-              <select {...common} value={str(form, field.key)} disabled={disabled} onChange={(event) => setForm({ ...form, [field.key]: event.target.value,
+            if (field.kind === "select") return <label key={field.key} className="ds-label" htmlFor={common.id}>{field.label}{field.required ? " *" : ""}
+              <select {...common} value={str(form, field.key)} disabled={disabled} required={field.required} onChange={(event) => setForm({ ...form, [field.key]: event.target.value,
                 ...(field.key.endsWith("_precision") ? { [field.key.replace("_precision", "") + "_year"]: null,
                   [field.key.replace("_precision", "") + "_month"]: null, [field.key.replace("_precision", "") + "_day"]: null } : {}) })}>
-                {(field.options ?? []).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                {(field.options ?? []).map((option) => <option key={option.value} value={option.value} disabled={field.required && option.value === ""}>{option.label}</option>)}
               </select></label>;
             if (field.kind === "multi") return <label key={field.key} className="ds-label md:col-span-2" htmlFor={common.id}>{field.label}
               <select {...common} multiple size={5} value={array(form, field.key).map(String)}

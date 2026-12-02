@@ -118,6 +118,25 @@ class MediaTests(TestCase):
         self.owner.save(update_fields=['is_superuser'])
         self.assertNotEqual(self.client.get(self.path, **self.headers).status_code, 200)
 
+    @patch('core.media_services.cloudinary.uploader.upload')
+    def test_patch_updates_details_with_revision_and_blocks_visibility_change(self, upload):
+        upload.side_effect = self.provider_success
+        asset = MediaAsset.objects.get(pk=self.upload().json()['id'])
+        res = self.client.patch(f'{self.path}/{asset.pk}', {
+            'expected_revision': asset.revision, 'alt': 'Updated alt', 'caption': 'Cap', 'credit': 'Cred', 'focal_x': 0.2, 'focal_y': 0.8,
+        }, content_type='application/json', **self.headers)
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertEqual((data['alt'], data['caption'], data['credit'], data['revision']), ('Updated alt', 'Cap', 'Cred', asset.revision + 1))
+        stale = self.client.patch(f'{self.path}/{asset.pk}', {
+            'expected_revision': asset.revision, 'alt': 'Stale', 'caption': '', 'credit': '', 'focal_x': 0.5, 'focal_y': 0.5,
+        }, content_type='application/json', **self.headers)
+        self.assertEqual(stale.status_code, 409)
+        blocked = self.client.patch(f'{self.path}/{asset.pk}', {
+            'expected_revision': asset.revision + 1, 'alt': 'X', 'caption': '', 'credit': '', 'focal_x': 0.5, 'focal_y': 0.5, 'visibility': 'public',
+        }, content_type='application/json', **self.headers)
+        self.assertEqual(blocked.status_code, 400)
+
     @patch('core.media_services.cloudinary.uploader.destroy')
     @patch('core.media_services.cloudinary.uploader.upload')
     def test_successful_delete_and_orphan_cleanup_dry_run(self, upload, destroy):

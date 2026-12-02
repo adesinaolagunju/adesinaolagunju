@@ -273,6 +273,12 @@ class SiteSettings(Publication):
     profile = models.OneToOneField(SiteProfile, on_delete=models.CASCADE, related_name='site_settings')
     show_social_links = models.BooleanField(default=True)
     show_resume = models.BooleanField(default=False)
+    contact_email = models.EmailField(max_length=254, blank=True, default='')
+    show_contact_email = models.BooleanField(default=False)
+    whatsapp_number = models.CharField(max_length=20, blank=True, default='')
+    show_whatsapp = models.BooleanField(default=False)
+    location = models.CharField(max_length=200, blank=True, default='')
+    show_location = models.BooleanField(default=False)
     public = ChildPublishedManager()
 
 
@@ -319,6 +325,7 @@ class MediaAsset(Timestamped):
     focal_x = models.FloatField(default=0.5)
     focal_y = models.FloatField(default=0.5)
     upload_status = models.CharField(max_length=10, choices=[('pending', 'Pending'), ('ready', 'Ready'), ('failed', 'Failed')], default='pending')
+    revision = models.PositiveIntegerField(default=1)
 
     class Meta:
         constraints = [

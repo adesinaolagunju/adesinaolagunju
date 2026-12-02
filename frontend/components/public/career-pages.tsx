@@ -77,17 +77,11 @@ function Empty({ label }: { label: string }) {
   return <p className="ds-muted mt-8">No approved {label} have been published yet.</p>;
 }
 
-export async function CareerPage({ mode }: { mode: CareerMode }) {
-  const career = await getPublicCareer();
-  if (!career || !career.navigation.includes(mode)) return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-20">
-    <h1 className="text-3xl font-semibold">{labels[mode]}</h1>
-    <p className="ds-muted mt-4">This section is not available right now.</p>
-    <Link className="ds-link mt-4 inline-block" href="/">Return home</Link>
-  </main>;
-
-  return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
-    <CareerNav career={career} mode={mode} />
-    <div className="mt-10 max-w-4xl">
+export function CareerPageContent({ mode, career, preview = false }: { mode: CareerMode; career: PublicCareer; preview?: boolean }) {
+  const Main = preview ? "div" : "main";
+  return <Main {...(!preview ? { id: "main-content", tabIndex: -1 } : {})} className={preview ? "" : "ds-container flex-1 py-16 sm:py-24"}>
+    {!preview && <CareerNav career={career} mode={mode} />}
+    <div className={preview ? "max-w-4xl" : "mt-10 max-w-4xl"}>
       <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">{labels[mode]}</p>
       <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{mode === "resume" ? career.display_name : labels[mode]}</h1>
       {career.headline && <p className="editorial ds-muted mt-4 text-xl">{career.headline}</p>}
@@ -97,12 +91,22 @@ export async function CareerPage({ mode }: { mode: CareerMode }) {
       {mode === "skills" && (career.skill_groups.length ? <div className="mt-12"><SkillsList groups={career.skill_groups} /></div> : <Empty label="skill groups" />)}
       {mode === "certifications" && (career.credentials.length ? <div className="mt-10"><CertificateGallery credentials={career.credentials} /></div> : <Empty label="certificates" />)}
       {mode === "resume" && <div className="resume-sheet mt-12">
-        <div className="resume-actions no-print"><PrintButton /><a className="ds-button ds-button-secondary" href={`/api/resume/${career.slug}`}>Download approved PDF</a></div>
+        {!preview && <div className="resume-actions no-print"><PrintButton /><a className="ds-button ds-button-secondary" href={`/api/resume/${career.slug}`}>Download approved PDF</a></div>}
         <section className="resume-section"><h2 className="resume-heading">Experience</h2>{career.experiences.length ? <ol className="career-timeline">{career.experiences.map((item) => <ExperienceItem key={item.slug} item={item} />)}</ol> : <Empty label="roles" />}</section>
         <section className="resume-section"><h2 className="resume-heading">Education</h2>{career.education.length ? <ol className="career-timeline">{career.education.map((item) => <EducationItem key={item.slug} item={item} />)}</ol> : <Empty label="qualifications" />}</section>
         <section className="resume-section"><h2 className="resume-heading">Skills</h2>{career.skill_groups.length ? <SkillsList groups={career.skill_groups} /> : <Empty label="skill groups" />}</section>
         <section className="resume-section"><h2 className="resume-heading">Certifications</h2>{career.credentials.length ? <ul className="career-timeline">{career.credentials.map((item) => <CredentialRow key={item.slug} item={item} />)}</ul> : <Empty label="certificates" />}</section>
       </div>}
     </div>
+  </Main>;
+}
+
+export async function CareerPage({ mode }: { mode: CareerMode }) {
+  const career = await getPublicCareer();
+  if (!career || !career.navigation.includes(mode)) return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-20">
+    <h1 className="text-3xl font-semibold">{labels[mode]}</h1>
+    <p className="ds-muted mt-4">This section is not available right now.</p>
+    <Link className="ds-link mt-4 inline-block" href="/">Return home</Link>
   </main>;
+  return <CareerPageContent mode={mode} career={career} />;
 }

@@ -40,6 +40,7 @@ def create_profile(*, actor, **fields):
         _validate_profile(profile)
         profile.save()
         ProfileSlug.objects.create(profile=profile, slug=profile.slug)
+        SiteSettings.objects.get_or_create(profile=profile, defaults={'owner': actor})
         ContentAudit.objects.create(actor=actor, profile=profile, event='created', revision=profile.revision,
                                     entity_type='profile', entity_id=profile.pk)
         return profile
@@ -81,7 +82,9 @@ def update_profile(*, profile_id, expected_revision, actor, changes):
 
 
 RELATED_FIELDS = {
-    SiteSettings: {'status', 'approved', 'publish_at', 'show_social_links', 'show_resume'},
+    SiteSettings: {'status', 'approved', 'publish_at', 'show_social_links', 'show_resume',
+                   'contact_email', 'show_contact_email', 'whatsapp_number', 'show_whatsapp',
+                   'location', 'show_location'},
     SocialLink: {'status', 'approved', 'publish_at', 'slug', 'label', 'url', 'position'},
 }
 
@@ -115,3 +118,51 @@ def update_related(*, model, content_id, expected_revision, actor, changes):
     ContentAudit.objects.create(actor=actor, profile=content.profile, event='updated', revision=content.revision,
                                 entity_type=model._meta.model_name, entity_id=content.pk)
     return content
+
+
+@transaction.atomic
+def publish_profile_and_settings(*, profile_id, expected_profile_revision, expected_settings_revision, actor):
+    _require_editor(actor)
+    profile = SiteProfile.objects.select_for_update().get(pk=profile_id)
+    if profile.revision != expected_profile_revision:
+        raise RevisionConflict
+    settings = SiteSettings.objects.select_for_update().filter(profile=profile).first()
+    if settings is None:
+        if expected_settings_revision is not None:
+            raise RevisionConflict
+        settings = SiteSettings(profile=profile, owner=actor)
+    elif settings.revision != expected_settings_revision:
+        raise RevisionConflict
+
+    now = timezone.now()
+    old_slug = profile.slug
+    old_public = _visible(profile)
+
+    profile.status = 'published'
+    profile.approved = True
+    profile.publish_at = now
+    profile.revision += 1
+    _validate_profile(profile)
+
+    settings.status = 'published'
+    settings.approved = True
+    settings.publish_at = now
+    settings.show_resume = settings.show_resume
+    settings.show_social_links = settings.show_social_links
+    settings.revision += 1
+    settings.full_clean()
+
+    try:
+        previous = ProfileSlug.objects.select_for_update().get(profile=profile, slug=old_slug)
+        if old_public and not previous.ever_published:
+            previous.ever_published = True
+            previous.save(update_fields=['ever_published'])
+        profile.save()
+        settings.save()
+        ContentAudit.objects.create(actor=actor, profile=profile, event='updated', revision=profile.revision,
+                                    entity_type='profile', entity_id=profile.pk)
+        ContentAudit.objects.create(actor=actor, profile=profile, event='published_together', revision=settings.revision,
+                                    entity_type='sitesettings', entity_id=settings.pk)
+        return profile, settings
+    except IntegrityError as exc:
+        raise SlugConflict from exc

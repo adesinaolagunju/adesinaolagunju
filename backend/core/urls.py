@@ -5,7 +5,7 @@ from .views import LiveView, ReadyView
 from .auth_views import (LoginView, LogoutView, MeView, RefreshView, RevokeAllView, SecurityOverviewView,
                          SessionRevokeView, TwoFactorDisableView, TwoFactorEnableView,
                          TwoFactorRecoveryCodesView, TwoFactorSetupView)
-from .content_views import ProfileAdminView, ProfileDetail, ProfileList, PublicSiteIdentityView, StudioOverviewView, StudioProfilesView
+from .content_views import ProfileAdminView, ProfileDetail, ProfileList, ProfilePublishTogetherView, ProfileReadinessView, PublicSiteIdentityView, SocialLinkAdminDetail, SocialLinkAdminList, StudioOverviewView, StudioProfilesView
 from .media_views import MediaDetailView, MediaListView
 from .home_views import PublicHomepageView
 from .search_views import PublicSearchView
@@ -89,6 +89,8 @@ admin_patterns = ([
     path('auth/two-factor/disable', TwoFactorDisableView.as_view(), name='two-factor-disable'),
     path('auth/two-factor/recovery-codes', TwoFactorRecoveryCodesView.as_view(), name='two-factor-recovery'),
     path('profiles/<int:pk>', ProfileAdminView.as_view(), name='profile-admin'),
+    path('profiles/<int:pk>/readiness', ProfileReadinessView.as_view(), name='profile-readiness'),
+    path('profiles/<int:pk>/publish-together', ProfilePublishTogetherView.as_view(), name='profile-publish-together'),
     path('profiles/<int:pk>/portrait', IdentityPortraitView.as_view(), name='profile-portrait'),
     path('profiles/<int:pk>/settings', IdentitySettingsView.as_view(), name='profile-settings'),
     path('profiles', StudioProfilesView.as_view(), name='studio-profiles'),
@@ -99,6 +101,8 @@ admin_patterns = ([
     path('identity', IdentityAdminList.as_view(), name='identity-list'),
     path('identity/reorder', IdentityReorderView.as_view(), name='identity-reorder'),
     path('identity/<int:pk>', IdentityAdminDetail.as_view(), name='identity-detail'),
+    path('social-links', SocialLinkAdminList.as_view(), name='social-link-list'),
+    path('social-links/<int:pk>', SocialLinkAdminDetail.as_view(), name='social-link-detail'),
     path('media', MediaListView.as_view(), name='media-list'),
     path('media/<int:pk>', MediaDetailView.as_view(), name='media-detail'),
     path('contact/messages', ContactInboxView.as_view(), name='contact-inbox'),

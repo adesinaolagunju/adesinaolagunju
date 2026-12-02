@@ -11,6 +11,10 @@ export async function GET(request: Request) {
   if (visibility === "public" || visibility === "private") query.set("visibility", visibility);
   const search = input.get("search");
   if (search) query.set("search", search.slice(0, 100));
+  const page = input.get("page");
+  if (page && /^[1-9]\d{0,5}$/.test(page)) query.set("page", page);
+  const pageSize = input.get("page_size");
+  if (pageSize && /^[1-9]\d{0,2}$/.test(pageSize)) query.set("page_size", pageSize);
   const response = await mediaProxy("GET", `/api/v1/admin/media?${query}`);
   if (!response) return error(401, "Session unavailable.");
   if (!response.ok) return error(response.status === 403 ? 401 : 503, "Media library unavailable.");

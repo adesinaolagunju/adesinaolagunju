@@ -50,8 +50,9 @@ class PublicIdentitySerializer(serializers.Serializer):
 def validate_instance(instance):
     try:
         instance.full_clean()
-    except DjangoValidationError:
-        raise ValidationError('Invalid identity content or date.') from None
+    except DjangoValidationError as exc:
+        from .validation import normalize_validation_error
+        raise ValidationError(normalize_validation_error(exc)['fields']) from None
 
 
 def audit(actor, item, event):
@@ -109,7 +110,13 @@ class IdentityAdminList(ProtectedView):
         values['profile'] = SiteProfile.objects.select_for_update().get(pk=values['profile'].pk)
         item = IdentitySection(owner=request.user, **values)
         validate_instance(item)
-        item.save()
+        try:
+            item.save()
+        except Exception as exc:
+            from django.db import IntegrityError
+            if isinstance(exc, IntegrityError):
+                raise ValidationError({'slug': ['This slug is already in use.']}) from None
+            raise
         audit(request.user, item, 'created')
         return Response(IdentityAdminSerializer(item).data, status=201, headers={'Cache-Control': 'private, no-store'})
 
@@ -137,7 +144,13 @@ class IdentityAdminDetail(ProtectedView):
             setattr(item, key, value)
         item.revision += 1
         validate_instance(item)
-        item.save()
+        try:
+            item.save()
+        except Exception as exc:
+            from django.db import IntegrityError
+            if isinstance(exc, IntegrityError):
+                raise ValidationError({'slug': ['This slug is already in use.']}) from None
+            raise
         audit(request.user, item, 'updated')
         return Response(IdentityAdminSerializer(item).data, headers={'Cache-Control': 'private, no-store'})
 
@@ -162,7 +175,21 @@ class ReorderItemSerializer(serializers.Serializer):
 
 class ReorderSerializer(serializers.Serializer):
     profile = serializers.IntegerField(min_value=1)
-    chapters = ReorderItemSerializer(many=True, allow_empty=False, max_length=500)
+    kind = serializers.ChoiceField(choices=IdentitySection.Kind.choices, required=False)
+    items = ReorderItemSerializer(many=True, allow_empty=False, max_length=500, required=False)
+    chapters = ReorderItemSerializer(many=True, allow_empty=False, max_length=500, required=False)
+
+    def validate(self, attrs):
+        items = attrs.get('items')
+        chapters = attrs.get('chapters')
+        if items is None and chapters is None:
+            raise serializers.ValidationError({'items': ['This field is required.']})
+        if items is None:
+            attrs['items'] = chapters
+            attrs['kind'] = attrs.get('kind') or 'chapter'
+        if not attrs.get('kind'):
+            raise serializers.ValidationError({'kind': ['This field is required.']})
+        return attrs
 
 
 @extend_schema(exclude=True)
@@ -172,16 +199,17 @@ class IdentityReorderView(ProtectedView):
         serializer = ReorderSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         profile = serializer.validated_data['profile']
-        chapters = serializer.validated_data['chapters']
+        kind = serializer.validated_data['kind']
+        entries = serializer.validated_data['items']
         if not SiteProfile.objects.select_for_update().filter(pk=profile).exists():
             raise Http404
-        items = list(IdentitySection.objects.select_for_update().filter(profile_id=profile, kind='chapter').order_by('id'))
+        items = list(IdentitySection.objects.select_for_update().filter(profile_id=profile, kind=kind).order_by('id'))
         by_id = {item.id: item for item in items}
-        if len(chapters) != len(items) or len({entry['id'] for entry in chapters}) != len(items):
+        if len(entries) != len(items) or len({entry['id'] for entry in entries}) != len(items):
             raise Conflict
-        if any(entry['id'] not in by_id or by_id[entry['id']].revision != entry['revision'] for entry in chapters):
+        if any(entry['id'] not in by_id or by_id[entry['id']].revision != entry['revision'] for entry in entries):
             raise Conflict
-        for index, entry in enumerate(chapters):
+        for index, entry in enumerate(entries):
             item = by_id[entry['id']]
             if item.position != index:
                 item.position = index
@@ -223,6 +251,8 @@ class IdentityPortraitView(ProtectedView):
         return Response({'revision': profile.revision}, headers={'Cache-Control': 'private, no-store'})
 
 
+import re
+
 class SettingsInputSerializer(serializers.Serializer):
     expected_revision = serializers.IntegerField(min_value=1, allow_null=True)
     status = serializers.ChoiceField(choices=SiteSettings.Status.choices)
@@ -230,15 +260,33 @@ class SettingsInputSerializer(serializers.Serializer):
     publish_at = serializers.DateTimeField(allow_null=True)
     show_social_links = serializers.BooleanField()
     show_resume = serializers.BooleanField(required=False, default=False)
+    contact_email = serializers.EmailField(max_length=254, required=False, allow_blank=True, default='')
+    show_contact_email = serializers.BooleanField(required=False, default=False)
+    whatsapp_number = serializers.CharField(max_length=20, required=False, allow_blank=True, default='')
+    show_whatsapp = serializers.BooleanField(required=False, default=False)
+    location = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
+    show_location = serializers.BooleanField(required=False, default=False)
+
+    def validate_whatsapp_number(self, value):
+        value = (value or '').strip()
+        if value and not re.fullmatch(r'\+?\d{8,15}', value):
+            raise serializers.ValidationError('Enter a valid WhatsApp number.')
+        return value
 
 
 def settings_data(item):
     if not item:
         return {'exists': False, 'revision': None, 'status': 'draft', 'approved': False,
-                'publish_at': None, 'show_social_links': True, 'show_resume': False}
+                'publish_at': None, 'show_social_links': True, 'show_resume': False,
+                'contact_email': '', 'show_contact_email': False,
+                'whatsapp_number': '', 'show_whatsapp': False,
+                'location': '', 'show_location': False}
     return {'exists': True, 'revision': item.revision, 'status': item.status, 'approved': item.approved,
             'publish_at': item.publish_at, 'show_social_links': item.show_social_links,
-            'show_resume': item.show_resume}
+            'show_resume': item.show_resume,
+            'contact_email': item.contact_email, 'show_contact_email': item.show_contact_email,
+            'whatsapp_number': item.whatsapp_number, 'show_whatsapp': item.show_whatsapp,
+            'location': item.location, 'show_location': item.show_location}
 
 
 @extend_schema(exclude=True)
@@ -271,6 +319,7 @@ class IdentitySettingsView(ProtectedView):
                 item = create_related(model=SiteSettings, profile=profile, actor=request.user, **values)
         except RevisionConflict:
             raise Conflict from None
-        except DjangoValidationError:
-            raise ValidationError('Invalid site settings.') from None
+        except DjangoValidationError as exc:
+            from .validation import normalize_validation_error
+            raise ValidationError(normalize_validation_error(exc)['fields']) from None
         return Response(settings_data(item), headers={'Cache-Control': 'private, no-store'})

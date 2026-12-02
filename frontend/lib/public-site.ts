@@ -24,11 +24,13 @@ export const NAVIGATION: { key: NavigationKey; label: string; href: string }[] =
   { key: "contact", label: "Contact", href: "/contact" },
 ];
 
+export type PublicContact = { email: string; whatsapp: string; location: string };
 export type PublicSite = {
   slug: string;
   display_name: string;
   navigation: NavigationKey[];
   social_links: { label: string; url: string }[];
+  contact: PublicContact;
 };
 
 export async function getPublicSite(): Promise<PublicSite | null> {
@@ -56,7 +58,12 @@ export async function getPublicSite(): Promise<PublicSite | null> {
         return [{ label: entry.label, url: url.href }];
       } catch { return []; }
     });
-    return { slug, display_name: data.display_name, navigation, social_links };
+    const contactRaw = "contact" in data && data.contact && typeof data.contact === "object" ? (data.contact as Record<string, unknown>) : {};
+    const email = typeof contactRaw.email === "string" && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(contactRaw.email) ? contactRaw.email : "";
+    const whatsappRaw = typeof contactRaw.whatsapp === "string" ? contactRaw.whatsapp.replace(/\D/g, "") : "";
+    const whatsapp = /^\d{8,15}$/.test(whatsappRaw) ? whatsappRaw : "";
+    const location = typeof contactRaw.location === "string" ? contactRaw.location.slice(0, 200) : "";
+    return { slug, display_name: data.display_name, navigation, social_links, contact: { email, whatsapp, location } };
   } catch {
     return null;
   }

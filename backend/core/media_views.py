@@ -5,25 +5,40 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
 from .auth_views import ProtectedView
-from .media_services import DuplicateMedia, MediaInUse, ProviderFailure, delete_media, public_url, upload_media
+from .media_services import DuplicateMedia, MediaInUse, ProviderFailure, RevisionConflict, delete_media, public_url, update_media_details, upload_media
 from .models import MediaAsset
 
 
 class MediaSerializer(serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
     usage_count = serializers.SerializerMethodField()
+    references = serializers.SerializerMethodField()
 
     class Meta:
         model = MediaAsset
         fields = ('id', 'public_id', 'resource_type', 'width', 'height', 'format', 'size', 'alt', 'caption',
-                  'credit', 'visibility', 'checksum', 'focal_x', 'focal_y', 'upload_status', 'url', 'usage_count', 'created_at')
+                  'credit', 'visibility', 'checksum', 'focal_x', 'focal_y', 'upload_status', 'revision', 'url', 'usage_count', 'references', 'created_at')
         read_only_fields = fields
 
     def get_url(self, obj):
         return public_url(obj)
 
     def get_usage_count(self, obj):
-        return obj.usages.count()
+        usages = getattr(obj, '_prefetched_objects_cache', {}).get('usages')
+        return len(usages) if usages is not None else obj.usages.count()
+
+    def get_references(self, obj):
+        usages = getattr(obj, '_prefetched_objects_cache', {}).get('usages')
+        items = usages if usages is not None else obj.usages.all()[:20]
+        refs = []
+        for usage in list(items)[:20]:
+            refs.append({
+                'content_type': usage.content_type,
+                'object_id': usage.object_id,
+                'role': usage.role,
+                'label': f"{usage.content_type} #{usage.object_id} ({usage.role})",
+            })
+        return refs
 
 
 class UploadSerializer(serializers.Serializer):
@@ -34,6 +49,21 @@ class UploadSerializer(serializers.Serializer):
     visibility = serializers.ChoiceField(choices=MediaAsset.Visibility.choices, default='private')
     focal_x = serializers.FloatField(min_value=0, max_value=1, default=0.5)
     focal_y = serializers.FloatField(min_value=0, max_value=1, default=0.5)
+
+
+class MediaDetailPatchSerializer(serializers.Serializer):
+    expected_revision = serializers.IntegerField(min_value=1)
+    alt = serializers.CharField(max_length=250)
+    caption = serializers.CharField(max_length=500, required=False, allow_blank=True, default='')
+    credit = serializers.CharField(max_length=250, required=False, allow_blank=True, default='')
+    focal_x = serializers.FloatField(min_value=0, max_value=1)
+    focal_y = serializers.FloatField(min_value=0, max_value=1)
+
+    def validate(self, attrs):
+        # Explicitly disallow visibility changes here.
+        if 'visibility' in self.initial_data:
+            raise serializers.ValidationError({'visibility': ['Visibility cannot be changed here. Use a separate confirmed action.']})
+        return attrs
 
 
 class MediaConflict(APIException):
@@ -53,14 +83,31 @@ class MediaListView(ProtectedView):
     parser_classes = [MultiPartParser, FormParser]
 
     def get(self, request):
-        assets = MediaAsset.objects.order_by('-created_at').prefetch_related('usages')
+        assets = MediaAsset.objects.order_by('-created_at', '-id').prefetch_related('usages')
         visibility = request.query_params.get('visibility')
         if visibility in ('public', 'private'):
             assets = assets.filter(visibility=visibility)
         search = request.query_params.get('search', '').strip()[:100]
         if search:
             assets = assets.filter(alt__icontains=search)
-        response = Response({'results': MediaSerializer(assets[:100], many=True).data})
+        try:
+            page = int(request.query_params.get('page', '1'))
+            page_size = int(request.query_params.get('page_size', '24'))
+        except ValueError:
+            raise ValidationError('Invalid pagination.')
+        if page < 1 or page > 100000 or page_size < 1 or page_size > 100:
+            raise ValidationError('Invalid pagination.')
+        total = assets.count()
+        start = (page - 1) * page_size
+        end = start + page_size
+        items = list(assets[start:end])
+        response = Response({
+            'results': MediaSerializer(items, many=True).data,
+            'count': total,
+            'page': page,
+            'page_size': page_size,
+            'has_more': end < total,
+        })
         response['Cache-Control'] = 'private, no-store'
         return response
 
@@ -87,6 +134,25 @@ class MediaListView(ProtectedView):
 
 @extend_schema(exclude=True)
 class MediaDetailView(ProtectedView):
+    def patch(self, request, pk):
+        from django.http import Http404
+        serializer = MediaDetailPatchSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        values = serializer.validated_data
+        try:
+            asset = update_media_details(actor=request.user, asset_id=pk, **values)
+        except MediaAsset.DoesNotExist:
+            raise Http404 from None
+        except RevisionConflict:
+            raise MediaConflict('This asset changed elsewhere. Reload before retrying.') from None
+        except Exception as exc:
+            from django.core.exceptions import ValidationError as DjangoValidationError
+            if isinstance(exc, DjangoValidationError):
+                raise ValidationError('Invalid image metadata.') from None
+            raise
+        asset = MediaAsset.objects.prefetch_related('usages').get(pk=asset.pk)
+        return Response(MediaSerializer(asset).data, headers={'Cache-Control': 'private, no-store'})
+
     def delete(self, request, pk):
         from django.http import Http404
         try:

@@ -1,21 +1,28 @@
+import os
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import Http404, HttpResponseRedirect
 from django.urls import reverse
 from urllib.parse import urlsplit
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, serializers
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Prefetch
+from django.utils import timezone
 from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .auth_views import ProtectedView
-from .content_services import RevisionConflict, SlugConflict, create_profile, update_profile
+from .content_services import RevisionConflict, SlugConflict, create_profile, create_related, publish_profile_and_settings, update_profile, update_related
 from .media_services import public_url
 from .models import (Article, ContentAudit, Credential, Education, Experience, IdentitySection, MediaAsset, MediaUsage,
-                     ProfileSlug, Project, SiteProfile, SiteSettings, Skill, SkillGroup, SocialLink)
+                     ProfileSlug, Project, SiteProfile, SiteSettings, Skill, SkillGroup, SocialLink, Technology)
 from .serializers import ProfilePreviewSerializer, ProfileUpdateSerializer, PublicProfileSerializer, PublicSiteIdentitySerializer
+from .career_serializers import PublicCareerSerializer
+from .portfolio_serializers import PublicPortfolioSerializer
+from .identity_views import IdentityPublicSerializer
 
 
 class ProfileList(generics.ListAPIView):
@@ -129,10 +136,14 @@ class PublicSiteIdentityView(APIView):
                 continue
             social_links.append(link)
         navigation = site_navigation(profile, settings)
+        contact_email = settings.contact_email if settings.show_contact_email and settings.contact_email else ''
+        whatsapp = settings.whatsapp_number if settings.show_whatsapp and settings.whatsapp_number else ''
+        location = settings.location if settings.show_location and settings.location else ''
         response = Response(PublicSiteIdentitySerializer({
             'slug': profile.slug, 'display_name': profile.display_name, 'headline': profile.headline,
             'show_social_links': settings.show_social_links, 'show_resume': settings.show_resume, 'media': media,
             'navigation': navigation, 'social_links': social_links,
+            'contact': {'email': contact_email, 'whatsapp': whatsapp, 'location': location},
         }).data)
         response['Cache-Control'] = 'no-store'
         return response
@@ -142,6 +153,114 @@ class Conflict(APIException):
     status_code = 409
     default_detail = 'The content has changed or the slug is unavailable.'
     default_code = 'conflict'
+
+
+class SocialLinkAdminSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SocialLink
+        fields = ('id', 'profile', 'slug', 'label', 'url', 'position', 'status', 'approved', 'publish_at', 'revision')
+        read_only_fields = ('id', 'revision')
+
+    def validate_url(self, value):
+        from urllib.parse import urlsplit
+        try:
+            parsed = urlsplit(value)
+        except ValueError:
+            raise serializers.ValidationError('Enter a valid URL.')
+        if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password:
+            raise serializers.ValidationError('Enter a valid http or https URL.')
+        return value
+
+
+class SocialLinkWriteSerializer(serializers.Serializer):
+    expected_revision = serializers.IntegerField(min_value=1)
+    slug = serializers.SlugField(max_length=120)
+    label = serializers.CharField(max_length=80)
+    url = serializers.URLField(max_length=500)
+    position = serializers.IntegerField(min_value=0, required=False, default=0)
+    status = serializers.ChoiceField(choices=SocialLink.Status.choices)
+    approved = serializers.BooleanField()
+    publish_at = serializers.DateTimeField(allow_null=True)
+
+    def validate_url(self, value):
+        from urllib.parse import urlsplit
+        try:
+            parsed = urlsplit(value)
+        except ValueError:
+            raise serializers.ValidationError('Enter a valid URL.')
+        if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password:
+            raise serializers.ValidationError('Enter a valid http or https URL.')
+        return value
+
+
+@extend_schema(exclude=True)
+class SocialLinkAdminList(ProtectedView):
+    def get(self, request):
+        profile_id = request.query_params.get('profile', '')
+        if not profile_id.isdigit() or len(profile_id) > 10:
+            raise ValidationError('A valid profile is required.')
+        items = SocialLink.objects.filter(profile_id=profile_id).order_by('position', 'id')[:500]
+        response = Response({'results': SocialLinkAdminSerializer(items, many=True).data})
+        response['Cache-Control'] = 'private, no-store'
+        return response
+
+    @transaction.atomic
+    def post(self, request):
+        serializer = SocialLinkAdminSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        values = dict(serializer.validated_data)
+        values['profile'] = SiteProfile.objects.select_for_update().get(pk=values['profile'].pk)
+        try:
+            item = create_related(model=SocialLink, profile=values.pop('profile'), actor=request.user, **values)
+        except SlugConflict:
+            raise ValidationError({'slug': ['This slug is already in use.']}) from None
+        except DjangoValidationError as exc:
+            from .validation import normalize_validation_error
+            raise ValidationError(normalize_validation_error(exc)['fields']) from None
+        except IntegrityError:
+            raise ValidationError({'slug': ['This slug is already in use.']}) from None
+        return Response(SocialLinkAdminSerializer(item).data, status=201, headers={'Cache-Control': 'private, no-store'})
+
+
+@extend_schema(exclude=True)
+class SocialLinkAdminDetail(ProtectedView):
+    @transaction.atomic
+    def patch(self, request, pk):
+        serializer = SocialLinkWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        values = dict(serializer.validated_data)
+        revision = values.pop('expected_revision')
+        try:
+            item = update_related(model=SocialLink, content_id=pk, expected_revision=revision, actor=request.user, changes=values)
+        except SocialLink.DoesNotExist:
+            raise Http404 from None
+        except RevisionConflict:
+            raise Conflict from None
+        except SlugConflict:
+            raise ValidationError({'slug': ['This slug is already in use.']}) from None
+        except DjangoValidationError as exc:
+            from .validation import normalize_validation_error
+            raise ValidationError(normalize_validation_error(exc)['fields']) from None
+        except IntegrityError:
+            raise ValidationError({'slug': ['This slug is already in use.']}) from None
+        return Response(SocialLinkAdminSerializer(item).data, headers={'Cache-Control': 'private, no-store'})
+
+    @transaction.atomic
+    def delete(self, request, pk):
+        serializer = serializers.Serializer  # placeholder
+        from rest_framework import serializers as drf_serializers
+        class Rev(drf_serializers.Serializer):
+            expected_revision = drf_serializers.IntegerField(min_value=1)
+        rev = Rev(data=request.data)
+        rev.is_valid(raise_exception=True)
+        try:
+            item = update_related(model=SocialLink, content_id=pk, expected_revision=rev.validated_data['expected_revision'],
+                                  actor=request.user, changes={'status': 'archived'})
+        except SocialLink.DoesNotExist:
+            raise Http404 from None
+        except RevisionConflict:
+            raise Conflict from None
+        return Response(SocialLinkAdminSerializer(item).data, headers={'Cache-Control': 'private, no-store'})
 
 
 class ProfileCreateSerializer(serializers.Serializer):
@@ -198,19 +317,88 @@ class StudioProfilesView(ProtectedView):
         try:
             profile = create_profile(actor=request.user, **serializer.validated_data)
         except SlugConflict:
-            raise Conflict from None
-        except DjangoValidationError:
-            raise ValidationError('Invalid content.') from None
+            raise ValidationError({'slug': ['This slug is already in use.']}) from None
+        except DjangoValidationError as exc:
+            from .validation import normalize_validation_error
+            raise ValidationError(normalize_validation_error(exc)['fields']) from None
         response = Response(ProfilePreviewSerializer(profile).data, status=201)
         response['Cache-Control'] = 'private, no-store'
         return response
 
 
 @extend_schema(exclude=True)
+class AdminPreviewIdentitySectionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = IdentitySection
+        fields = ('kind', 'slug', 'title', 'body', 'position', 'date_precision', 'year', 'month', 'day', 'status', 'approved', 'is_private', 'publish_at')
+        read_only_fields = fields
+
+
+class AdminProfilePreviewSerializer(serializers.Serializer):
+    profile = ProfilePreviewSerializer()
+    portrait = serializers.DictField(allow_null=True)
+    identity_sections = AdminPreviewIdentitySectionSerializer(many=True)
+    career = serializers.DictField(allow_null=True)
+    portfolio = serializers.DictField(allow_null=True)
+
+
+def admin_preview_payload(profile):
+    from .career_views import public_career
+    from .media_services import public_url
+
+    portrait = None
+    usages = MediaUsage.objects.filter(content_type='core.siteprofile', object_id=profile.pk, role='portrait').select_related('asset').order_by('id')
+    for usage in usages:
+        url = public_url(usage.asset)
+        if url:
+            portrait = {'url': url, 'alt': usage.asset.alt, 'width': usage.asset.width, 'height': usage.asset.height}
+            break
+
+    sections = list(IdentitySection.objects.filter(profile=profile, is_private=False).exclude(status='archived').order_by('kind', 'position', 'id'))
+    milestones = [s for s in sections if s.kind == 'milestone']
+    other = [s for s in sections if s.kind != 'milestone']
+    milestones.sort(key=lambda s: (s.year or 10000, s.month or 0, s.day or 0, s.position, s.id))
+    ordered_sections = other + milestones
+
+    settings = SiteSettings.objects.filter(profile=profile).first()
+    career = public_career(profile, settings) if settings else None
+    if career:
+        # Exclude confidential/redacted items, same as public view.
+        career['experiences'] = [item for item in career.get('experiences', []) if not item.get('is_redacted')]
+        career['navigation'] = [n for n in career.get('navigation', []) if n != 'resume' or settings and settings.show_resume]
+
+    projects = list(Project.objects.filter(profile=profile, is_confidential=False).exclude(status='archived').select_related('profile').prefetch_related('technologies').order_by('-featured', 'featured_order', '-start_year', 'id'))
+    portfolio = None
+    if settings:
+        # visible technologies for these projects
+        tech_ids = Technology.objects.filter(projects__in=projects).exclude(status='archived').order_by('position', 'id').distinct()
+        portfolio = PublicPortfolioSerializer({
+            'slug': profile.slug,
+            'display_name': profile.display_name,
+            'headline': profile.headline,
+            'navigation': site_navigation(profile, settings),
+            'categories': sorted({p.category for p in projects}),
+            'technologies': list(tech_ids),
+            'active_category': '',
+            'active_technology': '',
+            'projects': projects,
+        }).data
+    return {
+        'profile': ProfilePreviewSerializer(profile).data,
+        'portrait': portrait,
+        'identity_sections': AdminPreviewIdentitySectionSerializer(ordered_sections, many=True).data,
+        'career': career,
+        'portfolio': portfolio,
+    }
+
+
 class ProfileAdminView(ProtectedView):
     def get(self, request, pk):
         profile = generics.get_object_or_404(SiteProfile, pk=pk)
-        response = Response(ProfilePreviewSerializer(profile).data)
+        payload = ProfilePreviewSerializer(profile).data
+        if request.query_params.get('view') == 'preview':
+            payload = admin_preview_payload(profile)
+        response = Response(payload)
         response['Cache-Control'] = 'private, no-store'
         return response
 
@@ -223,10 +411,151 @@ class ProfileAdminView(ProtectedView):
             profile = update_profile(profile_id=pk, expected_revision=revision, actor=request.user, changes=values)
         except SiteProfile.DoesNotExist:
             raise Http404 from None
-        except (RevisionConflict, SlugConflict):
+        except RevisionConflict:
+            raise Conflict from None
+        except SlugConflict:
+            raise ValidationError({'slug': ['This slug is already in use.']}) from None
+        except DjangoValidationError as exc:
+            from .validation import normalize_validation_error
+            raise ValidationError(normalize_validation_error(exc)['fields']) from None
+        response = Response(ProfilePreviewSerializer(profile).data)
+        response['Cache-Control'] = 'private, no-store'
+        return response
+
+
+def settings_data(item):
+    if not item:
+        return {'exists': False, 'revision': None, 'status': 'draft', 'approved': False,
+                'publish_at': None, 'show_social_links': True, 'show_resume': False,
+                'contact_email': '', 'show_contact_email': False,
+                'whatsapp_number': '', 'show_whatsapp': False,
+                'location': '', 'show_location': False}
+    return {'exists': True, 'revision': item.revision, 'status': item.status, 'approved': item.approved,
+            'publish_at': item.publish_at, 'show_social_links': item.show_social_links,
+            'show_resume': item.show_resume,
+            'contact_email': item.contact_email, 'show_contact_email': item.show_contact_email,
+            'whatsapp_number': item.whatsapp_number, 'show_whatsapp': item.show_whatsapp,
+            'location': item.location, 'show_location': item.show_location}
+
+
+class PublishTogetherSerializer(serializers.Serializer):
+    expected_profile_revision = serializers.IntegerField(min_value=1)
+    expected_settings_revision = serializers.IntegerField(min_value=1, allow_null=True)
+
+
+@extend_schema(exclude=True)
+class ProfilePublishTogetherView(ProtectedView):
+    @transaction.atomic
+    def post(self, request, pk):
+        serializer = PublishTogetherSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            profile, settings = publish_profile_and_settings(
+                profile_id=pk,
+                expected_profile_revision=serializer.validated_data['expected_profile_revision'],
+                expected_settings_revision=serializer.validated_data['expected_settings_revision'],
+                actor=request.user,
+            )
+        except SiteProfile.DoesNotExist:
+            raise Http404 from None
+        except RevisionConflict:
             raise Conflict from None
         except DjangoValidationError:
             raise ValidationError('Invalid content.') from None
-        response = Response(ProfilePreviewSerializer(profile).data)
+        response = Response({
+            'profile': ProfilePreviewSerializer(profile).data,
+            'settings': settings_data(settings),
+        })
+        response['Cache-Control'] = 'private, no-store'
+        return response
+
+
+@extend_schema(exclude=True)
+class ProfileReadinessView(ProtectedView):
+    def get(self, request, pk):
+        profile = generics.get_object_or_404(
+            SiteProfile.objects.prefetch_related('social_links'),
+            pk=pk,
+        )
+        now = timezone.now()
+        settings = SiteSettings.objects.filter(profile=profile).first()
+
+        profile_live = (
+            profile.status == 'published' and profile.approved
+            and profile.publish_at is not None and profile.publish_at <= now
+        )
+        settings_exists = settings is not None
+        settings_live = bool(
+            settings_exists and settings.status == 'published' and settings.approved
+            and settings.publish_at is not None and settings.publish_at <= now
+        )
+
+        configured_slug = os.environ.get('SITE_PROFILE_SLUG', '').strip()
+        slug_matches = bool(configured_slug) and profile.slug == configured_slug
+
+        public_identity_count = IdentitySection.public.filter(profile=profile).count()
+
+        portrait_usage = (
+            MediaUsage.objects.filter(content_type='core.siteprofile', object_id=profile.pk, role='portrait')
+            .select_related('asset').first()
+        )
+        portrait_asset = portrait_usage.asset if portrait_usage else None
+        portrait_ready = bool(
+            portrait_asset
+            and portrait_asset.visibility == MediaAsset.Visibility.PUBLIC
+            and portrait_asset.upload_status == 'ready'
+            and portrait_asset.resource_type == 'image'
+        )
+
+        social_total = profile.social_links.count()
+        social_public = SocialLink.public.filter(profile=profile).count()
+
+        checks = [
+            {
+                'key': 'profile_published',
+                'ok': profile_live,
+                'label': 'Profile is published, approved, and due',
+                'fix': 'Set profile status to published, turn approved on, and set a publish time that is now or in the past.',
+            },
+            {
+                'key': 'settings_published',
+                'ok': settings_live,
+                'label': 'Site settings exist and are published, approved, and due',
+                'fix': 'Create site settings if missing, then set status to published, turn approved on, and set a due publish time.',
+            },
+            {
+                'key': 'site_profile_slug',
+                'ok': slug_matches,
+                'label': 'Profile slug matches the configured site profile slug',
+                'fix': 'Change this profile slug to the configured site profile slug, or update SITE_PROFILE_SLUG in the frontend environment and redeploy.',
+                'matches_site_profile_slug': slug_matches,
+            },
+            {
+                'key': 'public_identity',
+                'ok': public_identity_count > 0,
+                'label': 'At least one public identity section exists',
+                'fix': 'Create an identity section that is published, approved, due, and not private.',
+                'public_identity_count': public_identity_count,
+            },
+            {
+                'key': 'portrait_ready',
+                'ok': portrait_ready,
+                'label': 'Portrait is set and is a public, ready image',
+                'fix': 'Upload or select a portrait image that is public and fully processed (ready).',
+            },
+            {
+                'key': 'public_social_links',
+                'ok': social_public > 0,
+                'label': 'Public social links are available',
+                'fix': 'Add social links and make sure they are published, approved, due, and site settings allow showing social links.',
+                'social_links_total': social_total,
+                'social_links_public': social_public,
+            },
+        ]
+        response = Response({
+            'profile_id': profile.pk,
+            'slug': profile.slug,
+            'checks': checks,
+        })
         response['Cache-Control'] = 'private, no-store'
         return response
