@@ -47,7 +47,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ reso
     if (action) query.set("action", action.slice(0, 80));
     if (actor) query.set("actor", actor.slice(0, 150));
   }
-  if (resource === "identity" || target.startsWith("/api/v1/admin/career/") || target.startsWith("/api/v1/admin/portfolio/")) {
+  if (resource === "identity" || resource === "social-links" || target.startsWith("/api/v1/admin/career/") || target.startsWith("/api/v1/admin/portfolio/")) {
     const profile = input.get("profile");
     if (profile && /^[1-9]\d{0,9}$/.test(profile)) query.set("profile", profile);
   }
