@@ -10,7 +10,6 @@ import { normalizeProfilePreview } from "@/lib/profile-preview";
 import type { PublicIdentity } from "@/lib/public-identity";
 
 export const metadata: Metadata = { title: "Preview · Studio", robots: { index: false, follow: false, nocache: true } };
-export const dynamic = "force-dynamic";
 
 function identityData(data: ReturnType<typeof normalizeProfilePreview> & object): PublicIdentity {
   return {
