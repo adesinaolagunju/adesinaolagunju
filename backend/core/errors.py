@@ -1,8 +1,15 @@
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.views import exception_handler as drf_exception_handler
 
 from .middleware import error_body
 from .validation import normalize_validation_error
+
+
+class Conflict(APIException):
+    status_code = 409
+    default_detail = 'The content has changed or the slug is unavailable.'
+    default_code = 'conflict'
+
 
 
 FIELD_ERROR_PATH_PREFIXES = (

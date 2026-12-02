@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .auth_views import ProtectedView
-from .content_views import Conflict
+from .errors import Conflict
 from .content_services import RevisionConflict, create_related, update_related
 from .media_services import public_url
 from .models import ContentAudit, IdentitySection, MediaAsset, MediaUsage, SiteProfile, SiteSettings

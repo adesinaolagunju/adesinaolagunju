@@ -9,20 +9,20 @@ from rest_framework import generics, serializers
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Prefetch
 from django.utils import timezone
-from rest_framework.exceptions import APIException, ValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .auth_views import ProtectedView
 from .content_services import RevisionConflict, SlugConflict, create_profile, create_related, publish_profile_and_settings, update_profile, update_related
+from .errors import Conflict
 from .media_services import public_url
 from .models import (Article, ContentAudit, Credential, Education, Experience, IdentitySection, MediaAsset, MediaUsage,
                      ProfileSlug, Project, SiteProfile, SiteSettings, Skill, SkillGroup, SocialLink, Technology)
 from .serializers import ProfilePreviewSerializer, ProfileUpdateSerializer, PublicProfileSerializer, PublicSiteIdentitySerializer
 from .career_serializers import PublicCareerSerializer
 from .portfolio_serializers import PublicPortfolioSerializer
-from .identity_views import IdentityPublicSerializer
 
 
 class ProfileList(generics.ListAPIView):
@@ -147,12 +147,6 @@ class PublicSiteIdentityView(APIView):
         }).data)
         response['Cache-Control'] = 'no-store'
         return response
-
-
-class Conflict(APIException):
-    status_code = 409
-    default_detail = 'The content has changed or the slug is unavailable.'
-    default_code = 'conflict'
 
 
 class SocialLinkAdminSerializer(serializers.ModelSerializer):
@@ -326,7 +320,6 @@ class StudioProfilesView(ProtectedView):
         return response
 
 
-@extend_schema(exclude=True)
 class AdminPreviewIdentitySectionSerializer(serializers.ModelSerializer):
     class Meta:
         model = IdentitySection
