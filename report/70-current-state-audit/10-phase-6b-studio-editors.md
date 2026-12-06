@@ -1,100 +1,118 @@
-# Phase 6b: Studio editors (partial: Insights complete)
+# Phase 6b: Studio editors (partial: Insights, Gallery, Media batch and Work done)
 
-Date: 2026-12-06. Branch: `restructure/phase-6b-studio-editors` (from `restructure/phase-6a-studio-foundation`). Not pushed, not deployed.
+Date: 2026-12-07. Branch: `restructure/phase-6b-studio-editors` (from `restructure/phase-6a-studio-foundation`). Not pushed, not deployed.
 
 ## Status
 
-This phase was asked to rebuild eight editors and clean up. This turn completed one: **Insights** (article editor, article list, Topics and tags). The other seven editors (Gallery, Work, Experience, Initiatives, Services, Inbox, Contact and display) were not started, and the clean-up, the 6a follow-ups (Recently edited mapping, Settings breadcrumbs, per-file alt text in media upload) were not started either. The rules for this phase say to stop cleanly after a completed editor and report what is left. That is what this report does.
+| Item | Status |
+| --- | --- |
+| Insights editor, list, Topics and tags | done (batch 1) |
+| Insights follow-ups: cover thumbnail and alt on load; Preview; + New topic | done |
+| Gallery: Photos (drop zone, review grid, batch publish, existing grid, side panel) and Albums | done (no album cover: the backend stores none) |
+| Media batch: each file its own alt text, shared review component | done |
+| Work: list, editor, sections, metrics, links, images, Preview | done (see unsure items for fields the backend lacks) |
+| Experience, Initiatives, Services, Inbox, Contact and display | not started |
+| Dashboard "Recently edited" mapping, Settings breadcrumbs | not started |
+| Clean-up: delete career, professional and editorial editors; remove remaining ad-hoc styles | not started |
+
+Done in this batch: the Insights follow-ups, the shared review components, the Gallery, the Media batch and the Work editor.
 
 ## Effort table
 
-| Task | Old (audit §6) | New (counted in the e2e path) |
+| Task | Old (audit §6) | New (counted from the e2e path) |
 | --- | --- | --- |
-| Publish an article (title, body, publish) | ~10–12 actions | **4** (New article, title, body, Publish) — `tests/e2e/specs/insights-editor.spec.ts` |
-| Publish 5 photos | ~14–18 actions | not measured (Gallery not rebuilt) |
-| Add a job with a new organisation | not in the audit | not measured (Experience not rebuilt) |
-| Publish a case study | not measured in the audit | not measured (Work not rebuilt) |
+| Publish an article | ~10–12 | **4** — New article, title, body, Publish (`insights-editor.spec.ts`) |
+| Publish 5 photos | ~14–18 | **8** — choose files (1), alt text for each of 5 photos (5), Publish all (1), confirm (1). Counted for 3 photos (6 actions: `gallery-editor.spec.ts`); the 5-photo figure adds one action per extra photo, so it is extrapolated, not run. |
+| Add a job with a new organisation | not in audit | not measured (Experience not rebuilt) |
+| Publish a case study | not in audit | **10** — New case study, title, Add section, its text, Add section, its text, new technology, Add technology, tick it, Publish (`work-editor.spec.ts`) |
 
-The article count is the spec's own action list; it is asserted to be four steps, and the page is then checked at `/insights/<slug>`. Topic, cover and tags are optional and were not used in that path.
+## Per editor: main screen vs MoreOptions
 
-## Insights (done)
-
-- Editor: `frontend/components/admin/insights/insights-editor.tsx`, routes `/admin/insights`, `/admin/insights/new`, `/admin/insights/[id]`.
-- Main screen: Title, Excerpt, Cover (ImageField), Topic (select), Tags (checkboxes plus inline new tag), Body (existing rich-text editor; autosave on existing articles through the existing autosave endpoint), Publish-at field, action bar.
-- Action bar (EditorShell): Save draft, Publish (saves the draft first, creating the article if needed, then calls the backend publish workflow — the backend publishes only through that endpoint), Unpublish (confirmed), Schedule…, View on site (only when live: `/insights/<slug>`).
-- MoreOptions (closed by default): slug (SlugField, follows the title until edited), SEO title, meta description with a counter against 155, canonical URL, noindex, featured, private note, references (label + link, repeatable).
-- History: revisions list with restore (confirmed).
-- Archive (confirmed, destructive).
-- Field errors from the envelope are shown next to their field (`aria-invalid`, `aria-describedby`).
-- 409 opens ConflictDialog with "Copy my changes" and "Reload latest".
-- List: `components/admin/insights/insights-list.tsx`, ListView with search, status filter, sort, paging, row link to the editor, bulk Publish / Unpublish / Archive (each confirmed), empty state with "Write your first article". Second tab "Topics & tags": list, delete (confirmed), create form (name, slug under More options, description for topics, status).
-- Deleted: `components/admin/writing-editor.tsx`, `components/admin/writing-list.tsx` (no imports left; `grep` confirms).
-
-## Tests
-
-- Component tests (`tests/unit/studio-editors/insights-editor.test.tsx`, 5): MoreOptions collapsed by default; slug generated from title; required-field error shown next to the field (`aria-invalid`, `aria-describedby`); 409 opens ConflictDialog; meta description counter.
-- E2E (`tests/e2e/specs/insights-editor.spec.ts`): the four-step article path to the public page.
-- Fixture: derives plain text and HTML from the saved body, like the backend does.
+- **Insights article.** Main: Title, Excerpt, Cover, Topic (with + New topic), Tags, Body, Publish at. MoreOptions: slug, SEO title, meta description (counter against 155), canonical URL, noindex, featured, private note, references. History and Archive are below the editor.
+- **Gallery photo review (per photo).** Main: Alt text (required, with the accessibility hint), Caption, Date taken, Location, Album (or + New album). MoreOptions: Story. Batch: Publish all, Save all as drafts, and one soft people notice.
+- **Gallery existing photo (side panel).** Main: Alt text, Caption, Date taken, Location, Album. MoreOptions: Story.
+- **Media batch (per file).** Main: Alt text (required), Visibility. MoreOptions: Caption, Credit.
+- **Work.** Main: Title, Summary, Your role, Start and End dates, Ongoing, Cover, Live URL, Repository URL, Technologies (inline create), sections (each optional), metrics, links, images. MoreOptions: slug, kind of work, featured and order, confidential, private note.
 
 ## Screenshots
 
-`report/70-current-state-audit/assets/phase-6b/`: `insights-list.png`, `insights-editor.png`. The other editors were not built, so there are no screenshots for them. The capture spec is `tests/e2e/specs/capture-6b-screenshots.spec.ts` (`CAPTURE_6B=1`).
+`report/70-current-state-audit/assets/phase-6b/` (taken by `tests/e2e/specs/capture-6b-screenshots.spec.ts`, `CAPTURE_6B=1`):
 
-The editor screenshot showed one defect (a "Schedule for later" switch that was on for every dated article and duplicated the publish-time field). It was removed in `6d9f5de`.
+- `insights-list.png`, `insights-editor.png`
+- `gallery-review.png` (the review grid with the drop zone and the people notice)
+- `media-review.png`
+- `work-list.png`, `work-editor.png` (new case study)
 
-## Test counts
+Not captured yet: the Gallery photo grid and side panel, the Albums tab, and an existing case study's editor. The capture spec can add them.
 
-| Suite | Phase 6a end | Phase 6b end |
-| --- | --- | --- |
-| Backend (`manage.py test tests`) | 205 OK | 205 OK (no backend changes) |
-| Unit (vitest) | 70 pass | 75 pass (+5 Insights editor) |
-| E2E (Playwright, production build, fresh fixture) | 81 pass | 82 pass (+1 article path; 6a spec fixed for an ambiguous heading) |
+## Deleted files
 
-Checks: `manage.py check` clean; `makemigrations --check` no changes; `npm run lint` 0 warnings; `tsc --noEmit` clean; `npm run gen:api:check` passes (with the backend environment, `BACKEND_PYTHON` set); production build (backend up) passes.
+- Batch 1: `frontend/components/admin/writing-editor.tsx`, `frontend/components/admin/writing-list.tsx`
+- Batch 2: `frontend/components/admin/gallery-editor.tsx`, `frontend/components/admin/portfolio-editor.tsx`, `frontend/tests/e2e/specs/gallery-upload.spec.ts` (replaced by `gallery-editor.spec.ts`, which covers the same behaviour with per-photo alt text)
 
-## Deleted files (this phase)
-
-- `frontend/components/admin/writing-editor.tsx`
-- `frontend/components/admin/writing-list.tsx`
-
-Still in use and therefore not deleted yet (to be replaced with their editors): `career-editor.tsx`, `portfolio-editor.tsx`, `professional-editor.tsx`, `editorial-editor.tsx`, `gallery-editor.tsx`, `crud.tsx` (its `useUnsavedChanges` is still used by those editors and by `site-settings-panel.tsx`), `publishing-readiness-panel.tsx`, `site-settings-panel.tsx`, `contact-inbox.tsx`.
+Still in use (rebuilt in the next batch, then deleted): `career-editor.tsx` (Experience), `professional-editor.tsx` (Initiatives), `editorial-editor.tsx` (Services, and the Influences section of Profile). `crud.tsx` still provides `useUnsavedChanges` for them and for `site-settings-panel.tsx`.
 
 ## Ad-hoc styles
 
-Not cleaned up. The old editors still contain `rounded border p-2` and similar classes (for example `media-library.tsx` and the career and portfolio editors). The new Insights files use `ds-*` classes only.
+Eight `rounded border p-2` remain, all in `frontend/components/admin/media-library.tsx` (the picker used by `ImageField` and the rich-text editor). Not removed in this batch.
 
 ## Backend additions
 
-None in this phase.
+None in this batch. Two backend gaps are recorded below instead of adding migrations.
+
+## Test counts
+
+| Suite | Start of batch 2 (6b batch 1 end) | End of batch 2 |
+| --- | --- | --- |
+| Backend (`manage.py test tests`) | 205 OK | 205 OK |
+| Unit (vitest) | 75 pass | 83 pass (+3 case-study model, +5 Work and gallery review component tests) |
+| E2E (Playwright, production build, fresh fixture) | 82 pass | 84 pass (+ gallery 3 photos, + media batch, + Work path, − the replaced gallery-upload spec) |
+
+Checks at the end of batch 2: `manage.py check` clean; `makemigrations --check` no changes; `npm run lint` 0 warnings; `tsc --noEmit` clean; `npm run gen:api:check` passes (with the backend environment); production build with the fixture up passes. `grep -rn "window.confirm"` in `components` and `app` returns nothing.
+
+## Fixes made along the way
+
+- Multi-file uploads: the CSRF token is single-use, so a token is fetched per file (gallery and media). A shared token rejected every file after the first.
+- Insights publish goes through the backend publish workflow, which saves the draft first.
+- The Insights schedule switch (batch 1).
+
+## Commits (batch 2)
+
+- `8ef8973` Insights follow-ups (cover thumbnail, Preview, + New topic)
+- `4b2f25b` Media batch review (shared review components)
+- `d9a089e` Gallery editor (Photos and Albums)
+- `5ae6d5a` Gallery tests (3 photos with their own alt; fixture reads each upload's alt)
+- `8186606` Work model and unit tests
+- `32aa8c5` Work editor and list (old portfolio editor removed)
+- `e188c0e` Work tests (case-study path; portfolio spec updated)
+- `2a16c51` Component tests (Work, gallery review), media batch e2e, screenshots
+
+Batch 1 commits: `ee9c084`, `9671f0a`, `6d9f5de`, `4f783fe`, `ddf7bb3`.
 
 ## Still to do
 
-1. Gallery: drag-and-drop batch upload with per-photo alt, caption, date, location, album, story; batch publish and drafts; album tab; select-many actions; the single soft person notice.
-2. Work: case study sections (reorderable), metrics, links, images, MoreOptions.
-3. Experience: four tabs, organisation combobox with inline create, credentials verified toggle, import under "More".
-4. Initiatives: stage select with hints, teaching, speaking, media tabs.
-5. Services: ListView editor, "Summary" label for `contribution`, related projects.
-6. Inbox: ListView with filters, side panel, Reply by mailto, read and archive, retry.
-7. Profile, Contact and display: rebuild on shared fields, résumé PDF section, and a test that no status or publish-time fields appear.
-8. Dashboard "Recently edited": map the real audit shape (from the backend audit view) and add an e2e test.
-9. Settings: remove leftover breadcrumbs from the Security, Stats and Privacy panels.
-10. Media upload: per-file alt text (6a unsure item 4).
-11. Clean-up: delete the replaced editors after their rebuilds, remove remaining ad-hoc styles, and "View on site" links for each editor.
-12. Screenshots of each editor list and edit screen.
+1. Experience: four tabs (Jobs, Education, Skills, Credentials); an organisation combobox with inline create; credentials with the verified toggle and the hidden-link hint; import under "More".
+2. Initiatives: stage select with hints; Teaching, Speaking and Media tabs.
+3. Services: ListView editor; label `contribution` as "Summary"; related projects; enquiry type.
+4. Inbox: ListView with filters; side panel; Reply by email (mailto with "Re: …"); read, archive, retry.
+5. Profile, Contact and display: rebuild on the shared fields; a résumé PDF section; a test that no status or publish-time fields appear.
+6. Dashboard "Recently edited": map the real audit shape; an e2e test with fixture data in that shape.
+7. Settings: remove leftover breadcrumbs in the Security, Stats and Privacy panels.
+8. Clean-up: delete career, professional and editorial editors after their rebuilds; remove the eight ad-hoc styles in `media-library.tsx`; check every "View on site" link points at the new public URLs.
+9. Screenshots of the gallery grid and side panel, the albums tab and an existing case study.
+10. Album cover (needs a backend field and migration).
 
 ## Unsure items
 
-- The cover field shows only the attached media id after an article loads (no thumbnail); choosing an image shows it. Loading the existing cover's details would need one more request.
-- Topics are created on the Topics and tags tab only; there is no inline topic creation from the article editor.
-- The Insights list shows the topic name from a separate categories request; topics that are deleted show "No topic".
-- "Preview" is not in the action bar; the old editor had a preview. Not needed for the article path, but it was a feature.
-- Autosave runs for existing articles only, every ~1.8 s after a change, through the existing autosave endpoint. The status line is the rich-text editor's.
-- Publish always goes through the publish workflow, so a publish creates a second revision.
-- The fixture's article create always stores a draft (the real backend behaves the same way). The article path test relies on the publish step.
-
-## Commits
-
-- `ee9c084` Insights editor, list, Topics and tags; old writing editor removed
-- `9671f0a` Insights tests; article path e2e; fixture derives text from the body
-- `6d9f5de` schedule switch removed; screenshots
-- `4f783fe` 6a spec heading fix (ambiguous match after the site goes offline)
+1. **Album covers** are not supported: the Album model has no cover field. The Albums tab says so. Adding one needs a migration, which I did not add.
+2. **Work "Independent / Team" label** has no backend field, so it is not in the form. Storing it would need a field or a migration.
+3. **Work SEO title and meta description** have no backend fields, so they are not in MoreOptions. Adding them would need a migration.
+4. **Work "Preview"** renders the preview endpoint's title, summary, sections and approved metrics. I did not check the endpoint's full response shape against every field.
+5. **Work sections**: "Features" and "Engineering decisions" are custom sections with their own titles. The public page shows them under those titles, but I did not check the public page's layout for custom sections.
+6. **Gallery entry titles** are taken from the first 120 characters of the alt text (the backend requires a title), with a random suffix on the slug.
+7. **Gallery person notice** is information only, as specified. I did not check whether any other place needs it.
+8. **Publish all in the gallery** creates entries as drafts first, then publishes them in one batch. If the publish step fails, the photos stay as drafts and the page says so.
+9. **Media batch alt text** is per file (as requested). Caption, credit and visibility are also per file.
+10. **Existing cover thumbnails** come from the media library list (all pages, loaded once), because the media detail has no GET.
+11. **Autosave** still runs only for existing Insights articles.
+12. **The gallery person notice** and the people-consent rule from the earlier gallery work: consent was removed in Phase 3 and is not reintroduced here.
