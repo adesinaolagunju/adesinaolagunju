@@ -107,6 +107,11 @@ function projectDetail(item) {
   };
 }
 
+function assetIsPublic(entry) {
+  const asset = state.media.find((item) => item.id === entry.asset);
+  return !asset || asset.visibility === "public";
+}
+
 function publicEntry(entry) {
   const asset = state.media.find((item) => item.id === entry.asset);
   return {
@@ -118,9 +123,23 @@ function publicEntry(entry) {
   };
 }
 
+// Outage simulation for public reads: "503" answers 503 for every public route; "reset" drops the socket.
+const outage = { mode: "off" };
+
 const backend = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
   const pathname = url.pathname;
+
+  if (pathname === "/__fixture/outage" && req.method === "POST") {
+    const body = await readBody(req);
+    if (!["off", "503", "reset"].includes(body.mode)) return json(res, { detail: "Invalid mode." }, 400);
+    outage.mode = body.mode;
+    return json(res, { mode: outage.mode });
+  }
+  if (outage.mode !== "off" && pathname.startsWith("/api/v1/public/")) {
+    if (outage.mode === "reset") { req.socket.destroy(); return; }
+    return json(res, { detail: "Fixture outage." }, 503);
+  }
   if (pathname === "/health") return json(res, { ok: true });
   if (pathname === "/__e2e/state") return json(res, state);
 
@@ -159,7 +178,8 @@ const backend = createServer(async (req, res) => {
     return json(res, { display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", portrait: null, sections: [] });
   }
   if (pathname === "/api/v1/public/career/fixture") {
-    return json(res, { display_name: "Fixture author", organizations: [], education: [], experiences: [], skill_groups: [], skills: [], credentials: [] });
+    return json(res, { slug: "fixture", display_name: "Fixture author", headline: "Fixture headline", navigation: ["experience", "education", "skills", "certifications"],
+      experiences: [], education: [], skill_groups: [], credentials: [] });
   }
   if (pathname === "/api/v1/public/resume/fixture") {
     return json(res, { display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", organizations: [], education: [], experiences: [], skill_groups: [], skills: [], credentials: [] });
@@ -169,7 +189,7 @@ const backend = createServer(async (req, res) => {
       name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", portrait: null,
       projects: state.projects.map(publicProject).slice(0, 3),
       articles: state.articles.filter((item) => item.status === "published").map(publicArticle).slice(0, 3),
-      photos: state.galleryEntries.filter((entry) => entry.status === "published").map(publicEntry).slice(0, 3),
+      photos: state.galleryEntries.filter((entry) => entry.status === "published" && assetIsPublic(entry)).map(publicEntry).slice(0, 3),
       initiatives: [], programmes: [], milestones: [], philosophy: null, enquiry_url: "/contact",
     });
   }
@@ -203,13 +223,13 @@ const backend = createServer(async (req, res) => {
   }
   if (pathname === "/api/v1/public/gallery") {
     return json(res, {
-      entries: state.galleryEntries.filter((entry) => entry.status === "published").map(publicEntry),
+      entries: state.galleryEntries.filter((entry) => entry.status === "published" && assetIsPublic(entry)).map(publicEntry),
       categories: [{ slug: "places", name: "Places" }], albums: [{ slug: "fixture-album", name: "Fixture album" }],
     });
   }
   const galleryDetail = pathname.match(/^\/api\/v1\/public\/gallery\/([a-z0-9-]+)$/);
   if (galleryDetail) {
-    const entry = state.galleryEntries.find((item) => item.slug === galleryDetail[1] && item.status === "published");
+    const entry = state.galleryEntries.find((item) => item.slug === galleryDetail[1] && item.status === "published" && assetIsPublic(item));
     return entry ? json(res, publicEntry(entry)) : json(res, { detail: "Not found." }, 404);
   }
   if (pathname === "/api/v1/public/portfolio") {
@@ -241,18 +261,35 @@ const backend = createServer(async (req, res) => {
     return json(res, { query, page: 1, page_size: 20, count: results.length, results });
   }
   if (pathname === "/api/v1/public/privacy") {
-    return json(res, { privacy_url: "https://example.test/privacy", policy_version: "2026-01", updated_at: "2026-01-01T00:00:00Z", sections: [] });
+    return json(res, { analytics_enabled: true, analytics_configured: true, collection_active: true, analytics_retention_days: 365,
+      audit_retention_days: 365, external_analytics_enabled: false, external_provider: "", updated_at: "2026-01-01T00:00:00Z",
+      data_categories: ["aggregate_page_counts", "sanitized_admin_action_records"],
+      not_collected: ["ip_address", "user_agent", "cookies", "device_fingerprint", "raw_request_bodies"] });
   }
   if (pathname === "/api/v1/public/influences" || pathname === "/api/v1/public/services") {
-    return json(res, { slug: "fixture", display_name: "Fixture author", navigation: [], items: [] });
+    return json(res, { results: [] });
   }
   const professional = pathname.match(/^\/api\/v1\/public\/professional\/([a-z-]+)$/);
-  if (professional) return json(res, { slug: "fixture", display_name: "Fixture author", navigation: [], kind: professional[1], items: [] });
+  if (professional) return json(res, { results: [] });
   if (pathname === "/api/v1/public/structured-identity/fixture") {
-    return json(res, { name: "Fixture author", url: "http://127.0.0.1:14200", sameAs: [], jobTitle: "Engineer", description: "Fixture biography." });
+    return json(res, { slug: "fixture", name: "Fixture author", headline: "Fixture headline", description: "Fixture biography.",
+      same_as: [], education: [], credentials: [], works: [], experience: [], initiatives: [], skills: [],
+      portrait: null, contact_email: "" });
   }
   if (pathname === "/api/v1/public/discovery/fixture") {
-    return json(res, { name: "Fixture author", url: "http://127.0.0.1:14200", records: [] });
+    const origin = "http://127.0.0.1:14200";
+    const records = [
+      ...state.articles.filter((item) => item.status === "published").map((item) => ({
+        id: `article-${item.id}`, kind: "article", title: item.title, summary: item.excerpt, url: `${origin}/articles/${item.slug}`,
+        published: item.publish_at ?? item.updated_at, updated: item.updated_at })),
+      ...state.projects.filter((item) => item.status === "published").map((item) => ({
+        id: `project-${item.id}`, kind: "project", title: item.title, summary: item.summary, url: `${origin}/portfolio/${item.slug}`,
+        published: item.publish_at ?? "2026-01-01T00:00:00Z", updated: "2026-01-01T00:00:00Z" })),
+      ...state.galleryEntries.filter((item) => item.status === "published").map((item) => ({
+        id: `gallery-${item.id}`, kind: "gallery", title: item.title, summary: item.caption, url: `${origin}/gallery/${item.slug}`,
+        published: item.publish_at ?? "2026-01-01T00:00:00Z", updated: "2026-01-01T00:00:00Z" })),
+    ];
+    return json(res, { profile: { name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", url: origin }, records });
   }
   if (pathname.startsWith("/api/v1/public/resume/fixture/pdf")) {
     res.writeHead(200, { "Content-Type": "application/pdf" }); res.end("%PDF-1.4 fixture");
