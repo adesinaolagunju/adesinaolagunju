@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ArticleDetail } from "@/components/public/article-pages";
 import { articleCanonical, getArticleIndex, getReadingArticle, getReadingArticleMetadata } from "@/lib/public-articles";
-import { isDeferred, optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
+import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
 import { staticParams } from "@/lib/static-params";
 import { safeMediaUrl } from "@/lib/career";
 import { JsonLd } from "@/components/public/json-ld";
@@ -10,8 +10,9 @@ import { canonical, getStructuredIdentity } from "@/lib/seo";
 export const instant = false;
 
 export async function generateStaticParams() {
-  const result = await getArticleIndex();
-  if (isDeferred(result) || !result.ok) return staticParams([]);
+  // Never throws: a failed read prebuilds nothing and the pages render on request.
+  const result = await readPublicOrUnavailable(getArticleIndex());
+  if (!result.ok) return staticParams([]);
   return staticParams(result.data.results.map((article) => article.slug));
 }
 

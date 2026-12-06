@@ -1,11 +1,19 @@
 import type { Metadata } from "next";
 import { CaseStudyPage } from "@/components/public/portfolio-pages";
-import { getPublicProject, getPublicProjectMetadata } from "@/lib/public-portfolio";
+import { getPublicPortfolio, getPublicProject, getPublicProjectMetadata } from "@/lib/public-portfolio";
+import { staticParams } from "@/lib/static-params";
 import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
 import { JsonLd } from "@/components/public/json-ld";
 import { canonical, pageMetadata } from "@/lib/seo";
 
 export const instant = false;
+
+/** Every published case study is prebuilt. Never throws: a failed read prebuilds nothing and renders on request. */
+export async function generateStaticParams() {
+  const result = await readPublicOrUnavailable(getPublicPortfolio());
+  if (!result.ok) return staticParams([]);
+  return staticParams(result.data.projects.map((project) => project.slug));
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = (await params).slug;

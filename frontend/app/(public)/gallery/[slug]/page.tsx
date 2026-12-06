@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { safeMediaUrl, formatPartial } from "@/lib/career";
 import { getGalleryList, getGalleryPhoto, getGalleryPhotoMetadata, type GalleryPhoto } from "@/lib/public-gallery";
-import { isDeferred, readPublicOrUnavailable } from "@/lib/public-fetch";
+import { readPublicOrUnavailable } from "@/lib/public-fetch";
 import { staticParams } from "@/lib/static-params";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 import { CopyLink } from "@/components/public/article-interactions";
@@ -12,8 +12,9 @@ import { canonical, pageMetadata } from "@/lib/seo";
 export const instant = false;
 
 export async function generateStaticParams() {
-  const result = await getGalleryList("");
-  if (isDeferred(result) || !result.ok) return staticParams([]);
+  // Never throws: a failed read prebuilds nothing and the pages render on request.
+  const result = await readPublicOrUnavailable(getGalleryList(""));
+  if (!result.ok) return staticParams([]);
   return staticParams(result.data.entries.map((photo) => photo.slug));
 }
 

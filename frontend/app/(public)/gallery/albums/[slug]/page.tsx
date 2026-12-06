@@ -1,14 +1,15 @@
 import { AlbumPage } from "@/components/public/album-pages";
 import { getGalleryAlbumMetadata, getGalleryAlbums } from "@/lib/public-gallery";
-import { isDeferred } from "@/lib/public-fetch";
+import { readPublicOrUnavailable } from "@/lib/public-fetch";
 import { pageMetadata } from "@/lib/seo";
 import { staticParams } from "@/lib/static-params";
 
 export const instant = false;
 
 export async function generateStaticParams() {
-  const result = await getGalleryAlbums();
-  if (isDeferred(result) || !result.ok) return staticParams([]);
+  // Never throws: a failed read prebuilds nothing and the pages render on request.
+  const result = await readPublicOrUnavailable(getGalleryAlbums());
+  if (!result.ok) return staticParams([]);
   return staticParams(result.data.map((album) => album.slug));
 }
 

@@ -1,14 +1,15 @@
 import { TagPage } from "@/components/public/topic-pages";
 import { getArticleIndex, getArticleIndexMetadata } from "@/lib/public-articles";
-import { isDeferred } from "@/lib/public-fetch";
+import { readPublicOrUnavailable } from "@/lib/public-fetch";
 import { pageMetadata } from "@/lib/seo";
 import { staticParams } from "@/lib/static-params";
 
 export const instant = false;
 
 export async function generateStaticParams() {
-  const result = await getArticleIndex();
-  if (isDeferred(result) || !result.ok) return staticParams([]);
+  // Never throws: a failed read prebuilds nothing and the pages render on request.
+  const result = await readPublicOrUnavailable(getArticleIndex());
+  if (!result.ok) return staticParams([]);
   return staticParams(result.data.tags.map((tag) => tag.slug));
 }
 
