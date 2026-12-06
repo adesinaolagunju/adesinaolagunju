@@ -12,6 +12,7 @@ const image = (letter) => ({
 
 const state = {
   submissions: [], searches: [],
+  resumeEnabled: true,
   nextArticleId: 10, nextProjectId: 10, nextEntryId: 10, nextMediaId: 10,
   categories: [{ id: 1, slug: "essays", name: "Essays", description: "Fixture category", position: 0 }],
   tags: [{ id: 1, slug: "fixture", name: "Fixture", description: "", position: 0 }],
@@ -146,6 +147,11 @@ const backend = createServer(async (req, res) => {
     return json(res, { reset: true });
   }
   if (pathname === "/api/v1/health/ready") return json(res, { status: "ready" });
+  if (pathname === "/__fixture/resume" && req.method === "POST") {
+    const body = await readBody(req);
+    state.resumeEnabled = body.enabled === true;
+    return json(res, { enabled: state.resumeEnabled });
+  }
 
   if (pathname === "/__fixture/empty" && req.method === "POST") {
     const body = await readBody(req);
@@ -348,6 +354,7 @@ const backend = createServer(async (req, res) => {
     return json(res, { profile: { name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", url: origin }, records });
   }
   if (pathname.startsWith("/api/v1/public/resume/fixture/pdf")) {
+    if (!state.resumeEnabled) return json(res, { detail: "Not found." }, 404);
     res.writeHead(200, { "Content-Type": "application/pdf" }); res.end("%PDF-1.4 fixture");
     return;
   }
