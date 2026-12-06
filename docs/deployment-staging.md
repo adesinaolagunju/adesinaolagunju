@@ -68,6 +68,13 @@ Run only after the owner identifies the disposable target, supplies secrets priv
 6. Smoke-test liveness, readiness, the BFF health proxy, public reads, and a disposable admin session. Stop and report any non-2xx readiness result; do not treat an intentional 503 as success.
 7. Record exact commands, exit codes, and observed status codes in the phase report. Do not use production data, live email, or invented content as production proof.
 
+## Build guard and generated API types (phase 5b)
+
+- **Build guard.** `npm run build` runs `prebuild` (`frontend/scripts/wait-for-backend.mjs`). It polls `${PUBLIC_BACKEND_URL or BACKEND_URL}/api/v1/health/ready` every 5 s for up to 120 s. A 200 lets the build continue. Anything else fails the build with "Backend did not wake up; refusing to build a non-static site. Set SKIP_BACKEND_WAIT=1 to override." Vercel then keeps the previous deployment live.
+- **Overrides.** `SKIP_BACKEND_WAIT=1` skips the wait. CI sets it on the build step because CI has no backend at build time; the Playwright run starts its own fixture after the build. Do not set it for a production or staging deployment.
+- **Generated API types.** `lib/schema.generated.ts` is generated from the backend schema: `npm run gen:api` runs `manage.py spectacular --validate` and then `openapi-typescript`. It needs the backend environment (the same settings as the backend tests) and `BACKEND_PYTHON` if the interpreter is not `python3`. `npm run gen:api:check` fails when the committed file is out of date; CI runs it. Do not hand-edit the file.
+- **E2E fixture.** Playwright always starts a fresh fixture backend (`reuseExistingServer` is off for it) and resets it in global setup. A fixture left running from an earlier session makes the run fail to start; stop it first.
+
 ## Local validation commands
 
 From the repository root, with synthetic values and no provider connection:
