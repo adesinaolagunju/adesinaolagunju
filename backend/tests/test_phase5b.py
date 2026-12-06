@@ -152,3 +152,24 @@ class NavigationKeyTests(TestCase):
         for retired in ('resume', 'teaching', 'speaking', 'media', 'influences', 'education', 'skills',
                         'certifications', 'writing', 'portfolio', 'knowledge', 'profile'):
             self.assertNotIn(retired, nav)
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'], CLOUDINARY_CLOUD_NAME='fixture')
+class PrivateIdentityTests(TestCase):
+    """Private identity sections never reach the public about payload (the source of /about)."""
+
+    def test_private_identity_section_is_not_in_the_public_payload(self):
+        from core.models import IdentitySection
+        owner = get_user_model().objects.create_superuser(username='identity-owner', password='fixture')
+        profile = _profile(owner, slug='identity')
+        pub = {'status': 'published', 'publish_at': timezone.now() - timedelta(days=1)}
+        IdentitySection.objects.create(owner=owner, profile=profile, kind='chapter', slug='open', title='Public chapter',
+                                       body='Public body', is_private=False, **pub)
+        IdentitySection.objects.create(owner=owner, profile=profile, kind='chapter', slug='closed', title='PRIVATE CHAPTER',
+                                       body='SECRET BODY', is_private=True, **pub)
+        response = self.client.get('/api/v1/public/identity/identity')
+        self.assertEqual(response.status_code, 200)
+        text = response.content.decode()
+        self.assertIn('Public chapter', text)
+        self.assertNotIn('PRIVATE CHAPTER', text)
+        self.assertNotIn('SECRET BODY', text)
