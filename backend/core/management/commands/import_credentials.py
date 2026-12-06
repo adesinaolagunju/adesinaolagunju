@@ -8,7 +8,7 @@ from core.models import SiteProfile
 
 
 class Command(BaseCommand):
-    help = 'Import explicitly approved credential data as private drafts. Never publishes content.'
+    help = 'Import explicitly reviewed credential data as private drafts. Never publishes content.'
 
     def add_arguments(self, parser):
         parser.add_argument('--file', required=True, help='Path to a UTF-8 JSON file containing a list of credentials.')

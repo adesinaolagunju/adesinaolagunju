@@ -1,4 +1,4 @@
-"""Minimal, dependency-free PDF rendering for the approved printable profile."""
+"""Minimal, dependency-free PDF rendering for the published printable profile."""
 
 import textwrap
 
