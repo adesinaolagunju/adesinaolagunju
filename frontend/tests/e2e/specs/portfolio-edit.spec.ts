@@ -20,6 +20,9 @@ test("a published case study edit is reflected on its public detail page", async
   await expect(page.getByRole("heading", { name: "Portfolio case studies" })).toBeVisible();
   // exact: the "Delete permanently: <title>" button also contains the title
   await page.getByRole("button", { name: title, exact: true }).click();
+  // Selecting another case study asks before discarding edits (the Studio dialog, not a browser prompt).
+  const discard = page.getByRole("dialog").getByRole("button", { name: "Discard", exact: true });
+  if (await discard.isVisible({ timeout: 1_000 }).catch(() => false)) await discard.click();
   const editedTitle = `${title} edited`;
   await page.getByLabel("Title").fill(editedTitle);
   await page.getByRole("button", { name: "Save case study" }).click();
