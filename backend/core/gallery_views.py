@@ -172,7 +172,7 @@ def save_entry(actor, values, item=None):
     try:
         item.full_clean()
     except DjangoValidationError as exc:
-        raise ValidationError(exc.messages) from None
+        raise ValidationError(getattr(exc, "message_dict", exc.messages)) from None
     item.save()
     MediaUsage.objects.filter(content_type='core.galleryentry', object_id=item.pk, role='image').exclude(asset=item.asset).delete()
     MediaUsage.objects.get_or_create(content_type='core.galleryentry', object_id=item.pk, role='image', asset=item.asset)
@@ -242,7 +242,7 @@ class GalleryAdminTaxonomy(ProtectedView):
         try:
             item.full_clean()
         except DjangoValidationError as exc:
-            raise ValidationError(exc.messages) from None
+            raise ValidationError(getattr(exc, "message_dict", exc.messages)) from None
         item.save()
         return private(cls(item).data, 201)
 
@@ -270,7 +270,7 @@ class GalleryAdminTaxonomyDetail(ProtectedView):
         try:
             item.full_clean()
         except DjangoValidationError as exc:
-            raise ValidationError(exc.messages) from None
+            raise ValidationError(getattr(exc, "message_dict", exc.messages)) from None
         item.save()
         return private(cls(item).data)
 

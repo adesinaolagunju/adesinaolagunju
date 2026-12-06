@@ -138,7 +138,7 @@ def persist(actor, serializer, item=None):
     try:
         item.full_clean()
     except DjangoValidationError as exc:
-        raise ValidationError(exc.messages) from None
+        raise ValidationError(getattr(exc, "message_dict", exc.messages)) from None
     item.save()
     if related is not None:
         item.related_projects.set(related)

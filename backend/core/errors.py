@@ -17,16 +17,15 @@ class DeleteBlocked(APIException):
     default_code = 'delete_blocked'
 
 
-FIELD_ERROR_PATH_PREFIXES = (
-    '/api/v1/admin/profiles',
-    '/api/v1/admin/identity',
-    '/api/v1/admin/social-links',
-)
+# Phase 6a: every admin endpoint reports field-level validation failures. The top-level `code` and `fields`
+# stay as they were (existing callers read them); the same data is also under `error`, in the shape the
+# Studio uses: {"error": {"code": "validation", "message": "...", "fields": {...}}}.
+ADMIN_PATH_PREFIX = '/api/v1/admin/'
 
 
 def _wants_field_errors(request):
     path = getattr(request, 'path', '')
-    return path.startswith(FIELD_ERROR_PATH_PREFIXES)
+    return path.startswith(ADMIN_PATH_PREFIX)
 
 
 def exception_handler(exc, context):
@@ -37,6 +36,9 @@ def exception_handler(exc, context):
             return None
         from django.utils import timezone
         data = normalize_validation_error(exc)
+        fields = data.get('fields') or {}
+        data['error'] = {'code': 'validation', 'message': 'Please correct the highlighted fields.' if fields else 'Invalid request.',
+                         'fields': fields}
         data['request_id'] = str(request.request_id)
         data['timestamp'] = timezone.now().isoformat()
         response.data = data

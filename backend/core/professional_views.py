@@ -84,7 +84,7 @@ def save_content(actor, serializer, item=None):
     try:
         item.full_clean()
     except DjangoValidationError as exc:
-        raise ValidationError(exc.messages) from None
+        raise ValidationError(getattr(exc, "message_dict", exc.messages)) from None
     item.save()
     for role in ('image', 'attachment'):
         asset = getattr(item, role)

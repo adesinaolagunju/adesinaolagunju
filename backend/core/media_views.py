@@ -191,7 +191,7 @@ class MediaVisibilityView(ProtectedView):
         except ProviderFailure:
             raise MediaUnavailable from None
         except DjangoValidationError as exc:
-            raise ValidationError(exc.messages) from None
+            raise ValidationError(getattr(exc, "message_dict", exc.messages)) from None
         asset = MediaAsset.objects.prefetch_related('usages').get(pk=asset.pk)
         return Response(MediaSerializer(asset).data, headers={'Cache-Control': 'private, no-store'})
 
