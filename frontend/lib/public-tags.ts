@@ -14,6 +14,10 @@ export const PUBLIC_TAGS = {
   career: "public:career",
   portfolio: "public:portfolio",
   articles: "public:articles",
+  /** Topic pages and the topic list. */
+  topics: "public:topics",
+  /** Album pages and the album list. */
+  albums: "public:albums",
   gallery: "public:gallery",
   professional: "public:professional",
   editorial: "public:editorial",

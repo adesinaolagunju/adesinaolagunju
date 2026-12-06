@@ -68,7 +68,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/public/articles/category/{slug}": {
+    "/api/v1/public/articles/topic/{slug}": {
         parameters: {
             query?: never;
             header?: never;
@@ -340,54 +340,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/public/writing": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["public_writing_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public/writing/{slug}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["public_writing_article"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public/writing/taxonomy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["public_writing_taxonomy"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -500,7 +452,7 @@ export interface components {
          *     * `resume` - resume
          *     * `portfolio` - portfolio
          *     * `work` - work
-         *     * `writing` - writing
+         *     * `insights` - insights
          *     * `gallery` - gallery
          *     * `contact` - contact
          *     * `initiatives` - initiatives
@@ -511,7 +463,7 @@ export interface components {
          *     * `services` - services
          * @enum {string}
          */
-        NavigationEnum: "about" | "experience" | "education" | "skills" | "certifications" | "resume" | "portfolio" | "work" | "writing" | "gallery" | "contact" | "initiatives" | "teaching" | "speaking" | "media" | "influences" | "services";
+        NavigationEnum: "about" | "experience" | "education" | "skills" | "certifications" | "resume" | "work" | "insights" | "gallery" | "contact" | "initiatives" | "teaching" | "speaking" | "media" | "influences" | "services";
         PaginatedPublicProfileList: {
             /** @example 123 */
             count: number;
@@ -539,7 +491,7 @@ export interface components {
             readonly title: string;
             readonly subtitle: string;
             readonly excerpt: string;
-            readonly category: components["schemas"]["PublicCategory"] | null;
+            readonly topic: components["schemas"]["PublicCategory"] | null;
             readonly tags: components["schemas"]["PublicTag"][];
             /** Format: date-time */
             readonly published_at: string;
@@ -564,7 +516,13 @@ export interface components {
             page: number;
             pages: number;
             results: components["schemas"]["PublicArticleSummary"][];
-            categories: components["schemas"]["PublicCategory"][];
+            topics: components["schemas"]["PublicCategory"][];
+            tags: components["schemas"]["PublicTag"][];
+        };
+        /** Phase 5a: the Insights index (all published articles, capped at 500) with topics and tags. */
+        PublicArticleIndex: {
+            results: components["schemas"]["PublicArticleSummary"][];
+            topics: components["schemas"]["PublicCategory"][];
             tags: components["schemas"]["PublicTag"][];
         };
         PublicArticleSummary: {
@@ -572,7 +530,7 @@ export interface components {
             readonly title: string;
             readonly subtitle: string;
             readonly excerpt: string;
-            readonly category: components["schemas"]["PublicCategory"] | null;
+            readonly topic: components["schemas"]["PublicCategory"] | null;
             readonly tags: components["schemas"]["PublicTag"][];
             /** Format: date-time */
             readonly published_at: string;
@@ -846,7 +804,7 @@ export interface components {
             readonly title: string;
             readonly subtitle: string;
             readonly excerpt: string;
-            readonly category: components["schemas"]["PublicCategory"] | null;
+            readonly topic: components["schemas"]["PublicCategory"] | null;
             readonly tags: components["schemas"]["PublicTag"][];
             /** Format: date-time */
             readonly published_at: string;
@@ -1443,65 +1401,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicSiteIdentity"];
-                };
-            };
-        };
-    };
-    public_writing_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicWriting"];
-                };
-            };
-        };
-    };
-    public_writing_article: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicArticleDetail"];
-                };
-            };
-        };
-    };
-    public_writing_taxonomy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicTaxonomy"];
                 };
             };
         };

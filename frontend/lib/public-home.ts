@@ -18,7 +18,7 @@ function validHomepage(value: unknown): value is Homepage {
 
 /** The homepage aggregates several collections, so it carries all of their tags. */
 export async function getHomepage(): Promise<Settled<Homepage>> {
-  "use cache: remote";
+  "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.site, PUBLIC_TAGS.identity, PUBLIC_TAGS.portfolio,
     PUBLIC_TAGS.articles, PUBLIC_TAGS.gallery, PUBLIC_TAGS.professional);
   const result = await fetchPublic("/api/v1/public/homepage", validHomepage);

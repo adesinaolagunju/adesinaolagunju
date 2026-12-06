@@ -1,21 +1,52 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { fetchPublic, isRecord, type Settled, isDeferred, type PublicRead } from "@/lib/public-fetch";
+import { fetchPublic, isRecord, isDeferred, type PublicRead, type Settled } from "@/lib/public-fetch";
 import { PUBLIC_TAGS } from "@/lib/public-tags";
 import type { components } from "./schema.generated";
 
 export type Summary = components["schemas"]["PublicArticleSummary"];
+export type ArticleIndex = components["schemas"]["PublicArticleIndex"];
 export type ReadingArticle = components["schemas"]["PublicArticleDetail"] & { related: Summary[] };
 export type ArticlePage = {
   count: number; page: number; pages: number; results: Summary[];
-  categories: components["schemas"]["PublicCategory"][];
+  topics: components["schemas"]["PublicCategory"][];
   tags: components["schemas"]["PublicTag"][];
 };
 
 function validArticlePage(value: unknown): value is ArticlePage {
   if (!isRecord(value)) return false;
-  return Array.isArray(value.results) && Array.isArray(value.categories) && Array.isArray(value.tags) &&
+  return Array.isArray(value.results) && Array.isArray(value.topics) && Array.isArray(value.tags) &&
     typeof value.page === "number" && typeof value.pages === "number";
+}
+
+/** Every published article (capped at 500 by the backend), with topics and tags, for the Insights page. */
+export async function getArticleIndex(): Promise<Settled<ArticleIndex>> {
+  "use cache";
+  cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.articles, PUBLIC_TAGS.topics);
+  const result = await fetchPublic("/api/v1/public/articles/index", (value): value is ArticleIndex =>
+    isRecord(value) && Array.isArray(value.results) && Array.isArray(value.topics) && Array.isArray(value.tags));
+  if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+  return result;
+}
+
+/** Metadata variant of `getArticleIndex`: never throws (see `getReadingArticleMetadata`). */
+export async function getArticleIndexMetadata(): Promise<PublicRead<ArticleIndex>> {
+  "use cache";
+  cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.articles, PUBLIC_TAGS.topics);
+  let result: Settled<ArticleIndex>;
+  try {
+    result = await fetchPublic("/api/v1/public/articles/index", (value): value is ArticleIndex =>
+      isRecord(value) && Array.isArray(value.results) && Array.isArray(value.topics) && Array.isArray(value.tags));
+  } catch {
+    cacheLife({ stale: 0, revalidate: 0, expire: 1 });
+    return { ok: false, unavailable: true };
+  }
+  if (isDeferred(result)) {
+    cacheLife({ stale: 0, revalidate: 0, expire: 1 });
+    return { ok: false, unavailable: true };
+  }
+  cacheLife("public");
+  return result;
 }
 
 function validReadingArticle(value: unknown): value is ReadingArticle {
@@ -25,11 +56,11 @@ function validReadingArticle(value: unknown): value is ReadingArticle {
 }
 
 /**
- * One article list page. `path` is "" for the full list or "/category/<slug>" / "/tag/<slug>".
+ * One article list page. `path` is "" for the full list or "/topic/<slug>" / "/tag/<slug>".
  * `query` is a plain string: cache arguments must be serializable (URLSearchParams is not).
  */
 export async function getArticlePage(path: string, query: string): Promise<Settled<ArticlePage>> {
-  "use cache: remote";
+  "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.articles);
   const result = await fetchPublic(`/api/v1/public/articles${path}${query ? `?${query}` : ""}`, validArticlePage);
   if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
@@ -37,7 +68,7 @@ export async function getArticlePage(path: string, query: string): Promise<Settl
 }
 
 export async function getReadingArticle(slug: string): Promise<Settled<ReadingArticle>> {
-  "use cache: remote";
+  "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.articles);
   if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) {
     cacheLife("public");
@@ -55,7 +86,7 @@ export async function getReadingArticle(slug: string): Promise<Settled<ReadingAr
  * (phase 4b report, root cause). The page body keeps its own read, so stale-on-error still applies there.
  */
 export async function getReadingArticleMetadata(slug: string): Promise<PublicRead<ReadingArticle>> {
-  "use cache: remote";
+  "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.articles);
   if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) {
     cacheLife("public");
@@ -77,5 +108,5 @@ export async function getReadingArticleMetadata(slug: string): Promise<PublicRea
 }
 
 export function articleCanonical(slug: string): string {
-  return new URL(`/articles/${encodeURIComponent(slug)}`, process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").href;
+  return new URL(`/insights/${encodeURIComponent(slug)}`, process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").href;
 }

@@ -103,14 +103,14 @@ function validPortfolio(value: unknown): value is Record<string, unknown> {
  * (the section is switched off), so the page 404s instead of showing an empty shell.
  */
 export async function getPublicPortfolio(options: { category?: string; technology?: string } = {}): Promise<Settled<PublicPortfolio>> {
-  "use cache: remote";
+  "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.portfolio, PUBLIC_TAGS.site);
   const siteResult = await getPublicSite();
   if (!siteResult.ok) {
     if (isDeferred(siteResult)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
     return siteResult;
   }
-  if (!siteResult.data.navigation.includes("portfolio")) {
+  if (!siteResult.data.navigation.includes("work")) {
     cacheLife("public");
     return { ok: false, notFound: true };
   }
@@ -135,7 +135,7 @@ export async function getPublicPortfolio(options: { category?: string; technolog
 }
 
 export async function getPublicProject(slug: string): Promise<Settled<PublicProjectDetail>> {
-  "use cache: remote";
+  "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.portfolio, PUBLIC_TAGS.site);
   if (!/^[a-z0-9][a-z0-9-]{0,119}$/.test(slug)) {
     cacheLife("public");
@@ -146,7 +146,7 @@ export async function getPublicProject(slug: string): Promise<Settled<PublicProj
     if (isDeferred(siteResult)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
     return siteResult;
   }
-  if (!siteResult.data.navigation.includes("portfolio")) {
+  if (!siteResult.data.navigation.includes("work")) {
     cacheLife("public");
     return { ok: false, notFound: true };
   }
@@ -160,7 +160,7 @@ export async function getPublicProject(slug: string): Promise<Settled<PublicProj
 
 /** Metadata variant of `getPublicProject`: never throws (see `getReadingArticleMetadata`). */
 export async function getPublicProjectMetadata(slug: string): Promise<PublicRead<PublicProjectDetail>> {
-  "use cache: remote";
+  "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.portfolio);
   if (!/^[a-z0-9][a-z0-9-]{0,119}$/.test(slug)) {
     cacheLife("public");

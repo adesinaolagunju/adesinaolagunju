@@ -20,8 +20,8 @@ const RULES: [RegExp, PublicTag[]][] = [
   [/^\/api\/v1\/admin\/identity(?:\/|$)/, [PUBLIC_TAGS.identity, PUBLIC_TAGS.discovery]],
   [/^\/api\/v1\/admin\/career(?:\/|$)/, [PUBLIC_TAGS.career]],
   [/^\/api\/v1\/admin\/portfolio(?:\/|$)/, [PUBLIC_TAGS.portfolio, PUBLIC_TAGS.discovery]],
-  [/^\/api\/v1\/admin\/writing(?:\/|$)/, [PUBLIC_TAGS.articles, PUBLIC_TAGS.discovery]],
-  [/^\/api\/v1\/admin\/gallery(?:\/|$)/, [PUBLIC_TAGS.gallery, PUBLIC_TAGS.discovery]],
+  [/^\/api\/v1\/admin\/writing(?:\/|$)/, [PUBLIC_TAGS.articles, PUBLIC_TAGS.topics, PUBLIC_TAGS.discovery]],
+  [/^\/api\/v1\/admin\/gallery(?:\/|$)/, [PUBLIC_TAGS.gallery, PUBLIC_TAGS.albums, PUBLIC_TAGS.discovery]],
   [/^\/api\/v1\/admin\/professional(?:\/|$)/, [PUBLIC_TAGS.professional]],
   [/^\/api\/v1\/admin\/editorial(?:\/|$)/, [PUBLIC_TAGS.editorial]],
 ];

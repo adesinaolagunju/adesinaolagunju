@@ -12,7 +12,7 @@ export type ProfessionalItem = {
 };
 
 export async function getProfessional(kind: "initiatives" | "programmes" | "teaching" | "speaking" | "media"): Promise<Settled<ProfessionalItem[]>> {
-  "use cache: remote";
+  "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.professional);
   const result = await fetchPublic(`/api/v1/public/professional/${kind}`,
     (value): value is { results: ProfessionalItem[] } => isRecord(value) && Array.isArray(value.results));

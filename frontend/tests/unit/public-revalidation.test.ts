@@ -20,8 +20,9 @@ describe("public revalidation", () => {
   });
 
   it("expires only the collection (and discovery where records are listed) for content writes", () => {
-    expect(tagsForWrite("/api/v1/admin/writing/articles/12")).toEqual([PUBLIC_TAGS.articles, PUBLIC_TAGS.discovery]);
-    expect(tagsForWrite("/api/v1/admin/gallery/entries/2")).toEqual([PUBLIC_TAGS.gallery, PUBLIC_TAGS.discovery]);
+    expect(tagsForWrite("/api/v1/admin/writing/articles/12")).toEqual([PUBLIC_TAGS.articles, PUBLIC_TAGS.topics, PUBLIC_TAGS.discovery]);
+    expect(tagsForWrite("/api/v1/admin/gallery/albums/3")).toEqual([PUBLIC_TAGS.gallery, PUBLIC_TAGS.albums, PUBLIC_TAGS.discovery]);
+    expect(tagsForWrite("/api/v1/admin/gallery/entries/2")).toEqual([PUBLIC_TAGS.gallery, PUBLIC_TAGS.albums, PUBLIC_TAGS.discovery]);
     expect(tagsForWrite("/api/v1/admin/portfolio/projects/1")).toEqual([PUBLIC_TAGS.portfolio, PUBLIC_TAGS.discovery]);
     expect(tagsForWrite("/api/v1/admin/career/experiences/1")).toEqual([PUBLIC_TAGS.career]);
     expect(tagsForWrite("/api/v1/admin/professional/teaching/1")).toEqual([PUBLIC_TAGS.professional]);
@@ -38,10 +39,11 @@ describe("public revalidation", () => {
     revalidatePublicAfterWrite("/api/v1/admin/writing/articles/12?secret=not-passed-through");
     expect(vi.mocked(revalidateTag).mock.calls).toEqual([
       [PUBLIC_TAGS.articles, { expire: 0 }],
+      [PUBLIC_TAGS.topics, { expire: 0 }],
       [PUBLIC_TAGS.discovery, { expire: 0 }],
     ]);
     expect(JSON.stringify(vi.mocked(revalidateTag).mock.calls)).not.toContain("secret");
-    expect(console.info).toHaveBeenCalledWith("public_revalidation_requested", { tags: 2 });
+    expect(console.info).toHaveBeenCalledWith("public_revalidation_requested", { tags: 3 });
   });
 
   it("does nothing for owner-only writes", () => {
@@ -52,7 +54,7 @@ describe("public revalidation", () => {
   it("reports failures without leaking request data", () => {
     vi.mocked(revalidateTag).mockImplementation(() => { throw new Error("fixture failure"); });
     revalidatePublicAfterWrite("/api/v1/admin/gallery/entries");
-    expect(console.error).toHaveBeenCalledWith("public_revalidation_failed", { failedTags: 2 });
+    expect(console.error).toHaveBeenCalledWith("public_revalidation_failed", { failedTags: 3 });
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("fixture failure");
   });
 });
