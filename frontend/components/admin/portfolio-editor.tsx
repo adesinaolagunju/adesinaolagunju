@@ -463,7 +463,7 @@ export function PortfolioEditor() {
           <p className="ds-muted mt-4 text-sm">Preview excludes private notes, unverified claims, private links and confidential screenshots.</p>
         </>}
       </section>}
-      <p className="text-sm"><Link className="ds-link" href="/portfolio">View public portfolio</Link></p>
+      <p className="text-sm"><Link className="ds-link" href="/work">View public work</Link></p>
     </>}
   </div>;
 }

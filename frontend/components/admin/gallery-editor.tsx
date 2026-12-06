@@ -9,20 +9,33 @@ import { nowLocalDateTime, toLocalDateTime } from "@/lib/dates";
 import { studioRequest } from "@/lib/studio-client";
 
 type Entry = { id: number; profile: number; asset: number; title: string; slug: string; alt: string;
-  caption: string; story: string; location: string; credit: string; status: string; publish_at: string | null; revision: number };
+  caption: string; story: string; location: string; credit: string; status: string; publish_at: string | null; revision: number;
+  date_precision: string; date_year: number | null; date_month: number | null; date_day: number | null };
 type Profile = { id: number; display_name: string };
 type Taxonomy = { id: number; name: string; slug: string; status: string; publish_at?: string | null; revision: number };
 
-type GalleryTab = "entries" | "albums" | "categories" | "tags";
-const GALLERY_TABS: GalleryTab[] = ["entries", "albums", "categories", "tags"];
+type GalleryTab = "entries" | "albums";
+const GALLERY_TABS: GalleryTab[] = ["entries", "albums"];
 function parseGalleryTab(v: string | null): GalleryTab { return GALLERY_TABS.includes(v as GalleryTab) ? (v as GalleryTab) : "entries"; }
+
+/** "Date taken" maps onto the partial-date fields (precision "day" when a full date is given). */
+function takenOnFields(value: FormDataEntryValue | null) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value ?? "").trim());
+  if (!match) return { date_precision: "", date_year: null, date_month: null, date_day: null };
+  return { date_precision: "day", date_year: Number(match[1]), date_month: Number(match[2]), date_day: Number(match[3]) };
+}
+
+function takenOnValue(item: { date_precision?: string; date_year?: number | null; date_month?: number | null; date_day?: number | null }): string {
+  if (item.date_precision !== "day" || !item.date_year || !item.date_month || !item.date_day) return "";
+  return `${item.date_year}-${String(item.date_month).padStart(2, "0")}-${String(item.date_day).padStart(2, "0")}`;
+}
 
 export function GalleryEditor() {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
   const tab = parseGalleryTab(searchParams.get("tab"));
-  const kind: "albums" | "categories" | "tags" = tab === "entries" ? "albums" : tab;
+  const kind = "albums" as const; // categories and tags were removed in phase 5a
   const [entries, setEntries] = useState<Entry[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [profile, setProfile] = useState(0);
@@ -56,7 +69,7 @@ export function GalleryEditor() {
     try {
       await studioRequest("/api/studio/gallery-entries", "POST", { profile, asset, title: form.get("title"),
         slug: form.get("slug"), alt: form.get("alt"), caption: form.get("caption"), story: form.get("story"),
-        credit: form.get("credit"), location: form.get("location"),
+        credit: form.get("credit"), location: form.get("location"), ...takenOnFields(form.get("taken_on")),
         publish_at: String(form.get("publish_at") || "").trim() ? new Date(String(form.get("publish_at"))).toISOString() : null });
       element.reset(); setAsset(0); setMessage("Draft created."); await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to save."); }
@@ -89,7 +102,7 @@ export function GalleryEditor() {
     try {
       await studioRequest(`/api/studio/gallery-entries/${editing.id}`, "PATCH", { expected_revision: editing.revision,
         title: form.get("title"), slug: form.get("slug"), alt: form.get("alt"), caption: form.get("caption"),
-        story: form.get("story"), location: form.get("location"), credit: form.get("credit"),
+        story: form.get("story"), location: form.get("location"), credit: form.get("credit"), ...takenOnFields(form.get("taken_on")),
         publish_at: String(form.get("publish_at") || "").trim() ? new Date(String(form.get("publish_at"))).toISOString() : null });
       setEditing(null); await load(); setMessage("Entry saved.");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to save."); }
@@ -124,7 +137,7 @@ export function GalleryEditor() {
     <label className="ds-label">Profile<select className="ds-input" value={profile} onChange={(e) => setProfile(Number(e.target.value))}>
       <option value={0}>Choose profile</option>{profiles.map((item) => <option key={item.id} value={item.id}>{item.display_name}</option>)}</select></label>
     <div className="ds-tabs" role="tablist" aria-label="Gallery sections">
-      {([{ key: "entries", label: "Entries" }, { key: "albums", label: "Albums" }, { key: "categories", label: "Categories" }, { key: "tags", label: "Tags" }] as const).map((item) =>
+      {([{ key: "entries", label: "Entries" }, { key: "albums", label: "Albums" }] as const).map((item) =>
         <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} className="ds-tab" data-studio-navigation onClick={() => setTab(item.key)}>{item.label}</button>)}
     </div>
     {tab === "entries" ? <><section className="ds-card"><h2 className="text-xl font-semibold">Create draft</h2>
@@ -132,6 +145,7 @@ export function GalleryEditor() {
       <form onSubmit={create} className="grid gap-3 mt-4">{(["title", "slug", "alt", "caption", "location", "credit"] as const).map((name) =>
         <label key={name} className="ds-label">{name}<input name={name} className="ds-input" required={["title", "slug", "alt"].includes(name)} /></label>)}
         <label className="ds-label">Story<textarea name="story" className="ds-input" /></label>
+        <label className="ds-label">Date taken (optional)<input className="ds-input" type="date" name="taken_on" /></label>
         <label className="ds-label">Schedule for later (optional)<input id="gallery-create-publish-at" className="ds-input" type="datetime-local" name="publish_at" /></label>
         <div><button type="button" className="ds-link" onClick={() => { const el = document.getElementById("gallery-create-publish-at") as HTMLInputElement | null; if (el) el.value = nowLocalDateTime(); }}>Set publish time to now</button><span className="ds-muted text-sm"> — fill with current local time, then save.</span></div>
         <button disabled={!asset || !profile} className="ds-button ds-button-primary">Create draft</button></form></section>
@@ -148,10 +162,11 @@ export function GalleryEditor() {
     {editing && <section className="ds-card"><h2 className="text-xl font-semibold">Edit {editing.title}</h2><form onSubmit={saveEdit} className="grid gap-3 mt-4">
       {(["title", "slug", "alt", "caption", "location", "credit"] as const).map((name) => <label key={name} className="ds-label">{name}<input className="ds-input" name={name} defaultValue={editing[name]} required={["title", "slug", "alt"].includes(name)} /></label>)}
       <label className="ds-label">Story<textarea className="ds-input" name="story" defaultValue={editing.story} /></label>
+      <label className="ds-label">Date taken (optional)<input className="ds-input" type="date" name="taken_on" defaultValue={takenOnValue(editing)} /></label>
       <label className="ds-label">Schedule for later (optional)<input id="gallery-edit-publish-at" className="ds-input" type="datetime-local" name="publish_at" defaultValue={toLocalDateTime(editing.publish_at)} /></label>
       <div><button type="button" className="ds-link" onClick={() => { const el = document.getElementById("gallery-edit-publish-at") as HTMLInputElement | null; if (el) el.value = nowLocalDateTime(); }}>Set publish time to now</button><span className="ds-muted text-sm"> — fill with current local time, then save.</span></div>
       <button className="ds-button ds-button-primary">Save metadata</button><button type="button" className="ds-link" onClick={() => setEditing(null)}>Cancel</button></form></section>}</>
-    : <section className="ds-card"><h2 className="text-xl font-semibold">{kind === "albums" ? "Albums" : kind === "categories" ? "Categories" : "Tags"}</h2><form onSubmit={taxonomy} className="grid gap-3 mt-4">
+    : <section className="ds-card"><h2 className="text-xl font-semibold">Albums</h2><form onSubmit={taxonomy} className="grid gap-3 mt-4">
       <label className="ds-label">Name<input name="name" required className="ds-input" /></label><label className="ds-label">Slug<input name="slug" required className="ds-input" /></label>
       <button disabled={!profile} className="ds-button ds-button-secondary">Create draft term</button></form>
       <ul>{terms.map((term) => <li key={term.id}>{term.name} <StatusChip status={term.status} publishAt={term.publish_at} /> {term.status !== "published" &&

@@ -364,7 +364,7 @@ export function WritingEditor({ id }: { id?: number }) {
       setTaxonomyName("");
       setTaxonomySlug("");
       setError("");
-      toast(`${taxonomyKind === "category" ? "Category" : "Tag"} created.`);
+      toast(`${taxonomyKind === "category" ? "Topic" : "Tag"} created.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to create taxonomy.");
     }
@@ -380,7 +380,7 @@ export function WritingEditor({ id }: { id?: number }) {
       setTags(tagData.results);
       if (kind === "category" && form.category === item.id) set("category", null);
       if (kind === "tag") set("tags", form.tags.filter((value) => value !== item.id));
-      toast(`${kind === "category" ? "Category" : "Tag"} permanently deleted.`);
+      toast(`${kind === "category" ? "Topic" : "Tag"} permanently deleted.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete taxonomy permanently.");
       throw reason;
@@ -405,7 +405,7 @@ export function WritingEditor({ id }: { id?: number }) {
     { label: "Title", done: !!form.title.trim(), required: true },
     { label: "Slug", done: /^[a-zA-Z0-9_-]+$/.test(form.slug), required: true },
     { label: "Excerpt", done: !!form.excerpt.trim(), required: true },
-    { label: "Category", done: !!form.category, required: true },
+    { label: "Topic", done: !!form.category, required: true },
     { label: "Body text", done: bodyText.trim().length > 0, required: true },
     { label: "Publish time set", done: !!form.publish_local, required: false },
     { label: "Public cover selected", done: !!form.cover_asset_id, required: false },
@@ -528,21 +528,21 @@ export function WritingEditor({ id }: { id?: number }) {
         <Card>
           <h2 className="text-xl font-semibold">Taxonomy</h2>
           <div className="mt-4 grid gap-4">
-            <label className="ds-label">Category<select className="ds-input" value={form.category ?? ""} onChange={(event) => set("category", Number(event.target.value) || null)} required><option value="">Choose category</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+            <label className="ds-label">Topic<select className="ds-input" value={form.category ?? ""} onChange={(event) => set("category", Number(event.target.value) || null)} required><option value="">Choose category</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <fieldset className="grid gap-2"><legend className="ds-label">Tags</legend>{tags.length === 0 && <p className="ds-muted text-sm">No tags yet.</p>}{tags.map((item) => <label key={item.id} className="ds-check"><input type="checkbox" checked={form.tags.includes(item.id)} onChange={(event) => set("tags", event.target.checked ? [...form.tags, item.id] : form.tags.filter((value) => value !== item.id))} /> {item.name}</label>)}</fieldset>
             <div className="studio-writing-taxonomy">
-              <p className="ds-muted text-sm">Add a draft category or tag.</p>
-              <select className="ds-input" aria-label="Taxonomy type" value={taxonomyKind} onChange={(event) => setTaxonomyKind(event.target.value as "category" | "tag")}><option value="category">Category</option><option value="tag">Tag</option></select>
+              <p className="ds-muted text-sm">Add a draft topic or tag.</p>
+              <select className="ds-input" aria-label="Taxonomy type" value={taxonomyKind} onChange={(event) => setTaxonomyKind(event.target.value as "category" | "tag")}><option value="category">Topic</option><option value="tag">Tag</option></select>
               <input className="ds-input" aria-label="Taxonomy name" placeholder="Name" maxLength={160} value={taxonomyName} onChange={(event) => setTaxonomyName(event.target.value)} />
               <input className="ds-input" aria-label="Taxonomy slug" placeholder="slug" maxLength={120} pattern="[a-zA-Z0-9_-]+" value={taxonomySlug} onChange={(event) => setTaxonomySlug(event.target.value)} />
               <button type="button" className="ds-button ds-button-secondary" onClick={() => void addTaxonomy()}>Add taxonomy</button>
             </div>
             <details className="rounded border p-3">
               <summary className="cursor-pointer font-medium">Manage categories and tags</summary>
-              <p className="ds-muted mt-2 text-sm">Permanent deletion cannot be undone. A category used by articles must be reassigned first.</p>
+              <p className="ds-muted mt-2 text-sm">Permanent deletion cannot be undone. A topic used by articles must be reassigned first.</p>
               <div className="mt-3 grid gap-2">
                 {categories.map((item) => <div key={`category-${item.id}`} className="flex flex-wrap items-center justify-between gap-2">
-                  <span>{item.name} <span className="ds-muted text-xs">category</span></span>
+                  <span>{item.name} <span className="ds-muted text-xs">topic</span></span>
                   <PermanentDeleteButton itemName={item.name} onDelete={() => removeTaxonomyPermanently("category", item)} />
                 </div>)}
                 {tags.map((item) => <div key={`tag-${item.id}`} className="flex flex-wrap items-center justify-between gap-2">
