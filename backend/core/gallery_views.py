@@ -16,13 +16,20 @@ from .content_views import Conflict
 from .delete_services import delete_permanently, permanent_requested
 from .media_services import public_url
 from .models import Album, ContentAudit, GalleryEntry, MediaUsage, SiteProfile, SiteSettings
+from .portfolio_serializers import media_payload
 
 
 class GalleryTaxonomySerializer(serializers.ModelSerializer):
     class Meta:
         model = Album
-        fields = ('id', 'profile', 'name', 'slug', 'description', 'position', 'status', 'publish_at', 'revision')
+        fields = ('id', 'profile', 'name', 'slug', 'description', 'position', 'status', 'publish_at', 'revision', 'cover')
         read_only_fields = ('id', 'revision')
+
+    def validate_cover(self, asset):
+        # A cover is shown publicly, so it must be a public, ready image (the same rule as the other covers).
+        if asset is not None and (asset.visibility != 'public' or asset.upload_status != 'ready' or asset.resource_type != 'image'):
+            raise serializers.ValidationError('Choose a ready public image for the album cover.')
+        return asset
 
 
 class GalleryEntrySerializer(serializers.ModelSerializer):
@@ -63,10 +70,18 @@ class PublicGallerySerializer(serializers.Serializer):
 
 
 class PublicAlbumSerializer(serializers.ModelSerializer):
+    cover = serializers.SerializerMethodField()
+
     class Meta:
         model = Album
-        fields = ('slug', 'name', 'description', 'position')
+        fields = ('slug', 'name', 'description', 'position', 'cover')
         read_only_fields = fields
+
+    def get_cover(self, obj):
+        asset = obj.cover
+        if asset is None or asset.visibility != 'public' or asset.upload_status != 'ready' or asset.resource_type != 'image':
+            return None
+        return media_payload(asset)
 
 
 class PublicAlbumDetailSerializer(serializers.Serializer):

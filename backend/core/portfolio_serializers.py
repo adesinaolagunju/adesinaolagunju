@@ -87,7 +87,7 @@ class PublicProjectSummarySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Project
-        fields = ('slug', 'title', 'category', 'classification', 'application_category', 'operating_system', 'summary', 'role', 'start_precision', 'start_year', 'start_month',
+        fields = ('slug', 'title', 'category', 'classification', 'work_type', 'meta_title', 'meta_description', 'application_category', 'operating_system', 'summary', 'role', 'start_precision', 'start_year', 'start_month',
                   'start_day', 'end_precision', 'end_year', 'end_month', 'end_day', 'is_ongoing', 'featured',
                   'featured_order', 'technologies', 'cover')
         read_only_fields = fields
@@ -203,7 +203,7 @@ class AdminProjectSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Project
-        fields = ('id', 'profile', 'title', 'slug', 'category', 'classification', 'application_category', 'operating_system', 'summary', 'role', 'problem', 'solution',
+        fields = ('id', 'profile', 'title', 'slug', 'category', 'classification', 'work_type', 'meta_title', 'meta_description', 'application_category', 'operating_system', 'summary', 'role', 'problem', 'solution',
                   'architecture', 'outcomes', 'lessons',
                   'start_precision', 'start_year', 'start_month', 'start_day',
                   'end_precision', 'end_year', 'end_month', 'end_day', 'is_ongoing',

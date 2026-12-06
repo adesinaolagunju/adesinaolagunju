@@ -608,6 +608,14 @@ class Project(Publication, CareerDates):
     slug = models.SlugField(max_length=120)
     category = models.CharField(max_length=100)
     classification = models.CharField(max_length=20, choices=Classification.choices, default=Classification.CREATIVE_WORK)
+    class WorkType(models.TextChoices):
+        INDEPENDENT = 'independent', 'Independent'
+        TEAM = 'team', 'Team'
+        CLIENT = 'client', 'Client'
+
+    work_type = models.CharField(max_length=12, choices=WorkType.choices, default=WorkType.INDEPENDENT)
+    meta_title = models.CharField(max_length=70, blank=True)
+    meta_description = models.CharField(max_length=160, blank=True)
     application_category = models.CharField(max_length=120, blank=True)
     operating_system = models.CharField(max_length=120, blank=True)
     summary = models.TextField(blank=True)
@@ -934,6 +942,7 @@ class GalleryTaxonomy(Publication):
 
 class Album(GalleryTaxonomy):
     description = models.TextField(blank=True)
+    cover = models.ForeignKey(MediaAsset, on_delete=models.PROTECT, null=True, blank=True, related_name='+')
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['profile', 'slug'], name='unique_gallery_album_slug')]

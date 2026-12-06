@@ -10,11 +10,11 @@ from rest_framework import serializers
 from rest_framework.response import Response
 
 from .auth_views import ProtectedView
-from .models import (Article, ContactMessage, Credential, GalleryEntry, Initiative, MediaUsage, Project, Service,
+from .models import (Album, Article, ContactMessage, Credential, GalleryEntry, Initiative, MediaUsage, Project, Service,
                      SiteProfile)
 
 LIMIT = 50
-REASONS = ['site_offline', 'private_media_in_use', 'contact_delivery_failed', 'scheduled', 'missing_cover',
+REASONS = ['site_offline', 'private_media_in_use', 'contact_delivery_failed', 'scheduled', 'missing_cover', 'missing_project_meta', 'missing_album_cover',
            'missing_excerpt', 'missing_meta_description', 'hidden_credential_link']
 REASON_TEXT = {
     'site_offline': 'Your site is offline, so nothing is public.',
@@ -23,12 +23,14 @@ REASON_TEXT = {
     'missing_excerpt': 'Add an excerpt. It appears in search results and link previews.',
     'missing_meta_description': 'Add a meta description. It shapes the search result text.',
     'missing_cover': 'Add a cover image. It is used for social and search previews.',
+    'missing_project_meta': 'Add a search description for this case study. It shapes the search result text.',
+    'missing_album_cover': 'Add a cover image for this album. It is shown on the gallery and in link previews.',
     'hidden_credential_link': 'Verification link is hidden until the credential is verified.',
     'contact_delivery_failed': 'A contact message could not be sent to your inbox. Retry it from the inbox.',
 }
 MODEL_KIND = {'core.article': 'article', 'core.project': 'project', 'core.galleryentry': 'gallery',
               'core.initiative': 'initiative', 'core.service': 'service'}
-FIX_URL = {'site': '/admin/dashboard', 'article': '/admin/insights/{id}', 'project': '/admin/work/{id}',
+FIX_URL = {'site': '/admin/dashboard', 'album': '/admin/gallery', 'article': '/admin/insights/{id}', 'project': '/admin/work/{id}',
            'gallery': '/admin/gallery', 'initiative': '/admin/initiatives', 'service': '/admin/services',
            'credential': '/admin/experience', 'contact': '/admin/inbox'}
 MODELS = {'article': Article, 'project': Project, 'gallery': GalleryEntry, 'initiative': Initiative, 'service': Service}
@@ -96,6 +98,15 @@ def collect(now=None):
     no_cover_articles = articles.filter(cover__isnull=True)
     no_cover_projects = Project.objects.filter(status='published').exclude(pk__in=covered_projects)
     counts['missing_cover'] = no_cover_articles.count() + no_cover_projects.count()
+    # 6b: a published case study without a search description, and a published album without a cover.
+    no_meta_projects = Project.objects.filter(status='published', meta_description='')
+    counts['missing_project_meta'] = no_meta_projects.count()
+    for obj in no_meta_projects.order_by('pk')[:LIMIT]:
+        items.append(_item('project', obj.pk, obj.title, 'missing_project_meta', REASON_TEXT['missing_project_meta']))
+    no_cover_albums = Album.objects.filter(status='published', cover__isnull=True)
+    counts['missing_album_cover'] = no_cover_albums.count()
+    for obj in no_cover_albums.order_by('pk')[:LIMIT]:
+        items.append(_item('album', obj.pk, obj.name, 'missing_album_cover', REASON_TEXT['missing_album_cover']))
     for obj in no_cover_articles.order_by('pk')[:LIMIT]:
         items.append(_item('article', obj.pk, obj.title, 'missing_cover', REASON_TEXT['missing_cover']))
     for obj in no_cover_projects.order_by('pk')[:LIMIT]:

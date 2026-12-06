@@ -565,6 +565,7 @@ export interface components {
             readonly name: string;
             readonly description: string;
             readonly position: number;
+            readonly cover: string;
         };
         PublicAlbumDetail: {
             album: components["schemas"]["PublicAlbum"];
@@ -795,6 +796,9 @@ export interface components {
             readonly title: string;
             readonly category: string;
             readonly classification: components["schemas"]["ClassificationEnum"];
+            readonly work_type: components["schemas"]["WorkTypeEnum"];
+            readonly meta_title: string;
+            readonly meta_description: string;
             readonly application_category: string;
             readonly operating_system: string;
             readonly summary: string;
@@ -838,6 +842,9 @@ export interface components {
             readonly title: string;
             readonly category: string;
             readonly classification: components["schemas"]["ClassificationEnum"];
+            readonly work_type: components["schemas"]["WorkTypeEnum"];
+            readonly meta_title: string;
+            readonly meta_description: string;
             readonly application_category: string;
             readonly operating_system: string;
             readonly summary: string;
@@ -1008,6 +1015,13 @@ export interface components {
          * @enum {string}
          */
         VerificationStatusEnum: "unverified" | "verified";
+        /**
+         * @description * `independent` - Independent
+         *     * `team` - Team
+         *     * `client` - Client
+         * @enum {string}
+         */
+        WorkTypeEnum: "independent" | "team" | "client";
     };
     responses: never;
     parameters: never;
