@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from tests.helpers import publish_site_settings
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
@@ -17,7 +18,7 @@ class EditorialTests(TestCase):
         self.now = timezone.now()
         self.profile = create_profile(actor=self.owner, slug='editorial-profile', display_name='Fixture',
                                       status='published', approved=True, publish_at=self.now - timedelta(days=1))
-        self.settings = SiteSettings.objects.create(owner=self.owner, profile=self.profile, status='published',
+        self.settings = publish_site_settings(owner=self.owner, profile=self.profile, status='published',
                                                     approved=True, publish_at=self.now - timedelta(days=1))
         session = AdminSession.objects.create(user=self.owner, expires_at=self.now + timedelta(days=1))
         self.headers = {'HTTP_X_INTERNAL_AUTH': settings.INTERNAL_AUTH_SECRET,

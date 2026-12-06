@@ -1,4 +1,5 @@
 from datetime import timedelta
+from tests.helpers import publish_site_settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -12,7 +13,7 @@ class DiscoveryTests(TestCase):
         now = timezone.now()
         pub = {'owner': owner, 'status': 'published', 'approved': True, 'publish_at': now - timedelta(days=1)}
         profile = SiteProfile.objects.create(slug='fixture', display_name='Fixture', bio='Published bio', **pub)
-        settings = SiteSettings.objects.create(profile=profile, **pub)
+        settings = publish_site_settings(profile=profile, **pub)
         category = Category.objects.create(profile=profile, slug='general', name='General', **pub)
         article = Article.objects.create(profile=profile, category=category, author=owner, slug='public',
                                          title='Public article', excerpt='A & B', **pub)
@@ -52,5 +53,5 @@ class DiscoveryTests(TestCase):
         owner = get_user_model().objects.create_user(username='no-origin')
         pub = {'owner': owner, 'status': 'published', 'approved': True, 'publish_at': timezone.now()}
         profile = SiteProfile.objects.create(slug='fixture', display_name='Fixture', **pub)
-        SiteSettings.objects.create(profile=profile, **pub)
+        publish_site_settings(profile=profile, **pub)
         self.assertEqual(self.client.get('/api/v1/public/discovery/fixture').status_code, 503)

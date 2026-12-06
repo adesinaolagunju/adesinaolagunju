@@ -1,4 +1,5 @@
 from datetime import timedelta
+from tests.helpers import publish_site_settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
@@ -14,7 +15,7 @@ class StructuredIdentityTests(TestCase):
         profile = SiteProfile.objects.create(slug='seo', display_name='Fixture', bio='Public bio', **public)
         path = '/api/v1/public/structured-identity/seo'
         self.assertEqual(self.client.get(path).status_code, 404)
-        settings = SiteSettings.objects.create(profile=profile, **public)
+        settings = publish_site_settings(profile=profile, **public)
         SocialLink.objects.create(profile=profile, slug='public', label='Public',
                                   url='https://example.org/profile', **public)
         SocialLink.objects.create(profile=profile, slug='draft', label='Secret',

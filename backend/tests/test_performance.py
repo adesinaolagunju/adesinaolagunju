@@ -5,6 +5,7 @@ they guard the prefetch/select-related contracts, not production latency.
 """
 from datetime import timedelta
 
+from tests.helpers import publish_site_settings
 from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test import TestCase, override_settings
@@ -24,7 +25,7 @@ class PublicReadQueryBudgetTests(TestCase):
         self.pub = {'status': 'published', 'approved': True, 'publish_at': self.now - timedelta(days=1)}
         self.profile = create_profile(actor=self.owner, slug='perf', display_name='Fixture', headline='',
                                       bio='Fixture biography', **self.pub)
-        SiteSettings.objects.create(owner=self.owner, profile=self.profile, **self.pub)
+        publish_site_settings(owner=self.owner, profile=self.profile, **self.pub)
         self.asset = MediaAsset.objects.create(owner=self.owner, public_id='personal-brand/media/' + 'a' * 32,
             width=10, height=10, format='png', size=100, alt='Fixture', visibility='public',
             checksum='a' * 64, upload_status='ready', resource_type='image')
@@ -104,7 +105,7 @@ class PublicProfileQueryBudgetTests(TestCase):
         for index in range(20):
             profile = SiteProfile.objects.create(owner=owner, slug=f'profile-{index}',
                                                  display_name=f'Profile {index}', **pub)
-            SiteSettings.objects.create(owner=owner, profile=profile, show_resume=True, **pub)
+            publish_site_settings(owner=owner, profile=profile, show_resume=True, **pub)
             SocialLink.objects.create(owner=owner, profile=profile, slug=f'link-{index}', label='Fixture',
                                       url='https://example.com', position=1, **pub)
         with CaptureQueriesContext(connection) as queries:

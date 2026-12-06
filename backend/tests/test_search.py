@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from tests.helpers import publish_site_settings
 from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test import TestCase
@@ -18,7 +19,7 @@ class PublicSearchTests(TestCase):
                        'publish_at': timezone.now() - timedelta(days=1)}
         self.profile = SiteProfile.objects.create(slug='search-fixture', display_name='Fixture',
                                                   bio='Curious biography', **self.public)
-        SiteSettings.objects.create(profile=self.profile, **self.public)
+        publish_site_settings(profile=self.profile, **self.public)
         self.category = Category.objects.create(profile=self.profile, slug='general', name='General', **self.public)
 
     def search(self, q, page=1):

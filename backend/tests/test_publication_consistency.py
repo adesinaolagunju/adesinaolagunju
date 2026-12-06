@@ -1,6 +1,7 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+from tests.helpers import publish_site_settings
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
@@ -16,7 +17,7 @@ class PublicConsistencyTests(TestCase):
         published = {'owner': self.owner, 'status': 'published', 'approved': True,
                      'publish_at': self.now - timedelta(days=1)}
         self.profile = SiteProfile.objects.create(slug='fixture', display_name='Fixture', **published)
-        SiteSettings.objects.create(profile=self.profile, **published)
+        publish_site_settings(profile=self.profile, **published)
         self.category = Category.objects.create(profile=self.profile, slug='fixture', name='Fixture', **published)
         self.article = Article.objects.create(profile=self.profile, category=self.category, author=self.owner,
                                               owner=self.owner, slug='fixture', title='Initial fixture')

@@ -1,4 +1,5 @@
 from datetime import timedelta
+from tests.helpers import publish_site_settings
 from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test import TestCase, override_settings
@@ -18,7 +19,7 @@ class HomeTests(TestCase):
         self.pub = {'status': 'published', 'approved': True, 'publish_at': self.now - timedelta(days=1)}
         self.profile = create_profile(actor=self.owner, slug='home', display_name='Fixture profile', headline='Fixture headline',
                                       bio='Approved fixture biography', **self.pub)
-        self.site = SiteSettings.objects.create(owner=self.owner, profile=self.profile, **self.pub)
+        self.site = publish_site_settings(owner=self.owner, profile=self.profile, **self.pub)
 
     def test_missing_and_parent_visibility(self):
         response = self.client.get('/api/v1/public/homepage')

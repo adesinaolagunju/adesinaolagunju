@@ -4,6 +4,7 @@ import tempfile
 from datetime import timedelta
 from pathlib import Path
 
+from tests.helpers import publish_site_settings
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -23,7 +24,7 @@ class CareerTests(TestCase):
         self.now = timezone.now()
         self.profile = create_profile(actor=self.owner, slug='profile', display_name='Profile',
                                       status='published', approved=True, publish_at=self.now - timedelta(days=1))
-        self.site_settings = SiteSettings.objects.create(
+        self.site_settings = publish_site_settings(
             owner=self.owner, profile=self.profile, status='published', approved=True,
             publish_at=self.now - timedelta(days=1), show_resume=True,
         )

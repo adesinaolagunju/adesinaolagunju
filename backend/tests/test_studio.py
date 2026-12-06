@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from tests.helpers import publish_site_settings
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
@@ -24,7 +25,7 @@ class StudioTests(TestCase):
         profile = create_profile(actor=self.user, slug='draft', display_name='Draft')
         update_profile(profile_id=profile.pk, expected_revision=1, actor=self.user, changes={'headline': 'Updated'})
         published = create_profile(actor=self.user, slug='published', display_name='Published', status='published')
-        SiteSettings.objects.create(owner=self.user, profile=published, status='archived')
+        publish_site_settings(owner=self.user, profile=published, status='archived')
         SocialLink.objects.create(owner=self.user, profile=published, slug='link', label='Link', url='https://example.com')
         response = self.client.get(path, **self.headers)
         self.assertEqual(response.status_code, 200)
