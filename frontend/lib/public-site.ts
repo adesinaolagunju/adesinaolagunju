@@ -4,7 +4,7 @@ import { fetchPublic, isRecord, type Settled, isDeferred } from "@/lib/public-fe
 import { PUBLIC_TAGS } from "@/lib/public-tags";
 
 export type NavigationKey = "about" | "experience" | "education" | "skills" | "certifications" | "resume" |
-  "portfolio" | "work" | "writing" | "gallery" | "contact" | "initiatives" | "teaching" | "speaking" | "media" | "influences" | "services";
+  "work" | "insights" | "gallery" | "contact" | "initiatives" | "teaching" | "speaking" | "media" | "influences" | "services";
 export const NAVIGATION: { key: NavigationKey; label: string; href: string }[] = [
   { key: "about", label: "About", href: "/about" },
   { key: "experience", label: "Experience", href: "/experience" },
@@ -12,9 +12,8 @@ export const NAVIGATION: { key: NavigationKey; label: string; href: string }[] =
   { key: "skills", label: "Skills", href: "/skills" },
   { key: "certifications", label: "Certifications", href: "/certifications" },
   { key: "resume", label: "Résumé", href: "/resume" },
-  { key: "portfolio", label: "Portfolio", href: "/portfolio" },
   { key: "work", label: "Work", href: "/work" },
-  { key: "writing", label: "Writing", href: "/writing" },
+  { key: "insights", label: "Insights", href: "/insights" },
   { key: "gallery", label: "Gallery", href: "/gallery" },
   { key: "initiatives", label: "Initiatives", href: "/initiatives" },
   { key: "teaching", label: "Teaching", href: "/teaching" },
@@ -45,7 +44,7 @@ function validSitePayload(data: unknown, slug: string): data is Record<string, u
  * profile has no published site settings.
  */
 export async function getPublicSite(): Promise<Settled<PublicSite>> {
-  "use cache: remote";
+  "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.site);
   const slug = process.env.SITE_PROFILE_SLUG;
   if (!slug || !/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) throw new Error("SITE_PROFILE_SLUG is not configured.");

@@ -120,6 +120,15 @@ const nextConfig: NextConfig = {
     return [
       { source: "/newsletter", destination: "/", permanent: true },
       { source: "/newsletter/:path*", destination: "/", permanent: true },
+      // Phase 5a: old sections moved. Permanent (308); query strings are dropped.
+      { source: "/writing", destination: "/insights", permanent: true },
+      { source: "/writing/:slug", destination: "/insights/:slug", permanent: true },
+      { source: "/articles", destination: "/insights", permanent: true },
+      { source: "/articles/category/:slug", destination: "/topics/:slug", permanent: true },
+      { source: "/articles/tag/:slug", destination: "/tags/:slug", permanent: true },
+      { source: "/articles/:slug", destination: "/insights/:slug", permanent: true },
+      { source: "/portfolio", destination: "/work", permanent: true },
+      { source: "/portfolio/:slug", destination: "/work/:slug", permanent: true },
     ];
   },
   experimental: {

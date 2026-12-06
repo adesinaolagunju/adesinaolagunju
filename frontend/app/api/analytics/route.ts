@@ -2,9 +2,9 @@ const EVENTS = new Set(["page_view", "search_submit", "contact_submit"]);
 const SLUG = "[a-z0-9]+(?:-[a-z0-9]+)*";
 const PATHS = [
   /^\/$/,
-  new RegExp(`^/(?:about|profile|my-story|journey|philosophy|vision|education|experience|skills|certifications|resume|portfolio|writing|articles|gallery|initiatives|teaching|speaking|media|influences|services|search|knowledge|contact|privacy)$`),
-  new RegExp(`^/(?:articles|portfolio|gallery)/${SLUG}$`),
-  new RegExp(`^/articles/(?:category|tag)/${SLUG}$`),
+  new RegExp(`^/(?:about|profile|my-story|journey|philosophy|vision|education|experience|skills|certifications|resume|work|insights|gallery|initiatives|teaching|speaking|media|influences|services|search|knowledge|contact|privacy)$`),
+  new RegExp(`^/(?:insights|work|gallery/albums)/${SLUG}$`),
+  new RegExp(`^/(?:topics|tags)/${SLUG}$`),
   /^\/(?:feed\.xml|feed\.json|llms\.txt|llms-full\.txt|sitemap\.xml)$/,
 ];
 

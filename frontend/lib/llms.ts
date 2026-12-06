@@ -7,7 +7,7 @@ function label(value: string): string { return text(value).replace(/[[\]()\\]/g,
 export function llmsDocument(data: Discovery, full: boolean): string {
   const lines = [`# ${label(data.profile.name)}`, "", `> ${label(data.profile.headline || data.profile.name)}`, "",
     "## Public pages", "", `- [Profile](${canonical("/profile")})`, `- [Knowledge](${canonical("/knowledge")})`,
-    `- [Articles](${canonical("/articles")})`, `- [Portfolio](${canonical("/portfolio")})`,
+    `- [Insights](${canonical("/insights")})`, `- [Work](${canonical("/work")})`,
     `- [Gallery](${canonical("/gallery")})`];
   if (full) {
     if (data.profile.bio) lines.push("", "## Biography", "", text(data.profile.bio));

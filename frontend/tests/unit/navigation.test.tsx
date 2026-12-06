@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { NavigationKey } from "@/lib/public-site";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/writing" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/insights" }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }: { href: string; children: React.ReactNode }) =>
     <a href={href} {...props}>{children}</a>,
@@ -13,14 +13,14 @@ import { Navigation } from "@/components/public/navigation";
 
 const items: { key: NavigationKey; label: string; href: string }[] = [
   { key: "about", label: "About", href: "/about" },
-  { key: "writing", label: "Writing", href: "/writing" },
+  { key: "insights", label: "Insights", href: "/insights" },
   { key: "contact", label: "Contact", href: "/contact" },
 ];
 
 describe("Navigation", () => {
   it("marks only the active route for assistive technology", () => {
     render(<Navigation items={items} />);
-    const current = screen.getAllByRole("link", { name: "Writing" });
+    const current = screen.getAllByRole("link", { name: "Insights" });
     expect(current).toHaveLength(2);
     for (const link of current) expect(link).toHaveAttribute("aria-current", "page");
     for (const link of screen.getAllByRole("link", { name: "About" })) {

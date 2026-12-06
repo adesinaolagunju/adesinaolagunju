@@ -4,7 +4,8 @@ import { discoveryFailure, headers, readDiscovery, xml } from "@/lib/discovery";
 import { connection } from "next/server";
 import { isDeferred } from "@/lib/public-fetch";
 
-const RECORD_KINDS: Record<string, string> = { "articles.xml": "article", "projects.xml": "project", "gallery.xml": "gallery" };
+// Topics belong with the articles they group; albums with the photos they hold.
+const RECORD_KINDS: Record<string, string[]> = { "articles.xml": ["article", "topic"], "projects.xml": ["project"], "gallery.xml": ["gallery", "album"] };
 
 export async function GET(_request: Request, { params }: { params: Promise<{ name: string }> }) {
   const name = (await params).name;
@@ -27,7 +28,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ nam
   const entries = name === "pages.xml" ? ["/", "/profile", "/knowledge",
     ...NAVIGATION.filter((item) => navigation.includes(item.key)).map((item) => item.href)]
     .map((path) => ({ url: canonical(path), updated: "" })) :
-    read.data.records.filter((item) => item.kind === RECORD_KINDS[name]).filter((item) => {
+    read.data.records.filter((item) => RECORD_KINDS[name].includes(item.kind)).filter((item) => {
       try { return new URL(item.url).origin === siteOrigin(); } catch { return false; }
     });
   const unique = new Map(entries.map((item) => [item.url, item]));

@@ -13,7 +13,7 @@ export type Discovery = { profile: { name: string; headline: string; bio: string
  * unavailable and nothing is cached, and returns notFound when no site is published.
  */
 export async function discovery(): Promise<Settled<Discovery>> {
-  "use cache: remote";
+  "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.discovery);
   const slug = process.env.SITE_PROFILE_SLUG ?? "";
   if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) throw new Error("SITE_PROFILE_SLUG is not configured.");
