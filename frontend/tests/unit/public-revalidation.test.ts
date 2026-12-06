@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
 
-import { revalidatePath, revalidateTag } from "next/cache";
-import { PUBLIC_CACHE_TAGS, revalidatePublicAfterWrite } from "@/lib/public-revalidation";
+import { revalidateTag } from "next/cache";
+import { PUBLIC_TAGS } from "@/lib/public-tags";
+import { revalidatePublicAfterWrite, tagsForWrite } from "@/lib/public-revalidation";
 
 describe("public revalidation", () => {
   beforeEach(() => {
@@ -11,27 +12,47 @@ describe("public revalidation", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
-  it("ignores paths outside the publication namespaces", () => {
-    revalidatePublicAfterWrite("/api/v1/admin/auth/login");
-    expect(revalidatePath).not.toHaveBeenCalled();
+  it("maps profile, settings, social links and media writes to the whole public site", () => {
+    for (const path of [
+      "/api/v1/admin/profiles/3", "/api/v1/admin/profiles/3/settings", "/api/v1/admin/profiles/3/publish-together",
+      "/api/v1/admin/social-links/9", "/api/v1/admin/media/4", "/api/v1/admin/media/4/visibility", "/api/v1/admin/media",
+    ]) expect(tagsForWrite(path)).toEqual([PUBLIC_TAGS.all]);
+  });
+
+  it("expires only the collection (and discovery where records are listed) for content writes", () => {
+    expect(tagsForWrite("/api/v1/admin/writing/articles/12")).toEqual([PUBLIC_TAGS.articles, PUBLIC_TAGS.discovery]);
+    expect(tagsForWrite("/api/v1/admin/gallery/entries/2")).toEqual([PUBLIC_TAGS.gallery, PUBLIC_TAGS.discovery]);
+    expect(tagsForWrite("/api/v1/admin/portfolio/projects/1")).toEqual([PUBLIC_TAGS.portfolio, PUBLIC_TAGS.discovery]);
+    expect(tagsForWrite("/api/v1/admin/career/experiences/1")).toEqual([PUBLIC_TAGS.career]);
+    expect(tagsForWrite("/api/v1/admin/professional/teaching/1")).toEqual([PUBLIC_TAGS.professional]);
+    expect(tagsForWrite("/api/v1/admin/editorial/services/1")).toEqual([PUBLIC_TAGS.editorial]);
+  });
+
+  it("does not expire anything for owner-only data, and expires everything for unknown writes", () => {
+    expect(tagsForWrite("/api/v1/admin/contact/messages/1")).toEqual([]);
+    expect(tagsForWrite("/api/v1/admin/analytics/summary")).toEqual([]);
+    expect(tagsForWrite("/api/v1/admin/something-new/1")).toEqual([PUBLIC_TAGS.all]);
+  });
+
+  it("calls revalidateTag with expire 0 and only fixed tags, never the request path", () => {
+    revalidatePublicAfterWrite("/api/v1/admin/writing/articles/12?secret=not-passed-through");
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([
+      [PUBLIC_TAGS.articles, { expire: 0 }],
+      [PUBLIC_TAGS.discovery, { expire: 0 }],
+    ]);
+    expect(JSON.stringify(vi.mocked(revalidateTag).mock.calls)).not.toContain("secret");
+    expect(console.info).toHaveBeenCalledWith("public_revalidation_requested", { tags: 2 });
+  });
+
+  it("does nothing for owner-only writes", () => {
+    revalidatePublicAfterWrite("/api/v1/admin/audit/export");
     expect(revalidateTag).not.toHaveBeenCalled();
   });
 
-  it("invalidates only fixed public paths and fixed tags after a publication write", () => {
-    revalidatePublicAfterWrite("/api/v1/admin/writing/articles/12?secret=not-passed-through");
-    const paths = vi.mocked(revalidatePath).mock.calls.map(([path]) => path);
-    const tags = vi.mocked(revalidateTag).mock.calls.map(([tag]) => tag);
-    expect(paths).toContain("/articles/[slug]");
-    expect(paths).toContain("/search");
-    expect(paths).not.toContain("/api/v1/admin/writing/articles/12?secret=not-passed-through");
-    expect(tags).toEqual(PUBLIC_CACHE_TAGS);
-    expect(console.info).toHaveBeenCalledWith("public_revalidation_requested");
-  });
-
   it("reports failures without leaking request data", () => {
-    vi.mocked(revalidatePath).mockImplementation(() => { throw new Error("fixture failure"); });
+    vi.mocked(revalidateTag).mockImplementation(() => { throw new Error("fixture failure"); });
     revalidatePublicAfterWrite("/api/v1/admin/gallery/entries");
-    expect(console.error).toHaveBeenCalledWith("public_revalidation_failed", expect.any(Object));
+    expect(console.error).toHaveBeenCalledWith("public_revalidation_failed", { failedTags: 2 });
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("fixture failure");
   });
 });

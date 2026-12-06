@@ -1,13 +1,14 @@
 import "server-only";
 import { publicBackendUrl } from "@/lib/upstream-timeout";
 import { cookies } from "next/headers";
+import { revalidatePublicAfterWrite } from "@/lib/public-revalidation";
 
 export async function mediaProxy(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: Uint8Array, contentType?: string) {
   const access = (await cookies()).get("admin_access")?.value;
   const secret = process.env.INTERNAL_AUTH_SECRET;
   if (!access || !secret) return null;
   try {
-    return await fetch(new URL(path, publicBackendUrl), {
+    const response = await fetch(new URL(path, publicBackendUrl), {
       method,
       headers: {
         "X-Internal-Auth": secret,
@@ -19,6 +20,9 @@ export async function mediaProxy(method: "GET" | "POST" | "PATCH" | "DELETE", pa
       redirect: "error",
       signal: AbortSignal.timeout(30000),
     });
+    // Media changes (uploads, metadata, visibility, deletes) alter what public pages show.
+    if (method !== "GET" && response.ok) revalidatePublicAfterWrite(path);
+    return response;
   } catch {
     return null;
   }
