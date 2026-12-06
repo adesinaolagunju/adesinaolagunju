@@ -36,3 +36,19 @@ test("upload 3 photos, give each its own alt text, publish all, and see each alt
     return alts.every((alt) => html.includes(`alt="${alt}"`));
   }, { timeout: 30_000 }).toBe(true);
 });
+
+test("the media batch gives each file its own alt text", async ({ page, request }) => {
+  await signIn(page);
+  const suffix = Date.now().toString(36);
+  const alts = [`Media one ${suffix}`, `Media two ${suffix}`];
+  await page.goto("/admin/media");
+  await page.locator('input[type="file"][multiple]').setInputFiles(
+    alts.map((_, index) => ({ name: `media-${index + 1}.png`, mimeType: "image/png", buffer: PHOTO })));
+  for (const [index, alt] of alts.entries()) {
+    await page.getByRole("article", { name: new RegExp(`Photo ${index + 1}: media-${index + 1}\\.png`) }).getByLabel(/Alt text/).fill(alt);
+  }
+  await page.getByRole("button", { name: "Upload all", exact: true }).click();
+  await expect(page.getByText("2 images uploaded.")).toBeVisible();
+  const state = (await (await request.get("http://127.0.0.1:14201/__e2e/state")).json()) as { media: { alt: string }[] };
+  for (const alt of alts) expect(state.media.map((item) => item.alt)).toContain(alt);
+});
