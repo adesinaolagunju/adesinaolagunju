@@ -1,14 +1,21 @@
 import Image from "next/image";
 import Link from "next/link";
 import { safeMediaUrl, formatPartial } from "@/lib/career";
-import { getGalleryPhoto, getGalleryPhotoMetadata, type GalleryPhoto } from "@/lib/public-gallery";
-import { readPublicOrUnavailable } from "@/lib/public-fetch";
+import { getGalleryList, getGalleryPhoto, getGalleryPhotoMetadata, type GalleryPhoto } from "@/lib/public-gallery";
+import { isDeferred, readPublicOrUnavailable } from "@/lib/public-fetch";
+import { staticParams } from "@/lib/static-params";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 import { CopyLink } from "@/components/public/article-interactions";
 import { JsonLd } from "@/components/public/json-ld";
 import { canonical, pageMetadata } from "@/lib/seo";
 
 export const instant = false;
+
+export async function generateStaticParams() {
+  const result = await getGalleryList("");
+  if (isDeferred(result) || !result.ok) return staticParams([]);
+  return staticParams(result.data.entries.map((photo) => photo.slug));
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

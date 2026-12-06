@@ -20,7 +20,7 @@ function ProjectCard({ project, featured = false, priority = false }: {
   project: PublicProjectSummary; featured?: boolean; priority?: boolean;
 }) {
   return <article id={`project-${project.slug}`} className={`portfolio-card${featured ? " portfolio-card-featured" : ""}`}>
-    <Link href={`/portfolio/${project.slug}`} className="portfolio-card-link">
+    <Link href={`/work/${project.slug}`} className="portfolio-card-link">
       <Cover project={project} priority={priority} />
       <div className="portfolio-card-body">
         <p className="ds-muted text-xs font-bold uppercase tracking-[.14em]">{project.category}</p>

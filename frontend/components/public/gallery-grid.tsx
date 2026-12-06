@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { GalleryPhoto } from "@/lib/public-gallery";
 
 function media(value: string | null): string | null {
@@ -47,5 +47,27 @@ export function GalleryGrid({ items }: { items: GalleryPhoto[] }) {
         {currentUrl && <Image src={currentUrl} alt={current.alt} width={current.width} height={current.height} sizes="90vw" />}
         <h2>{current.title}</h2><p>{current.caption}</p><Link className="ds-link" href={`/gallery/${encodeURIComponent(current.slug)}`}>Image story and share link</Link></>}
     </dialog>
+  </>;
+}
+
+/**
+ * The gallery list with album and year filters. The full set is in the server HTML; filters run in the browser
+ * over the same data, so the page reads no request parameters and prerenders.
+ */
+export function GalleryBrowser({ entries, albums }: { entries: GalleryPhoto[]; albums: { slug: string; name: string }[] }) {
+  const [album, setAlbum] = useState("");
+  const [year, setYear] = useState("");
+  const years = useMemo(() => [...new Set(entries.map((item) => item.date_year).filter((value): value is number => typeof value === "number"))]
+    .sort((a, b) => b - a), [entries]);
+  const visible = useMemo(() => entries.filter((item) =>
+    (!album || item.album?.slug === album) && (!year || String(item.date_year) === year)), [entries, album, year]);
+  return <>
+    <form className="gallery-filters" onSubmit={(event) => event.preventDefault()}>
+      <label className="ds-label">Album<select className="ds-input" value={album} onChange={(event) => setAlbum(event.target.value)}>
+        <option value="">All albums</option>{albums.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label>
+      <label className="ds-label">Year<select className="ds-input" value={year} onChange={(event) => setYear(event.target.value)}>
+        <option value="">All years</option>{years.map((value) => <option key={value} value={String(value)}>{value}</option>)}</select></label>
+    </form>
+    {visible.length ? <GalleryGrid items={visible} /> : <p className="mt-6">No published images match these filters.</p>}
   </>;
 }

@@ -11,7 +11,7 @@ import type { PublicPortfolio } from "@/lib/portfolio";
 import { NAVIGATION } from "@/lib/public-site";
 
 function PortfolioNav() {
-  const links = NAVIGATION.filter((item) => item.key === "portfolio" || item.key === "experience" || item.key === "resume");
+  const links = NAVIGATION.filter((item) => item.key === "work" || item.key === "experience" || item.key === "resume");
   return <nav aria-label="Portfolio pages" className="career-nav">{links.map((item) =>
     <Link key={item.key} className="ds-link text-sm" href={item.href}>{item.label}</Link>)}</nav>;
 }
@@ -84,7 +84,7 @@ export async function PortfolioPage() {
 
 export async function CaseStudyPage({ slug }: { slug: string }) {
   const result = await readPublicOrUnavailable(getPublicProject(slug));
-  if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/portfolio" parentLabel="Portfolio" />;
+  if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/work" parentLabel="Work" />;
   const project = result.data;
   const coverUrl = portfolioMediaUrl(project.cover?.url);
 
@@ -143,11 +143,15 @@ export async function CaseStudyPage({ slug }: { slug: string }) {
       {project.related_projects.length > 0 && <section className="portfolio-related" aria-labelledby="related-heading">
         <h2 id="related-heading" className="text-2xl font-semibold">Related work</h2>
         <ul className="portfolio-related-list">{project.related_projects.map((item) => <li key={item.slug}>
-          <Link className="ds-link" href={`/portfolio/${item.slug}`}>{item.title}</Link>
+          <Link className="ds-link" href={`/work/${item.slug}`}>{item.title}</Link>
           <span className="ds-muted text-sm"> · {item.category}</span>
         </li>)}</ul>
       </section>}
-      <p className="mt-12"><Link className="ds-link" href="/portfolio">Back to all case studies</Link></p>
+      <section className="mt-12 ds-card p-6" aria-labelledby="case-study-cta"><h2 id="case-study-cta" className="text-xl font-semibold">Need something similar?</h2>
+        <p className="ds-muted mt-2 text-sm">Tell me what you are building and what it needs to do.</p>
+        <p className="mt-4"><Link className="ds-button ds-button-primary" href="/contact?type=web">Let&apos;s talk</Link></p>
+      </section>
+      <p className="mt-12"><Link className="ds-link" href="/work">Back to all case studies</Link></p>
     </article>
   </main>;
 }

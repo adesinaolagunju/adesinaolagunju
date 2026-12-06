@@ -35,14 +35,14 @@ export function HomepageContent({ data }: { data: Homepage }) {
         {data.headline && <p className="home-headline">{data.headline}</p>}
         {data.bio && <p className="home-bio">{data.bio}</p>}
         {data.bio && <Link className="home-story-link" href="/about">Read the story →</Link>}
-        <div className="home-actions">{data.projects.length > 0 && <Link href="/portfolio" className="home-button">Explore featured work</Link>}
+        <div className="home-actions">{data.projects.length > 0 && <Link href="/work" className="home-button">Explore featured work</Link>}
           {enquiry && <a href={enquiry} target="_blank" rel="noopener noreferrer" className="home-outline">Get in touch</a>}</div>
       </div>
       {portrait && <div className="home-portrait"><Photo image={portrait} priority /></div>}
     </section>
     <div className="ds-container home-content">
-      <FeatureList items={data.projects} href="/portfolio" section="Featured work" />
-      <FeatureList items={data.articles} href="/articles" section="Latest writing" />
+      <FeatureList items={data.projects} href="/work" section="Featured work" />
+      <FeatureList items={data.articles} href="/insights" section="Latest writing" />
       {(data.initiatives.length > 0 || data.programmes.length > 0) && <section className="home-section" aria-labelledby="home-initiatives">
         <div className="home-section-heading"><h2 id="home-initiatives">Teaching and initiatives</h2><Link className="home-link" href="/initiatives">Explore initiatives →</Link></div>
         <div className="home-text-grid">{[...data.initiatives, ...data.programmes].map((item, i) => <article key={`${item.slug}-${i}`}>

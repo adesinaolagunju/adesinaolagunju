@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
 import { ArticleDetail } from "@/components/public/article-pages";
-import { articleCanonical, getReadingArticle, getReadingArticleMetadata } from "@/lib/public-articles";
-import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
+import { articleCanonical, getArticleIndex, getReadingArticle, getReadingArticleMetadata } from "@/lib/public-articles";
+import { isDeferred, optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
+import { staticParams } from "@/lib/static-params";
 import { safeMediaUrl } from "@/lib/career";
 import { JsonLd } from "@/components/public/json-ld";
 import { canonical, getStructuredIdentity } from "@/lib/seo";
 
 export const instant = false;
+
+export async function generateStaticParams() {
+  const result = await getArticleIndex();
+  if (isDeferred(result) || !result.ok) return staticParams([]);
+  return staticParams(result.data.results.map((article) => article.slug));
+}
 
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -43,7 +50,7 @@ export default async function Page({ params }: Props) {
     ...(image ? { image } : {}), mainEntityOfPage: url }} />}
     {article && <JsonLd value={{ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: canonical("/") },
-      { "@type": "ListItem", position: 2, name: "Articles", item: canonical("/articles") },
+      { "@type": "ListItem", position: 2, name: "Insights", item: canonical("/insights") },
       { "@type": "ListItem", position: 3, name: article.title, item: url },
     ] }} />}<ArticleDetail slug={slug} /></>;
 }
