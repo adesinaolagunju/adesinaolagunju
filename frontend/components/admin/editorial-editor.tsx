@@ -10,7 +10,9 @@ import { studioRequest } from "@/lib/studio-client";
 type Kind = "influences" | "services";
 type Item = { id: number; profile: number; revision: number; name: string; slug: string; contribution: string;
   category: string; public_url: string; book_title?: string; book_url?: string; private_note?: string;
-  enquiry_url?: string; available?: boolean; position: number; status: string; publish_at: string | null };
+  enquiry_url?: string; available?: boolean; position: number; status: string; publish_at: string | null;
+  deliverables?: string; technologies?: string; enquiry_type?: string; related_projects?: number[] };
+type ProjectOption = { id: number; title: string; profile: number };
 type Profile = { id: number; display_name: string };
 
 const KINDS: Kind[] = ["influences", "services"];
@@ -29,6 +31,18 @@ export function EditorialEditor() {
   const [items, setItems] = useState<Item[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [profile, setProfile] = useState(0);
+  const [projects, setProjects] = useState<ProjectOption[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.resolve().then(async () => {
+      if (kind !== "services" || !profile) { if (!cancelled) setProjects([]); return; }
+      try {
+        const result = await studioRequest<{ results: ProjectOption[] }>(`/api/studio/portfolio-projects?profile=${profile}`);
+        if (!cancelled) setProjects(result.results.filter((item) => item.profile === profile));
+      } catch { if (!cancelled) setProjects([]); }
+    });
+    return () => { cancelled = true; };
+  }, [kind, profile]);
   const [editing, setEditing] = useState<Item | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -49,7 +63,9 @@ export function EditorialEditor() {
       status: value("status"),
       publish_at: value("publish_at") ? new Date(value("publish_at")).toISOString() : null };
     if (kind === "influences") Object.assign(payload, { book_title: value("book_title"), book_url: value("book_url"), private_note: value("private_note") });
-    else Object.assign(payload, { enquiry_url: value("enquiry_url"), available: form.has("available") });
+    else Object.assign(payload, { enquiry_url: value("enquiry_url"), available: form.has("available"),
+      deliverables: value("deliverables"), technologies: value("technologies"), enquiry_type: value("enquiry_type") || "other",
+      related_projects: form.getAll("related_projects").map((item) => Number(item)) });
     if (editing) payload.expected_revision = editing.revision;
     try {
       await studioRequest(`/api/studio/editorial-${kind}${editing ? `/${editing.id}` : ""}`, editing ? "PATCH" : "POST", payload);
@@ -94,7 +110,15 @@ export function EditorialEditor() {
           <label className="ds-label">Book title<input className="ds-input" name="book_title" defaultValue={editing?.book_title ?? ""} /></label>
           <label className="ds-label">Book URL<input className="ds-input" name="book_url" type="url" defaultValue={editing?.book_url ?? ""} /></label>
           <label className="ds-label">Private note (never public)<textarea className="ds-input" name="private_note" defaultValue={editing?.private_note ?? ""} /></label>
-        </> : <><label className="ds-label">Enquiry URL<input className="ds-input" type="url" name="enquiry_url" defaultValue={editing?.enquiry_url ?? ""} /></label>
+        </> : <><label className="ds-label">Deliverables (one per line)<textarea className="ds-input" name="deliverables" defaultValue={editing?.deliverables ?? ""} /></label>
+          <label className="ds-label">Technologies (one per line)<textarea className="ds-input" name="technologies" defaultValue={editing?.technologies ?? ""} /></label>
+          <label className="ds-label">Enquiry type<select className="ds-input" name="enquiry_type" defaultValue={editing?.enquiry_type ?? "other"}>
+            <option value="web_project">Web project</option><option value="mobile_app">Mobile app</option><option value="other">Other</option></select></label>
+          <fieldset><legend className="ds-label">Related case studies</legend>
+            {projects.map((project) => <label key={project.id} className="ds-check"><input type="checkbox" name="related_projects" value={project.id}
+              defaultChecked={!!editing?.related_projects?.includes(project.id)} /> {project.title}</label>)}
+            {!projects.length && <p className="ds-muted text-sm">Choose a profile with case studies to link them.</p>}</fieldset>
+          <label className="ds-label">Enquiry URL<input className="ds-input" type="url" name="enquiry_url" defaultValue={editing?.enquiry_url ?? ""} /></label>
           <label><input type="checkbox" name="available" defaultChecked={editing?.available} /> Available for enquiries</label></>}
         <label className="ds-label">Display order<input className="ds-input" type="number" min="0" name="position" defaultValue={editing?.position ?? 0} /></label>
         <label className="ds-label">Status<select className="ds-input" name="status" defaultValue={editing?.status ?? "draft"}>

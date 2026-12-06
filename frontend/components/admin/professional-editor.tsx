@@ -13,7 +13,7 @@ type Item = { id: number; revision: number; profile: number; title: string; slug
   start_date: string | null; end_date: string | null; public_url: string; video_id: string;
   video_rights_approved: boolean; attachment_rights_approved: boolean; image: number | null; attachment: number | null;
   metric_label: string; metric_value: string; metric_verified: boolean; status: string;
-  publish_at: string | null; launch_date?: string | null; duration_weeks?: number | null; areas?: string[];
+  publish_at: string | null; stage?: string; launch_date?: string | null; duration_weeks?: number | null; areas?: string[];
   certificates?: string[]; location?: string; outlet?: string };
 type Profile = { id: number; display_name: string };
 
@@ -58,6 +58,7 @@ export function ProfessionalEditor() {
       attachment_rights_approved: form.has("attachment_rights_approved"), image, attachment,
       metric_label: value("metric_label"), metric_value: value("metric_value"), metric_verified: form.has("metric_verified"),
       status: value("status"), publish_at: value("publish_at") ? new Date(value("publish_at")).toISOString() : null };
+    if (kind === "initiatives") Object.assign(payload, { stage: value("stage") || "active" });
     if (kind === "programmes") Object.assign(payload, { launch_date: value("launch_date") || null,
       duration_weeks: value("duration_weeks") ? Number(value("duration_weeks")) : null, areas: lines("areas"), certificates: lines("certificates") });
     if (kind === "speaking") payload.location = value("location");
@@ -105,6 +106,8 @@ export function ProfessionalEditor() {
         <label className="ds-label">Description<textarea className="ds-input" name="description" defaultValue={editing?.description ?? ""} /></label>
         {(["start_date", "end_date"] as const).map((key) => <label key={key} className="ds-label">{key === "start_date" ? "Event or cohort start" : "Event or cohort end"}
           <input className="ds-input" type="date" name={key} defaultValue={editing?.[key] ?? ""} /></label>)}
+        {kind === "initiatives" && <label className="ds-label">Stage<select className="ds-input" name="stage" defaultValue={editing?.stage ?? "active"}>
+          <option value="active">Active</option><option value="experiment">Experiment</option><option value="future">Future</option></select></label>}
         {kind === "programmes" && <><label className="ds-label">Platform launch date<input className="ds-input" type="date" name="launch_date" defaultValue={editing?.launch_date ?? ""} /></label>
           <label className="ds-label">Duration in weeks<input className="ds-input" type="number" min="1" name="duration_weeks" defaultValue={editing?.duration_weeks ?? ""} /></label>
           <label className="ds-label">Areas, one per line<textarea className="ds-input" name="areas" defaultValue={editing?.areas?.join("\n") ?? ""} /></label>
