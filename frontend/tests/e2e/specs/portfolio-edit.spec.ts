@@ -18,7 +18,8 @@ test("a published case study edit is reflected on its public detail page", async
   await page.goto("/admin/profiles/1/portfolio");
   await expect(page.getByRole("heading", { name: "Portfolio case studies" })).toBeVisible();
   page.once("dialog", (dialog) => void dialog.accept());
-  await page.getByRole("button", { name: title }).click();
+  // exact: the "Delete permanently: <title>" button also contains the title
+  await page.getByRole("button", { name: title, exact: true }).click();
   const editedTitle = `${title} edited`;
   await page.getByLabel("Title").fill(editedTitle);
   await page.getByRole("button", { name: "Save case study" }).click();
