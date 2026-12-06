@@ -2,7 +2,7 @@
 // Real Django APIs, Next.js production build and headless Chrome are used with a
 // disposable PostgreSQL database, synthetic media names and intercepted image bytes.
 import { execFile, spawn } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
