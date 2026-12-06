@@ -8,6 +8,9 @@ import { MoreOptions } from "@/components/admin/ui/more-options";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import { StudioError, studioRequest } from "@/lib/studio-client";
 import type { Album } from "@/components/admin/gallery/photos-tab";
+import { ImageField } from "@/components/admin/ui/image-field";
+import { loadMediaIndex } from "@/components/admin/media/media-index";
+import type { MediaAsset } from "@/components/admin/media-library";
 
 /** Albums group photos on the public gallery. An album shows on the site only when it is published and has photos. */
 export function AlbumsTab() {
@@ -18,6 +21,7 @@ function AlbumsBody() {
   const toast = useStudioToast();
   const confirm = useConfirm();
   const [albums, setAlbums] = useState<Album[] | null>(null);
+  const [media, setMedia] = useState<Map<number, MediaAsset>>(new Map());
   const [profile, setProfile] = useState<number | null>(null);
   const [editing, setEditing] = useState<Album | "new" | null>(null);
   const [name, setName] = useState("");
@@ -28,6 +32,8 @@ function AlbumsBody() {
   const [position, setPosition] = useState(0);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [formError, setFormError] = useState("");
+  const [cover, setCover] = useState<MediaAsset | null>(null);
+  const [coverId, setCoverId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     const [list, profiles] = await Promise.all([
@@ -36,6 +42,7 @@ function AlbumsBody() {
     ]);
     setAlbums(list.results);
     setProfile(profiles.results[0]?.id ?? null);
+    setMedia(await loadMediaIndex().catch(() => new Map<number, MediaAsset>()));
   }, []);
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
@@ -43,14 +50,16 @@ function AlbumsBody() {
     setEditing(item);
     setErrors({});
     setFormError("");
-    if (item === "new") { setName(""); setSlug(""); setManual(false); setDescription(""); setStatus("published"); setPosition(albums?.length ?? 0); return; }
+    if (item === "new") { setName(""); setSlug(""); setManual(false); setDescription(""); setStatus("published"); setPosition(albums?.length ?? 0); setCover(null); setCoverId(null); return; }
+    setCoverId(item.cover ?? null);
+    setCover(item.cover ? media.get(item.cover) ?? null : null);
     setName(item.name); setSlug(item.slug); setManual(true); setDescription(item.description); setStatus(item.status);
     setPosition((item as Album & { position?: number }).position ?? 0);
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const payload = { name, slug, description, status, position: Number(position) };
+    const payload = { name, slug, description, status, position: Number(position), cover: coverId };
     try {
       if (editing && editing !== "new") await studioRequest(`/api/studio/gallery-albums/${editing.id}`, "PATCH", { ...payload, expected_revision: editing.revision });
       else await studioRequest("/api/studio/gallery-albums", "POST", { ...payload, profile });
@@ -91,7 +100,8 @@ function AlbumsBody() {
       </MoreOptions>
       <Select label="Status" value={status} onChange={(event) => setStatus(event.target.value)}>
         <option value="published">Published</option><option value="draft">Draft</option></Select>
-      <p className="ds-muted text-sm">Album covers are not supported yet: the backend does not store one.</p>
+      <ImageField id="album-cover" label="Cover image" value={cover} hint="Shown on the gallery and in link previews. Must be a public image."
+        error={errors.cover?.[0]} onChange={(asset) => { setCover(asset); setCoverId(asset?.id ?? null); }} />
       <div className="flex flex-wrap gap-3">
         <button type="submit" className="ds-button ds-button-primary">Save album</button>
         <button type="button" className="ds-button ds-button-secondary" onClick={() => setEditing(null)}>Cancel</button>

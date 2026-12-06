@@ -141,6 +141,8 @@ function WorkEditorBody({ id }: { id?: number }) {
         <TextField label="Title" required maxLength={200} value={project.title} error={errors.title?.[0]} onChange={(event) => { set("title", event.target.value); if (!manualSlug) set("slug", event.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")); }} />
         <TextArea label="Summary" hint="One or two sentences. Shown on the Work list." maxLength={1200} value={project.summary} error={errors.summary?.[0]} onChange={(event) => set("summary", event.target.value)} />
         <TextField label="Your role" maxLength={200} value={project.role} error={errors.role?.[0]} onChange={(event) => set("role", event.target.value)} />
+        <Select label="Work type" hint="Shown as a badge on the case study and in the Work list." value={project.work_type} error={errors.work_type?.[0]} onChange={(event) => set("work_type", event.target.value)}>
+          <option value="independent">Independent</option><option value="team">Team</option><option value="client">Client</option></Select>
         <div className="grid gap-4 sm:grid-cols-2">
           <DateWithPrecision label="Start" value={project.start} onChange={(value) => set("start", value)} error={errors.start_year?.[0]} />
           <DateWithPrecision label="End" value={project.end} onChange={(value) => set("end", value)} error={errors.end_year?.[0]} />
@@ -221,6 +223,8 @@ function WorkEditorBody({ id }: { id?: number }) {
 
         <MoreOptions>
           <SlugField title={project.title} value={project.slug} manual={manualSlug} error={errors.slug?.[0]} onChange={(value, manual) => { set("slug", value); setManualSlug(manual); }} />
+          <TextField label="Search title" hint="Leave empty to use the title. About 70 characters." maxLength={70} value={project.meta_title} error={errors.meta_title?.[0]} onChange={(event) => set("meta_title", event.target.value)} />
+          <TextArea label="Search description" hint={`Target about 160 characters. ${project.meta_description.length}/160.`} maxLength={160} value={project.meta_description} error={errors.meta_description?.[0]} onChange={(event) => set("meta_description", event.target.value)} />
           <Select label="Kind of work" value={project.classification} onChange={(event) => set("classification", event.target.value)}>
             {CLASSIFICATIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</Select>
           <Toggle label="Featured" checked={project.featured} onChange={(value) => set("featured", value)} />

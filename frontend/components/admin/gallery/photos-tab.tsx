@@ -11,6 +11,7 @@ import { loadMediaIndex } from "@/components/admin/media/media-index";
 import { DropZone, PeopleNotice, ReviewCard, acceptFiles } from "@/components/admin/photos/upload-parts";
 import { safeImageUrl, type MediaAsset } from "@/components/admin/media-library";
 import { StudioError, studioRequest } from "@/lib/studio-client";
+import { photoBaseText, photoSlug, truncateAtWord } from "@/lib/gallery-slug";
 import { slugify } from "@/lib/slug";
 
 export type Entry = {
@@ -18,7 +19,7 @@ export type Entry = {
   story: string; location: string; credit: string; status: string; revision: number;
   date_precision: string; date_year: number | null; date_month: number | null; date_day: number | null;
 };
-export type Album = { id: number; name: string; slug: string; status: string; revision: number; description: string };
+export type Album = { id: number; name: string; slug: string; status: string; revision: number; description: string; cover?: number | null; position?: number };
 
 type Draft = { key: string; file: File; alt: string; altError?: string; caption: string; location: string; album: number | null; date: DateValue; story: string; error?: string };
 
@@ -98,6 +99,8 @@ function PhotosBody() {
     if (publish && !(await confirm({ title: `Publish ${drafts.length} photo${drafts.length === 1 ? "" : "s"}?`, description: "Public photos become visible on your gallery straight away.", confirmLabel: "Publish all" }))) return;
     setBusy(true); setError("");
     const created: Entry[] = [];
+    // Slugs are unique among the photos already here and the ones made in this batch.
+    const taken = new Set(entries?.map((entry) => entry.slug) ?? []);
     for (const draft of drafts) {
       try {
         // A fresh token per upload: the server rejects a reused one.
@@ -110,9 +113,12 @@ function PhotosBody() {
         const uploaded = await fetch("/api/media", { method: "POST", headers: { "X-CSRF-Token": token }, body });
         if (!uploaded.ok) throw new Error((await uploaded.json().catch(() => ({}))).error ?? "Upload failed. Retry this photo.");
         const asset = (await uploaded.json()) as MediaAsset;
-        const title = draft.alt.trim().slice(0, 120);
+        const base = photoBaseText(draft.caption, draft.alt.trim());
+        const title = truncateAtWord(base, 120);
+        const slug = photoSlug(base, taken);
+        taken.add(slug);
         const entry = await studioRequest<Entry>("/api/studio/gallery-entries", "POST", {
-          profile, asset: asset.id, title, slug: `${slugify(title).slice(0, 100) || "photo"}-${Math.random().toString(36).slice(2, 7)}`,
+          profile, asset: asset.id, title, slug,
           alt: draft.alt.trim(), caption: draft.caption, story: draft.story, location: draft.location, album: draft.album, status: "draft",
           ...dateFields(draft.date),
         });

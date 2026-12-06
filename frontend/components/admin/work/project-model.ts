@@ -16,7 +16,7 @@ export type Project = {
   start: DateValue; end: DateValue; is_ongoing: boolean; is_confidential: boolean; private_note: string;
   featured: boolean; featured_order: number; technologies: number[]; status: string; publish_local: string;
   cover_asset_id: number | null; sections: Section[]; metrics: Metric[]; links: Link[]; images: Image[];
-  team: boolean;
+  work_type: string; meta_title: string; meta_description: string;
 };
 
 /** Section presets. Features and Engineering decisions are custom sections with their own titles. */
@@ -42,7 +42,7 @@ export function emptyProject(): Project {
     title: "", slug: "", category: "", classification: "creative_work", summary: "", role: "", problem: "", solution: "",
     architecture: "", outcomes: "", lessons: "", start: EMPTY_DATE, end: EMPTY_DATE, is_ongoing: false, is_confidential: false,
     private_note: "", featured: false, featured_order: 0, technologies: [], status: "draft", publish_local: "", cover_asset_id: null,
-    sections: [], metrics: [], links: [], images: [], team: false,
+    sections: [], metrics: [], links: [], images: [], work_type: "independent", meta_title: "", meta_description: "",
   };
 }
 
@@ -71,6 +71,7 @@ export function projectFrom(raw: Raw, cover: number | null): Project {
     featured_order: typeof raw.featured_order === "number" ? raw.featured_order : 0,
     technologies: Array.isArray(raw.technologies) ? raw.technologies.filter((value): value is number => typeof value === "number") : [],
     status: text(raw.status) || "draft", publish_local: toLocalDateTime(typeof raw.publish_at === "string" ? raw.publish_at : null),
+    work_type: text(raw.work_type) || "independent", meta_title: text(raw.meta_title), meta_description: text(raw.meta_description),
     cover_asset_id: cover,
     sections: list(raw.sections).map((section) => ({ id: typeof section.id === "number" ? section.id : undefined, kind: text(section.kind),
       slug: text(section.slug), title: text(section.title), body: text(section.body), position: typeof section.position === "number" ? section.position : 0,
@@ -108,7 +109,7 @@ export function payloadFor(project: Project, profile: number): Record<string, un
     end_precision: project.end.precision, end_year: project.end.year, end_month: project.end.month, end_day: project.end.day,
     is_ongoing: project.is_ongoing, is_confidential: project.is_confidential, private_note: project.private_note,
     featured: project.featured, featured_order: project.featured_order, technologies: project.technologies,
-    status: project.status, cover_asset_id: project.cover_asset_id,
+    status: project.status, cover_asset_id: project.cover_asset_id, work_type: project.work_type, meta_title: project.meta_title, meta_description: project.meta_description,
     publish_at: toUtcDateTime(project.publish_local, null),
     // A section is optional: it is saved only when it has text.
     sections: project.sections.filter((section) => section.body.trim()).map((section, index) => ({
