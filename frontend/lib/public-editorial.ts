@@ -9,7 +9,7 @@ export type EditorialItem = {
 };
 
 export async function getEditorial(kind: "influences" | "services"): Promise<Settled<EditorialItem[]>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.editorial);
   const result = await fetchPublic(`/api/v1/public/${kind}`,
     (value): value is { results: EditorialItem[] } => isRecord(value) && Array.isArray(value.results));

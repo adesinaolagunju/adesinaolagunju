@@ -13,7 +13,7 @@ export type Discovery = { profile: { name: string; headline: string; bio: string
  * unavailable and nothing is cached, and returns notFound when no site is published.
  */
 export async function discovery(): Promise<Settled<Discovery>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.discovery);
   const slug = process.env.SITE_PROFILE_SLUG ?? "";
   if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) throw new Error("SITE_PROFILE_SLUG is not configured.");
@@ -21,38 +21,6 @@ export async function discovery(): Promise<Settled<Discovery>> {
     (value): value is Discovery => isRecord(value) && isRecord(value.profile) && Array.isArray(value.records));
   if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
   return result;
-}
-
-/**
- * Slugs of published public records of one kind, for `generateStaticParams`. Build-time only: an
- * unavailable backend yields no slugs, so the build never fails and those pages render on request.
- */
-export async function publishedSlugs(kind: "article" | "project" | "gallery"): Promise<string[]> {
-  let result: Settled<Discovery>;
-  try {
-    result = await discovery();
-  } catch {
-    return [];
-  }
-  if (isDeferred(result) || !result.ok) return [];
-  const slugs = result.data.records.filter((item) => item.kind === kind).flatMap((item) => {
-    try {
-      return [decodeURIComponent(new URL(item.url).pathname.split("/").filter(Boolean).pop() ?? "")];
-    } catch {
-      return [];
-    }
-  });
-  return [...new Set(slugs)].filter((slug) => /^[a-zA-Z0-9_-]{1,120}$/.test(slug) || /^[a-z0-9][a-z0-9-]{0,119}$/.test(slug)).slice(0, 1000);
-}
-
-/**
- * Params for `generateStaticParams`. With Cache Components an empty list is a build error, so when
- * there are no published slugs (or the backend cannot answer) one placeholder is returned. It contains
- * a dot, which the slug validators reject, so that page answers not-found without any backend call.
- */
-export async function staticSlugParams(kind: "article" | "project" | "gallery"): Promise<{ slug: string }[]> {
-  const slugs = await publishedSlugs(kind);
-  return (slugs.length ? slugs : [".placeholder"]).map((slug) => ({ slug }));
 }
 
 export function xml(value: unknown): string {

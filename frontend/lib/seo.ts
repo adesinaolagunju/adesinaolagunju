@@ -36,7 +36,7 @@ type Identity = {
 
 /** Structured identity for JSON-LD. Cached with the site; notFound when no site is published. */
 export async function getStructuredIdentity(): Promise<Settled<Identity>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.identity, PUBLIC_TAGS.site);
   const siteResult = await getPublicSite();
   if (!siteResult.ok) {

@@ -122,7 +122,7 @@ function validCareer(value: unknown): value is Record<string, unknown> {
 
 /** Career (experience, education, skills, credentials). Depends on the site slug, so it carries the site tag. */
 export async function getPublicCareer(): Promise<Settled<PublicCareer>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.career, PUBLIC_TAGS.site);
   const siteResult = await getPublicSite();
   if (!siteResult.ok) {
@@ -150,7 +150,7 @@ export async function getPublicCareer(): Promise<Settled<PublicCareer>> {
 
 /** The résumé PDF bytes, cached with the career data. */
 export async function getResumePdf(slug: string): Promise<Settled<{ bytes: ArrayBuffer }>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.career);
   if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) {
     cacheLife("public");

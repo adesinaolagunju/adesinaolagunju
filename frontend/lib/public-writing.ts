@@ -27,7 +27,7 @@ function validPayload(value: unknown): value is PublicWriting {
 
 /** Writing listing for a category/tag/search. Arguments are plain strings, so the cache key is the query. */
 export async function getPublicWriting(query: WritingQuery = {}): Promise<Settled<PublicWriting>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.articles);
   const params = new URLSearchParams();
   if (query.category) params.set("category", query.category.slice(0, 120));

@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { fetchPublic, isRecord, type Settled, isDeferred } from "@/lib/public-fetch";
+import { fetchPublic, isRecord, type Settled, isDeferred, type PublicRead } from "@/lib/public-fetch";
 import { PUBLIC_TAGS } from "@/lib/public-tags";
 import type { components } from "./schema.generated";
 
@@ -29,7 +29,7 @@ function validReadingArticle(value: unknown): value is ReadingArticle {
  * `query` is a plain string: cache arguments must be serializable (URLSearchParams is not).
  */
 export async function getArticlePage(path: string, query: string): Promise<Settled<ArticlePage>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.articles);
   const result = await fetchPublic(`/api/v1/public/articles${path}${query ? `?${query}` : ""}`, validArticlePage);
   if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
@@ -37,7 +37,7 @@ export async function getArticlePage(path: string, query: string): Promise<Settl
 }
 
 export async function getReadingArticle(slug: string): Promise<Settled<ReadingArticle>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.articles);
   if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) {
     cacheLife("public");
@@ -45,6 +45,34 @@ export async function getReadingArticle(slug: string): Promise<Settled<ReadingAr
   }
   const result = await fetchPublic(`/api/v1/public/articles/${encodeURIComponent(slug)}`, validReadingArticle);
   if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+  return result;
+}
+
+/**
+ * Metadata variant of `getReadingArticle`. It never throws: a backend failure is returned as
+ * `{ ok: false, unavailable: true }` with a no-storage lifetime, so it is not cached. Throwing from a
+ * cache fill inside `generateMetadata` stalled the response on partially prerendered routes
+ * (phase 4b report, root cause). The page body keeps its own read, so stale-on-error still applies there.
+ */
+export async function getReadingArticleMetadata(slug: string): Promise<PublicRead<ReadingArticle>> {
+  "use cache: remote";
+  cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.articles);
+  if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) {
+    cacheLife("public");
+    return { ok: false, notFound: true };
+  }
+  let result: Settled<ReadingArticle>;
+  try {
+    result = await fetchPublic(`/api/v1/public/articles/${encodeURIComponent(slug)}`, validReadingArticle);
+  } catch {
+    cacheLife({ stale: 0, revalidate: 0, expire: 1 });
+    return { ok: false, unavailable: true };
+  }
+  if (isDeferred(result)) {
+    cacheLife({ stale: 0, revalidate: 0, expire: 1 });
+    return { ok: false, unavailable: true };
+  }
+  cacheLife("public");
   return result;
 }
 

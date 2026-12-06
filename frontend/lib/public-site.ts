@@ -45,7 +45,7 @@ function validSitePayload(data: unknown, slug: string): data is Record<string, u
  * profile has no published site settings.
  */
 export async function getPublicSite(): Promise<Settled<PublicSite>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.site);
   const slug = process.env.SITE_PROFILE_SLUG;
   if (!slug || !/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) throw new Error("SITE_PROFILE_SLUG is not configured.");

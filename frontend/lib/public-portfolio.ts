@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { fetchPublic, UpstreamUnavailableError, type Settled, isDeferred } from "@/lib/public-fetch";
+import { fetchPublic, UpstreamUnavailableError, type Settled, isDeferred, type PublicRead } from "@/lib/public-fetch";
 import { PUBLIC_TAGS } from "@/lib/public-tags";
 import { getPublicSite } from "@/lib/public-site";
 import { portfolioExternalUrl, portfolioMediaUrl,
@@ -103,7 +103,7 @@ function validPortfolio(value: unknown): value is Record<string, unknown> {
  * (the section is switched off), so the page 404s instead of showing an empty shell.
  */
 export async function getPublicPortfolio(options: { category?: string; technology?: string } = {}): Promise<Settled<PublicPortfolio>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.portfolio, PUBLIC_TAGS.site);
   const siteResult = await getPublicSite();
   if (!siteResult.ok) {
@@ -135,7 +135,7 @@ export async function getPublicPortfolio(options: { category?: string; technolog
 }
 
 export async function getPublicProject(slug: string): Promise<Settled<PublicProjectDetail>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.portfolio, PUBLIC_TAGS.site);
   if (!/^[a-z0-9][a-z0-9-]{0,119}$/.test(slug)) {
     cacheLife("public");
@@ -155,5 +155,34 @@ export async function getPublicProject(slug: string): Promise<Settled<PublicProj
   if (!result.ok) return result;
   const project = detail(result.data);
   if (!project) throw new UpstreamUnavailableError("Public backend returned an unexpected project payload.");
+  return { ok: true, data: project };
+}
+
+/** Metadata variant of `getPublicProject`: never throws (see `getReadingArticleMetadata`). */
+export async function getPublicProjectMetadata(slug: string): Promise<PublicRead<PublicProjectDetail>> {
+  "use cache: remote";
+  cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.portfolio);
+  if (!/^[a-z0-9][a-z0-9-]{0,119}$/.test(slug)) {
+    cacheLife("public");
+    return { ok: false, notFound: true };
+  }
+  let result: Settled<Record<string, unknown>>;
+  try {
+    result = await fetchPublic(`/api/v1/public/portfolio/${slug}`, (value): value is Record<string, unknown> => record(value));
+  } catch {
+    cacheLife({ stale: 0, revalidate: 0, expire: 1 });
+    return { ok: false, unavailable: true };
+  }
+  if (isDeferred(result)) {
+    cacheLife({ stale: 0, revalidate: 0, expire: 1 });
+    return { ok: false, unavailable: true };
+  }
+  if (!result.ok) {
+    cacheLife("public");
+    return result;
+  }
+  const project = detail(result.data);
+  cacheLife("public");
+  if (!project) return { ok: false, notFound: true };
   return { ok: true, data: project };
 }

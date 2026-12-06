@@ -130,6 +130,26 @@ export async function readPublic<T>(read: Promise<Settled<T>>): Promise<PublicRe
   return result;
 }
 
+/** A render-path read that may also report "unavailable" (rendered as visible copy, not thrown). */
+export type PublicRead<T> = PublicResult<T> | { ok: false; unavailable: true };
+
+/**
+ * Like `readPublic`, but a failed read is returned as `{ ok: false, unavailable: true }`
+ * so the page can render visible copy in the same response. Thrown errors inside a streamed render
+ * (including ones caught by an error boundary) produced blank bodies, and some of them stalled the response.
+ * Build-time deferral still hangs (see `readPublic`), so prerendering is unaffected.
+ */
+export async function readPublicOrUnavailable<T>(read: Promise<Settled<T>>): Promise<PublicRead<T>> {
+  try {
+    return await readPublic(read);
+  } catch {
+    // Production hands a cache-fill failure to the render as a sanitised Error, so the class cannot be
+    // checked here. Every failed public read is shown as the outage copy; the log line carries no details.
+    console.error("public_read_unavailable");
+    return { ok: false, unavailable: true };
+  }
+}
+
 /** Use in a render path: a backend 404 becomes the Next.js not-found page; unavailability keeps throwing. */
 export function requirePublic<T>(result: PublicResult<T>): T {
   if (!result.ok) notFound();
@@ -137,7 +157,7 @@ export function requirePublic<T>(result: PublicResult<T>): T {
 }
 
 /** For optional supporting data (JSON-LD, metadata): a backend 404 means "add nothing"; unavailability still throws. */
-export function optionalPublic<T>(result: PublicResult<T>): T | null {
+export function optionalPublic<T>(result: PublicRead<T>): T | null {
   return result.ok ? result.data : null;
 }
 

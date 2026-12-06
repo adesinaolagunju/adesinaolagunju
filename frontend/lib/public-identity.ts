@@ -17,7 +17,7 @@ export type PublicIdentity = {
 
 /** Identity (about / profile page content). Depends on the site slug, so it also carries the site tag. */
 export async function getPublicIdentity(): Promise<Settled<PublicIdentity>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.identity, PUBLIC_TAGS.site);
   const siteResult = await getPublicSite();
   if (!siteResult.ok) {
