@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { discovery } from "@/lib/discovery";
+import { requirePublic, readPublic } from "@/lib/public-fetch";
 import { pageMetadata } from "@/lib/seo";
 
 export const instant = false;
@@ -7,10 +8,10 @@ export const instant = false;
 export function generateMetadata() { return pageMetadata("Knowledge", "/knowledge"); }
 
 export default async function KnowledgePage() {
-  const data = await discovery();
+  const data = requirePublic(await readPublic(discovery()));
   return <main id="main-content" tabIndex={-1} className="ds-container py-16">
     <h1 className="text-4xl font-semibold">Knowledge</h1>
-    {!data ? <p className="ds-muted mt-4">Published knowledge is currently unavailable.</p> : <>
+    <>
       <h2 className="text-2xl font-semibold mt-8">{data.profile.name}</h2>
       {data.profile.bio && <p className="ds-prose mt-4 whitespace-pre-wrap">{data.profile.bio}</p>}
       <p className="mt-4"><Link className="ds-link" href="/profile">Read the public profile</Link></p>
@@ -22,6 +23,6 @@ export default async function KnowledgePage() {
             <a className="ds-link" href={item.url}>{item.title}</a></li>)}</ul>
         </section> : null;
       })}
-    </>}
+    </>
   </main>;
 }

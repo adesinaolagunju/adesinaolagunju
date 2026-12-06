@@ -1,6 +1,7 @@
 import "server-only";
-import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
+import { fetchPublic, isRecord, type Settled, isDeferred } from "@/lib/public-fetch";
+import { PUBLIC_TAGS } from "@/lib/public-tags";
 import type { components } from "./schema.generated";
 
 export type Summary = components["schemas"]["PublicArticleSummary"];
@@ -11,31 +12,40 @@ export type ArticlePage = {
   tags: components["schemas"]["PublicTag"][];
 };
 
-async function fetchPublic(path: string): Promise<unknown | null> {
-  await connection();
-  try {
-    const response = await fetch(new URL(path, publicBackendUrl), {
-      cache: "no-store", redirect: "error", signal: publicAbortSignal(),
-    });
-    return response.ok ? await response.json() : null;
-  } catch { return null; }
+function validArticlePage(value: unknown): value is ArticlePage {
+  if (!isRecord(value)) return false;
+  return Array.isArray(value.results) && Array.isArray(value.categories) && Array.isArray(value.tags) &&
+    typeof value.page === "number" && typeof value.pages === "number";
 }
 
-export async function getArticlePage(path: string, params: URLSearchParams): Promise<ArticlePage | null> {
-  const value = await fetchPublic(`/api/v1/public/articles${path}?${params}`);
-  if (!value || typeof value !== "object") return null;
-  const data = value as ArticlePage;
-  return Array.isArray(data.results) && Array.isArray(data.categories) && Array.isArray(data.tags) &&
-    typeof data.page === "number" && typeof data.pages === "number" ? data : null;
+function validReadingArticle(value: unknown): value is ReadingArticle {
+  if (!isRecord(value)) return false;
+  return typeof value.safe_html === "string" && typeof value.title === "string" &&
+    Array.isArray(value.related) && Array.isArray(value.references) && Array.isArray(value.headings);
 }
 
-export async function getReadingArticle(slug: string): Promise<ReadingArticle | null> {
-  if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) return null;
-  const value = await fetchPublic(`/api/v1/public/articles/${encodeURIComponent(slug)}`);
-  if (!value || typeof value !== "object") return null;
-  const data = value as ReadingArticle;
-  return typeof data.safe_html === "string" && typeof data.title === "string" &&
-    Array.isArray(data.related) && Array.isArray(data.references) && Array.isArray(data.headings) ? data : null;
+/**
+ * One article list page. `path` is "" for the full list or "/category/<slug>" / "/tag/<slug>".
+ * `query` is a plain string: cache arguments must be serializable (URLSearchParams is not).
+ */
+export async function getArticlePage(path: string, query: string): Promise<Settled<ArticlePage>> {
+  "use cache";
+  cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.articles);
+  const result = await fetchPublic(`/api/v1/public/articles${path}${query ? `?${query}` : ""}`, validArticlePage);
+  if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+  return result;
+}
+
+export async function getReadingArticle(slug: string): Promise<Settled<ReadingArticle>> {
+  "use cache";
+  cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.articles);
+  if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) {
+    cacheLife("public");
+    return { ok: false, notFound: true };
+  }
+  const result = await fetchPublic(`/api/v1/public/articles/${encodeURIComponent(slug)}`, validReadingArticle);
+  if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+  return result;
 }
 
 export function articleCanonical(slug: string): string {

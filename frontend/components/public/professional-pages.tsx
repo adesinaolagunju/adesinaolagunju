@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { safeExternalUrl, safeMediaUrl } from "@/lib/career";
 import { getProfessional, type ProfessionalItem } from "@/lib/public-professional";
+import { readPublic } from "@/lib/public-fetch";
 import { ConsentVideo } from "./consent-video";
 
 function Card({ item }: { item: ProfessionalItem }) {
@@ -27,7 +28,9 @@ function Card({ item }: { item: ProfessionalItem }) {
 export async function ProfessionalPage({ section }: { section: "initiatives" | "teaching" | "speaking" | "media" }) {
   const kinds = section === "initiatives" ? ["initiatives", "programmes"] as const :
     section === "teaching" ? ["programmes", "teaching"] as const : [section] as const;
-  const data = await Promise.all(kinds.map((kind) => getProfessional(kind)));
+  // Backend trouble on any list throws (error page). A list the backend does not have counts as empty.
+  const results = await Promise.all(kinds.map((kind) => readPublic(getProfessional(kind))));
+  const data: ProfessionalItem[][] = results.map((result) => (result.ok ? result.data : []));
   const titles = { initiatives: "Initiatives", teaching: "Teaching", speaking: "Speaking", media: "Media appearances" };
   return <main id="main-content" tabIndex={-1} className="ds-container py-16 sm:py-24">
     <h1 className="text-4xl font-semibold">{titles[section]}</h1>

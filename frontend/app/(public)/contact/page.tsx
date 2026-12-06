@@ -1,13 +1,14 @@
 import { ContactForm } from "@/components/public/contact-form";
 import { getPublicSite } from "@/lib/public-site";
+import { requirePublic, readPublic } from "@/lib/public-fetch";
 import { pageMetadata } from "@/lib/seo";
 export const instant = false;
 
 export function generateMetadata() { return pageMetadata("Contact", "/contact"); }
 
 export default async function Page() {
-  const site = await getPublicSite();
-  const contact = site?.contact;
+  const site = requirePublic(await readPublic(getPublicSite()));
+  const contact = site.contact;
   const safeEmail = contact?.email && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(contact.email) ? contact.email : "";
   const whatsapp = contact?.whatsapp && /^\d{8,15}$/.test(contact.whatsapp) ? `https://wa.me/${contact.whatsapp}` : "";
   const location = contact?.location?.trim() || "";
@@ -18,9 +19,9 @@ export default async function Page() {
         {safeEmail && <p className="mt-4"><a className="ds-link" href={`mailto:${safeEmail}`}>{safeEmail}</a></p>}
         {whatsapp && <p className="mt-4"><a className="ds-link" href={whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp</a></p>}
         {location && <p className="mt-4">{location}</p>}
-        {!!site?.social_links.length && <ul className="mt-4 grid gap-2">{site.social_links.map((link) =>
+        {!!site.social_links.length && <ul className="mt-4 grid gap-2">{site.social_links.map((link) =>
           <li key={link.url}><a className="ds-link" href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a></li>)}</ul>}
-        {!safeEmail && !whatsapp && !location && !site?.social_links.length && <p className="ds-muted mt-4">No additional public contact details are available.</p>}
+        {!safeEmail && !whatsapp && !location && !site.social_links.length && <p className="ds-muted mt-4">No additional public contact details are available.</p>}
       </aside></div>
   </main>;
 }

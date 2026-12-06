@@ -1,17 +1,17 @@
 import { safeExternalUrl } from "@/lib/career";
 import { getEditorial } from "@/lib/public-editorial";
+import { requirePublic, readPublic } from "@/lib/public-fetch";
 
 export async function EditorialPage({ kind }: { kind: "influences" | "services" }) {
-  const items = await getEditorial(kind);
+  const items = requirePublic(await readPublic(getEditorial(kind)));
   const title = kind === "influences" ? "Influences" : "Professional services";
   return <main id="main-content" tabIndex={-1} className="ds-container editorial-page">
     <header><p className="editorial-kicker">{kind === "influences" ? "Ideas and learning" : "Work together"}</p>
       <h1>{title}</h1>
       <p className="editorial-intro">{kind === "influences" ? "Books and contributions that inform my work." :
         "Explore the services currently shared here."}</p></header>
-    {!items && <p className="ds-muted mt-8">This section is unavailable right now.</p>}
-    {items?.length === 0 && <p className="ds-muted mt-8">No {kind} are published yet.</p>}
-    {!!items?.length && <div className="editorial-grid">{items.map((item) => {
+    {items.length === 0 && <p className="ds-muted mt-8">No {kind} are published yet.</p>}
+    {!!items.length && <div className="editorial-grid">{items.map((item) => {
       const link = safeExternalUrl(item.public_url);
       const book = safeExternalUrl(item.book_url);
       const enquiry = item.available ? safeExternalUrl(item.enquiry_url) : null;

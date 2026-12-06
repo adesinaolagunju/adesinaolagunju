@@ -1,16 +1,24 @@
+import { staticSlugParams } from "@/lib/discovery";
 import type { Metadata } from "next";
 import { ArticleDetail } from "@/components/public/article-pages";
 import { articleCanonical, getReadingArticle } from "@/lib/public-articles";
+import { optionalPublic, readPublic } from "@/lib/public-fetch";
 import { safeMediaUrl } from "@/lib/career";
 import { JsonLd } from "@/components/public/json-ld";
 import { canonical, getStructuredIdentity } from "@/lib/seo";
 
 export const instant = false;
+export async function generateStaticParams() {
+  // Known published items are prerendered; unknown slugs still render on request.
+  return staticSlugParams("article");
+}
+
 
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const article = await getReadingArticle((await params).slug);
-  if (!article) return { title: "Article not found", robots: { index: false } };
+  const result = await readPublic(getReadingArticle((await params).slug));
+  if (!result.ok) return { title: "Article not found", robots: { index: false } };
+  const article = result.data;
   const seo = article.seo;
   const title = typeof seo.meta_title === "string" && seo.meta_title ? seo.meta_title : article.title;
   const description = typeof seo.meta_description === "string" && seo.meta_description ? seo.meta_description : article.excerpt;
@@ -24,8 +32,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 export default async function Page({ params }: Props) {
   const slug = (await params).slug;
-  const article = await getReadingArticle(slug);
-  const identity = await getStructuredIdentity();
+  const article = optionalPublic(await readPublic(getReadingArticle(slug)));
+  const identity = optionalPublic(await readPublic(getStructuredIdentity()));
   const url = article && typeof article.seo.canonical_url === "string" && article.seo.canonical_url
     ? article.seo.canonical_url : articleCanonical(slug);
   const image = article ? safeMediaUrl(article.cover?.url) : null;

@@ -1,6 +1,7 @@
 import "server-only";
-import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
+import { fetchPublic, UpstreamUnavailableError, type Settled, isDeferred } from "@/lib/public-fetch";
+import { PUBLIC_TAGS } from "@/lib/public-tags";
 import { getPublicSite } from "@/lib/public-site";
 import { portfolioExternalUrl, portfolioMediaUrl,
   type PublicLink, type PublicMetric, type PublicPortfolio, type PublicProjectDetail,
@@ -91,39 +92,68 @@ function detail(value: unknown): PublicProjectDetail | null {
   } as PublicProjectDetail;
 }
 
-async function fetchPortfolio(path: string): Promise<unknown | null> {
-  await connection();
-  const site = await getPublicSite();
-  if (!site || !site.navigation.includes("portfolio")) return null;
-  try {
-    const response = await fetch(new URL(path, publicBackendUrl), {
-      cache: "no-store", redirect: "error", signal: publicAbortSignal(),
-    });
-    if (!response.ok) return null;
-    return await response.json();
-  } catch { return null; }
+function validPortfolio(value: unknown): value is Record<string, unknown> {
+  return record(value) && typeof value.slug === "string" && typeof value.display_name === "string" &&
+    Array.isArray(value.navigation) && Array.isArray(value.categories) && Array.isArray(value.technologies) &&
+    Array.isArray(value.projects);
 }
 
-export async function getPublicPortfolio(options: { category?: string; technology?: string } = {}): Promise<PublicPortfolio | null> {
+/**
+ * Portfolio list. Returns notFound when the portfolio is not in the site navigation
+ * (the section is switched off), so the page 404s instead of showing an empty shell.
+ */
+export async function getPublicPortfolio(options: { category?: string; technology?: string } = {}): Promise<Settled<PublicPortfolio>> {
+  "use cache";
+  cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.portfolio, PUBLIC_TAGS.site);
+  const siteResult = await getPublicSite();
+  if (!siteResult.ok) {
+    if (isDeferred(siteResult)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+    return siteResult;
+  }
+  if (!siteResult.data.navigation.includes("portfolio")) {
+    cacheLife("public");
+    return { ok: false, notFound: true };
+  }
   const query = new URLSearchParams();
   if (options.category) query.set("category", options.category.slice(0, 100));
   if (options.technology) query.set("technology", options.technology.slice(0, 120));
-  const value = await fetchPortfolio(`/api/v1/public/portfolio${query.size ? `?${query}` : ""}`);
-  if (!record(value) || typeof value.slug !== "string" || typeof value.display_name !== "string" ||
-      !Array.isArray(value.navigation) || !Array.isArray(value.categories) || !Array.isArray(value.technologies) ||
-      !Array.isArray(value.projects)) return null;
+  const result = await fetchPublic(`/api/v1/public/portfolio${query.size ? `?${query}` : ""}`, validPortfolio);
+  if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+  if (!result.ok) return result;
+  const value = result.data;
   return {
-    slug: value.slug, display_name: value.display_name, headline: text(value.headline),
-    navigation: value.navigation.filter((item): item is string => typeof item === "string"),
-    categories: value.categories.filter((item): item is string => typeof item === "string"),
-    technologies: value.technologies.flatMap((item) => technology(item) ?? []),
-    active_category: text(value.active_category), active_technology: text(value.active_technology),
-    projects: value.projects.flatMap((item) => summary(item) ?? []),
-  } as PublicPortfolio;
+    ok: true,
+    data: {
+      slug: value.slug as string, display_name: value.display_name as string, headline: text(value.headline),
+      navigation: (value.navigation as unknown[]).filter((item): item is string => typeof item === "string"),
+      categories: (value.categories as unknown[]).filter((item): item is string => typeof item === "string"),
+      technologies: (value.technologies as unknown[]).flatMap((item) => technology(item) ?? []),
+      active_category: text(value.active_category), active_technology: text(value.active_technology),
+      projects: (value.projects as unknown[]).flatMap((item) => summary(item) ?? []),
+    } as PublicPortfolio,
+  };
 }
 
-export async function getPublicProject(slug: string): Promise<PublicProjectDetail | null> {
-  if (!/^[a-z0-9][a-z0-9-]{0,119}$/.test(slug)) return null;
-  const value = await fetchPortfolio(`/api/v1/public/portfolio/${slug}`);
-  return value ? detail(value) : null;
+export async function getPublicProject(slug: string): Promise<Settled<PublicProjectDetail>> {
+  "use cache";
+  cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.portfolio, PUBLIC_TAGS.site);
+  if (!/^[a-z0-9][a-z0-9-]{0,119}$/.test(slug)) {
+    cacheLife("public");
+    return { ok: false, notFound: true };
+  }
+  const siteResult = await getPublicSite();
+  if (!siteResult.ok) {
+    if (isDeferred(siteResult)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+    return siteResult;
+  }
+  if (!siteResult.data.navigation.includes("portfolio")) {
+    cacheLife("public");
+    return { ok: false, notFound: true };
+  }
+  const result = await fetchPublic(`/api/v1/public/portfolio/${slug}`, (value): value is Record<string, unknown> => record(value));
+  if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+  if (!result.ok) return result;
+  const project = detail(result.data);
+  if (!project) throw new UpstreamUnavailableError("Public backend returned an unexpected project payload.");
+  return { ok: true, data: project };
 }

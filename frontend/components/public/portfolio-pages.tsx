@@ -1,11 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { PortfolioGrid } from "@/components/public/portfolio-grid";
 import { formatRange } from "@/lib/career";
 import { portfolioExternalUrl, portfolioMediaUrl,
   type PublicLink, type PublicMetric, type PublicProjectDetail, type PublicSection } from "@/lib/portfolio";
 import { getPublicPortfolio, getPublicProject } from "@/lib/public-portfolio";
+import { requirePublic, readPublic } from "@/lib/public-fetch";
 import type { PublicPortfolio } from "@/lib/portfolio";
 import { NAVIGATION } from "@/lib/public-site";
 
@@ -74,18 +74,13 @@ export function PortfolioPageContent({ portfolio, preview = false }: { portfolio
 }
 
 export async function PortfolioPage() {
-  const portfolio = await getPublicPortfolio();
-  if (!portfolio) return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-20">
-    <h1 className="text-3xl font-semibold">Portfolio</h1>
-    <p className="ds-muted mt-4">No case studies are published right now.</p>
-    <Link className="ds-link mt-4 inline-block" href="/">Return home</Link>
-  </main>;
+  // Section switched off (not in navigation) or unknown -> 404. Backend trouble -> error page.
+  const portfolio = requirePublic(await readPublic(getPublicPortfolio()));
   return <PortfolioPageContent portfolio={portfolio} />;
 }
 
 export async function CaseStudyPage({ slug }: { slug: string }) {
-  const project = await getPublicProject(slug);
-  if (!project) notFound();
+  const project = requirePublic(await readPublic(getPublicProject(slug)));
   const coverUrl = portfolioMediaUrl(project.cover?.url);
 
   return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">

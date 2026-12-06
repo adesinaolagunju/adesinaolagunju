@@ -1,11 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { CertificateGallery } from "@/components/public/certificate-gallery";
 import { PrintButton } from "@/components/public/print-button";
 import { formatPartial, formatRange, safeExternalUrl, safeMediaUrl,
   type PublicCareer, type PublicCredential, type PublicEducation, type PublicExperience, type PublicSkillGroup } from "@/lib/career";
 import { NAVIGATION } from "@/lib/public-site";
 import { getPublicCareer } from "@/lib/public-career";
+import { requirePublic, readPublic } from "@/lib/public-fetch";
 
 export type CareerMode = "experience" | "education" | "skills" | "certifications" | "resume";
 
@@ -102,11 +104,8 @@ export function CareerPageContent({ mode, career, preview = false }: { mode: Car
 }
 
 export async function CareerPage({ mode }: { mode: CareerMode }) {
-  const career = await getPublicCareer();
-  if (!career || !career.navigation.includes(mode)) return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-20">
-    <h1 className="text-3xl font-semibold">{labels[mode]}</h1>
-    <p className="ds-muted mt-4">This section is not available right now.</p>
-    <Link className="ds-link mt-4 inline-block" href="/">Return home</Link>
-  </main>;
+  const career = requirePublic(await readPublic(getPublicCareer()));
+  // A section that is switched off in the site navigation is a 404, not an empty page.
+  if (!career.navigation.includes(mode)) notFound();
   return <CareerPageContent mode={mode} career={career} />;
 }

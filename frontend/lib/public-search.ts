@@ -1,19 +1,20 @@
 import "server-only";
-import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
 import { connection } from "next/server";
+import { fetchPublic, isDeferred, isRecord, UpstreamUnavailableError, type PublicResult } from "@/lib/public-fetch";
 
 export type SearchResult = { group: string; title: string; snippet: string; url: string };
 export type SearchResponse = { query: string; page: number; page_size: number; count: number; results: SearchResult[] };
 
-export async function searchPublic(q: string, page = 1): Promise<SearchResponse | null> {
+/**
+ * Site search is deliberately NOT cached: the query is visitor input, and search results must
+ * reflect the live state of the backend. The dynamic read is explicit (`connection()` + no-store).
+ */
+export async function searchPublic(q: string, page = 1): Promise<PublicResult<SearchResponse>> {
   await connection();
-  try {
-    const params = new URLSearchParams({ q, page: String(page) });
-    const response = await fetch(new URL(`/api/v1/public/search?${params}`, publicBackendUrl), {
-      cache: "no-store", redirect: "error", signal: publicAbortSignal(),
-    });
-    if (!response.ok) return null;
-    const data = await response.json() as SearchResponse;
-    return Array.isArray(data.results) && typeof data.count === "number" ? data : null;
-  } catch { return null; }
+  const params = new URLSearchParams({ q, page: String(page) });
+  const result = await fetchPublic(`/api/v1/public/search?${params}`,
+    (value): value is SearchResponse => isRecord(value) && Array.isArray(value.results) && typeof value.count === "number",
+    { dynamic: true });
+  if (isDeferred(result)) throw new UpstreamUnavailableError("Public backend unavailable.");
+  return result;
 }

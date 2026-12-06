@@ -1,7 +1,8 @@
 import "server-only";
-import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import type { Metadata } from "next";
+import { fetchPublic, isRecord, type Settled, isDeferred } from "@/lib/public-fetch";
+import { PUBLIC_TAGS } from "@/lib/public-tags";
 import { getPublicSite } from "./public-site";
 
 export function siteOrigin(): string {
@@ -33,18 +34,21 @@ type Identity = {
   skills: string[]; portrait: string | null; contact_email?: string;
 };
 
-export async function getStructuredIdentity(): Promise<Identity | null> {
-  await connection();
-  const site = await getPublicSite();
-  if (!site) return null;
-  try {
-    const response = await fetch(new URL(`/api/v1/public/structured-identity/${encodeURIComponent(site.slug)}`,
-      publicBackendUrl), { cache: "no-store", signal: publicAbortSignal() });
-    if (!response.ok) return null;
-    const data = await response.json() as Identity;
-    return data.slug === site.slug && Array.isArray(data.same_as) && Array.isArray(data.education)
-      && Array.isArray(data.credentials) && Array.isArray(data.works) ? data : null;
-  } catch { return null; }
+/** Structured identity for JSON-LD. Cached with the site; notFound when no site is published. */
+export async function getStructuredIdentity(): Promise<Settled<Identity>> {
+  "use cache";
+  cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.identity, PUBLIC_TAGS.site);
+  const siteResult = await getPublicSite();
+  if (!siteResult.ok) {
+    if (isDeferred(siteResult)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+    return siteResult;
+  }
+  const slug = siteResult.data.slug;
+  const result = await fetchPublic(`/api/v1/public/structured-identity/${encodeURIComponent(slug)}`,
+    (value): value is Identity => isRecord(value) && value.slug === slug && Array.isArray(value.same_as) &&
+      Array.isArray(value.education) && Array.isArray(value.credentials) && Array.isArray(value.works));
+  if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+  return result;
 }
 
 export function personSchema(identity: Identity) {

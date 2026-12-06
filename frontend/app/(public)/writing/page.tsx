@@ -1,6 +1,7 @@
 import { pageMetadata } from "@/lib/seo";
 import { WritingContent } from "@/components/public/writing-pages";
 import { getPublicWriting, type WritingQuery } from "@/lib/public-writing";
+import { requirePublic, readPublic } from "@/lib/public-fetch";
 
 export const instant = false;
 
@@ -16,11 +17,8 @@ export default async function WritingRoute({ searchParams }: {
 }) {
   const values = await searchParams;
   const query: WritingQuery = { category: first(values.category), tag: first(values.tag), search: first(values.search) };
-  const data = await getPublicWriting(query);
+  const data = requirePublic(await readPublic(getPublicWriting(query)));
   return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
-    {data ? <WritingContent data={data} query={query} /> : <>
-      <h1 className="text-3xl font-semibold">Writing</h1>
-      <p className="ds-muted mt-4">No published articles are available right now.</p>
-    </>}
+    <WritingContent data={data} query={query} />
   </main>;
 }

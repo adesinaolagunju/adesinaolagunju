@@ -1,19 +1,27 @@
+import { staticSlugParams } from "@/lib/discovery";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { safeMediaUrl, formatPartial } from "@/lib/career";
-import { galleryFetch, type GalleryPhoto } from "@/lib/public-gallery";
+import { getGalleryPhoto, type GalleryPhoto } from "@/lib/public-gallery";
+import { requirePublic, readPublic } from "@/lib/public-fetch";
 import { CopyLink } from "@/components/public/article-interactions";
 import { JsonLd } from "@/components/public/json-ld";
 import { canonical, pageMetadata } from "@/lib/seo";
 
 export const instant = false;
+export async function generateStaticParams() {
+  // Known published items are prerendered; unknown slugs still render on request.
+  return staticSlugParams("gallery");
+}
+
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) return { title: "Photo not found", robots: { index: false } };
-  const photo = await galleryFetch(`/${encodeURIComponent(slug)}`) as GalleryPhoto | null;
-  if (!photo) return { title: "Photo not found", robots: { index: false } };
+  const result = await readPublic(getGalleryPhoto(slug));
+  if (!result.ok) return { title: "Photo not found", robots: { index: false } };
+  const photo = result.data;
   const image = safeMediaUrl(photo.url);
   return { ...pageMetadata(photo.title, `/gallery/${encodeURIComponent(slug)}`, photo.caption || photo.story),
     ...(image ? { openGraph: { title: photo.title, url: canonical(`/gallery/${encodeURIComponent(slug)}`),
@@ -24,8 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) notFound();
-  const photo = await galleryFetch(`/${encodeURIComponent(slug)}`) as GalleryPhoto | null;
-  if (!photo) notFound();
+  const photo: GalleryPhoto = requirePublic(await readPublic(getGalleryPhoto(slug)));
   const url = safeMediaUrl(photo.url);
   const share = new URL(`/gallery/${encodeURIComponent(slug)}`, process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").href;
   return <main id="main-content" tabIndex={-1} className="ds-container py-16">

@@ -1,9 +1,10 @@
 import { canonical } from "@/lib/seo";
-import { discovery, headers } from "@/lib/discovery";
+import { discoveryFailure, headers, readDiscovery } from "@/lib/discovery";
 
 export async function GET() {
-  const data = await discovery();
-  if (!data) return Response.json({ error: "Feed unavailable" }, { status: 503, headers });
+  const read = await readDiscovery();
+  if (!read.ok) return discoveryFailure(read, "Feed unavailable");
+  const data = read.data;
   return Response.json({ version: "https://jsonfeed.org/version/1.1", title: data.profile.name,
     home_page_url: canonical("/"), feed_url: canonical("/feed.json"),
     items: data.records.filter((item) => item.kind === "article").slice(0, 100).map((item) =>

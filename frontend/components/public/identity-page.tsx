@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getPublicIdentity, type IdentitySection, type PublicIdentity } from "@/lib/public-identity";
+import { requirePublic, readPublic } from "@/lib/public-fetch";
 
 type Mode = "about" | "my-story" | "journey" | "philosophy" | "vision" | "profile";
 const labels: Record<Mode, string> = {
@@ -59,7 +60,7 @@ export function IdentityPageContent({ mode, identity, preview = false }: { mode:
 }
 
 export async function IdentityPage({ mode }: { mode: Mode }) {
-  const identity = await getPublicIdentity();
-  if (!identity) return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-20"><h1 className="text-3xl font-semibold">{labels[mode]}</h1><p className="ds-muted mt-4">This information is not available right now.</p><a className="ds-link mt-4 inline-block" href={`/${mode}`}>Try again</a></main>;
+  // Unknown profile -> 404. Backend trouble -> error page (never an empty 200).
+  const identity = requirePublic(await readPublic(getPublicIdentity()));
   return <IdentityPageContent mode={mode} identity={identity} />;
 }

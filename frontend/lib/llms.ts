@@ -1,6 +1,6 @@
 import "server-only";
 import { canonical } from "./seo";
-import { discovery, text, type Discovery } from "./discovery";
+import { text, type Discovery } from "./discovery";
 
 function label(value: string): string { return text(value).replace(/[[\]()\\]/g, ""); }
 
@@ -19,9 +19,4 @@ export function llmsDocument(data: Discovery, full: boolean): string {
     }
   }
   return lines.join("\n") + "\n";
-}
-
-export async function llms(full: boolean) {
-  const data = await discovery();
-  return data ? llmsDocument(data, full) : null;
 }

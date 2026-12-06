@@ -1,12 +1,14 @@
 import "server-only";
-import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
+import { fetchPublic, type Settled, isDeferred } from "@/lib/public-fetch";
+import { PUBLIC_TAGS } from "@/lib/public-tags";
 import type { components } from "./schema.generated";
 
 export type PublicWriting = components["schemas"]["PublicWriting"];
 export type PublicTaxonomy = components["schemas"]["PublicTaxonomy"];
 
 export type WritingQuery = { category?: string; tag?: string; search?: string };
+
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -23,19 +25,15 @@ function validPayload(value: unknown): value is PublicWriting {
   return value.articles.every((item) => isRecord(item) && typeof item.slug === "string" && typeof item.title === "string");
 }
 
-export async function getPublicWriting(query: WritingQuery = {}): Promise<PublicWriting | null> {
-  await connection();
+/** Writing listing for a category/tag/search. Arguments are plain strings, so the cache key is the query. */
+export async function getPublicWriting(query: WritingQuery = {}): Promise<Settled<PublicWriting>> {
+  "use cache";
+  cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.articles);
   const params = new URLSearchParams();
   if (query.category) params.set("category", query.category.slice(0, 120));
   if (query.tag) params.set("tag", query.tag.slice(0, 120));
   if (query.search) params.set("search", query.search.slice(0, 150));
-  try {
-    const url = new URL(`/api/v1/public/writing?${params}`, publicBackendUrl);
-    const response = await fetch(url, { cache: "no-store", redirect: "error", signal: publicAbortSignal() });
-    if (!response.ok) return null;
-    const data: unknown = await response.json();
-    return validPayload(data) ? data : null;
-  } catch {
-    return null;
-  }
+  const result = await fetchPublic(`/api/v1/public/writing?${params}`, validPayload);
+  if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+  return result;
 }

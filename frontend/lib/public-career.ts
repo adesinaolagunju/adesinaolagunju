@@ -1,6 +1,7 @@
 import "server-only";
-import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
+import { fetchPublic, fetchPublicPdf, type Settled, isDeferred } from "@/lib/public-fetch";
+import { PUBLIC_TAGS } from "@/lib/public-tags";
 import { safeExternalUrl, safeMediaUrl, type PublicCareer, type PublicCredential, type PublicEducation,
   type PublicExperience, type PublicMedia, type PublicSkillGroup } from "@/lib/career";
 import { getPublicSite } from "@/lib/public-site";
@@ -113,27 +114,49 @@ function credential(value: unknown): PublicCredential | null {
   } as PublicCredential;
 }
 
-export async function getPublicCareer(): Promise<PublicCareer | null> {
-  await connection();
-  const site = await getPublicSite();
-  if (!site) return null;
-  try {
-    const response = await fetch(new URL(`/api/v1/public/career/${site.slug}`, publicBackendUrl), {
-      cache: "no-store", redirect: "error", signal: publicAbortSignal(),
-    });
-    if (!response.ok) return null;
-    const value: unknown = await response.json();
-    if (!record(value) || value.slug !== site.slug || typeof value.display_name !== "string" ||
-        typeof value.headline !== "string" || !Array.isArray(value.navigation) ||
-        !Array.isArray(value.experiences) || !Array.isArray(value.education) ||
-        !Array.isArray(value.skill_groups) || !Array.isArray(value.credentials)) return null;
-    return {
-      slug: site.slug, display_name: value.display_name, headline: value.headline,
-      navigation: value.navigation.filter((item): item is string => typeof item === "string"),
-      experiences: value.experiences.flatMap((item) => experience(item) ?? []),
-      education: value.education.flatMap((item) => education(item) ?? []),
+function validCareer(value: unknown): value is Record<string, unknown> {
+  return record(value) && typeof value.display_name === "string" && typeof value.headline === "string" &&
+    Array.isArray(value.navigation) && Array.isArray(value.experiences) && Array.isArray(value.education) &&
+    Array.isArray(value.skill_groups) && Array.isArray(value.credentials);
+}
+
+/** Career (experience, education, skills, credentials). Depends on the site slug, so it carries the site tag. */
+export async function getPublicCareer(): Promise<Settled<PublicCareer>> {
+  "use cache";
+  cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.career, PUBLIC_TAGS.site);
+  const siteResult = await getPublicSite();
+  if (!siteResult.ok) {
+    if (isDeferred(siteResult)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+    return siteResult;
+  }
+  const site = siteResult.data;
+  const result = await fetchPublic(`/api/v1/public/career/${site.slug}`, (value): value is Record<string, unknown> =>
+    validCareer(value) && value.slug === site.slug);
+  if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+  if (!result.ok) return result;
+  const value = result.data;
+  return {
+    ok: true,
+    data: {
+      slug: site.slug, display_name: value.display_name as string, headline: value.headline as string,
+      navigation: (value.navigation as unknown[]).filter((item): item is string => typeof item === "string"),
+      experiences: (value.experiences as unknown[]).flatMap((item) => experience(item) ?? []),
+      education: (value.education as unknown[]).flatMap((item) => education(item) ?? []),
       skill_groups: skillGroups(value.skill_groups),
-      credentials: value.credentials.flatMap((item) => credential(item) ?? []),
-    } as PublicCareer;
-  } catch { return null; }
+      credentials: (value.credentials as unknown[]).flatMap((item) => credential(item) ?? []),
+    } as PublicCareer,
+  };
+}
+
+/** The résumé PDF bytes, cached with the career data. */
+export async function getResumePdf(slug: string): Promise<Settled<{ bytes: ArrayBuffer }>> {
+  "use cache";
+  cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.career);
+  if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) {
+    cacheLife("public");
+    return { ok: false, notFound: true };
+  }
+  const result = await fetchPublicPdf(`/api/v1/public/resume/${slug}/pdf`);
+  if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+  return result;
 }

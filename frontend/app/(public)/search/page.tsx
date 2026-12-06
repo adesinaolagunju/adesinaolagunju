@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { searchPublic, type SearchResult } from "@/lib/public-search";
+import { UpstreamUnavailableError } from "@/lib/public-fetch";
 
 export const instant = false;
 
@@ -17,7 +18,12 @@ async function Results({ params }: { params: Promise<{ q?: string | string[]; pa
   const query = typeof values.q === "string" ? values.q.trim().slice(0, 150) : "";
   const rawPage = typeof values.page === "string" ? values.page : "1";
   const page = /^\d{1,3}$/.test(rawPage) ? Math.max(1, Math.min(100, Number(rawPage))) : 1;
-  const data = query ? await searchPublic(query, page) : null;
+  // Search is dynamic and noindex. Backend trouble shows the message below, not a cached copy.
+  const result = query ? await searchPublic(query, page).catch((error: unknown) => {
+    if (error instanceof UpstreamUnavailableError) return null;
+    throw error;
+  }) : null;
+  const data = result?.ok ? result.data : null;
   const groups = new Map<string, SearchResult[]>();
   data?.results.forEach((item) => groups.set(item.group, [...(groups.get(item.group) ?? []), item]));
   const href = (number: number) => `/search?${new URLSearchParams({ q: query, page: String(number) })}`;

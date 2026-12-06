@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import hljs from "highlight.js";
 import { CopyLink, ReadingProgress } from "./article-interactions";
 import { safeMediaUrl } from "@/lib/career";
 import { articleCanonical, getArticlePage, getReadingArticle, type Summary } from "@/lib/public-articles";
+import { requirePublic, readPublic } from "@/lib/public-fetch";
 
 type Query = { page?: string | string[]; search?: string | string[]; category?: string | string[]; tag?: string | string[] };
 function first(value: string | string[] | undefined) { return (Array.isArray(value) ? value[0] : value ?? "").trim().slice(0, 150); }
@@ -28,11 +28,8 @@ export async function ArticleListing({ query, kind, slug }: { query: Query; kind
     if (value && !(kind && (key === "category" || key === "tag"))) params.set(key, value);
   }
   const path = kind && slug ? `/${kind}/${encodeURIComponent(slug)}` : "";
-  const data = await getArticlePage(path, params);
-  if (!data) {
-    if (kind || params.has("page")) notFound();
-    return <main id="main-content" className="ds-container py-20"><h1>Articles</h1><p>No published articles are available right now.</p></main>;
-  }
+  // Unknown category, tag or page -> 404. An empty list is a normal state, not an error.
+  const data = requirePublic(await readPublic(getArticlePage(path, params.toString())));
   const archive = kind === "category" ? data.categories.find((x) => x.slug === slug)?.name :
     kind === "tag" ? data.tags.find((x) => x.slug === slug)?.name : undefined;
   const route = kind && slug ? `/articles/${kind}/${encodeURIComponent(slug)}` : "/articles";
@@ -65,8 +62,7 @@ function highlighted(html: string): string {
 }
 
 export async function ArticleDetail({ slug }: { slug: string }) {
-  const article = await getReadingArticle(slug);
-  if (!article) notFound();
+  const article = requirePublic(await readPublic(getReadingArticle(slug)));
   const headings = article.headings as { level: number; text: string; id: string }[];
   const cover = safeMediaUrl(article.cover?.url);
   const canonical = typeof article.seo.canonical_url === "string" && article.seo.canonical_url

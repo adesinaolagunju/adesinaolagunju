@@ -1,6 +1,7 @@
 import "server-only";
-import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
+import { fetchPublic, isRecord, type Settled, isDeferred } from "@/lib/public-fetch";
+import { PUBLIC_TAGS } from "@/lib/public-tags";
 
 export type ProfessionalItem = {
   title: string; slug: string; description: string; start_date: string | null; end_date: string | null;
@@ -9,14 +10,13 @@ export type ProfessionalItem = {
   launch_date?: string | null; duration_weeks?: number | null; areas?: string[]; certificates?: string[];
   location?: string; outlet?: string;
 };
-export async function getProfessional(kind: "initiatives" | "programmes" | "teaching" | "speaking" | "media"): Promise<ProfessionalItem[]> {
-  await connection();
-  try {
-    const response = await fetch(new URL(`/api/v1/public/professional/${kind}`, publicBackendUrl),
-      { cache: "no-store", redirect: "error", signal: publicAbortSignal() });
-    if (!response.ok) return [];
-    const data: unknown = await response.json();
-    if (!data || typeof data !== "object" || !("results" in data) || !Array.isArray(data.results)) return [];
-    return data.results as ProfessionalItem[];
-  } catch { return []; }
+
+export async function getProfessional(kind: "initiatives" | "programmes" | "teaching" | "speaking" | "media"): Promise<Settled<ProfessionalItem[]>> {
+  "use cache";
+  cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.professional);
+  const result = await fetchPublic(`/api/v1/public/professional/${kind}`,
+    (value): value is { results: ProfessionalItem[] } => isRecord(value) && Array.isArray(value.results));
+  if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+  if (!result.ok) return result as Settled<ProfessionalItem[]>;
+  return { ok: true, data: result.data.results };
 }

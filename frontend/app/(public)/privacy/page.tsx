@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
 import { Card } from "@/components/design-system/primitives";
 import { getPrivacySnapshot } from "@/lib/public-privacy";
+import { requirePublic, readPublic } from "@/lib/public-fetch";
 
 export const instant = false;
 
 export const metadata: Metadata = { title: "Privacy", robots: { index: true, follow: true } };
 
 export default async function PrivacyPage() {
-  const policy = await getPrivacySnapshot();
+  const policy = requirePublic(await readPublic(getPrivacySnapshot()));
   return <main id="main-content" className="ds-container py-16">
     <header className="max-w-3xl"><p className="ds-muted text-xs font-bold uppercase tracking-widest">Transparency</p>
       <h1 className="mt-2 text-4xl font-semibold">Privacy policy</h1>
       <p className="ds-muted mt-4">This page describes the processing that is actually configured for this site.</p>
     </header>
-    {!policy ? <Card><p role="status">The current privacy configuration could not be loaded. No processing details are assumed.</p></Card> : <div className="mt-10 grid max-w-4xl gap-6">
+    <div className="mt-10 grid max-w-4xl gap-6">
       <Card><h2 className="text-lg font-semibold">First-party analytics</h2>
         <p className="ds-muted mt-3 text-sm">Aggregate page counts are {policy.collection_active ? "enabled" : "disabled"}. Stored data is limited to the calendar day, an allowlisted public path, an event type and a count. Raw IP addresses, user-agent strings, cookies, device fingerprints and request bodies are not stored.</p>
         <p className="ds-muted mt-3 text-sm">Known automated clients are filtered before counting. Aggregate rows are retained for {policy.analytics_retention_days} days and removed only by an explicit maintenance command.</p>
@@ -28,6 +29,6 @@ export default async function PrivacyPage() {
         <ul className="ds-muted mt-3 list-disc space-y-2 pl-5 text-sm"><li>Categories processed: {policy.data_categories.join(", ")}.</li><li>Not collected: {policy.not_collected.join(", ")}.</li><li>Public pages and APIs remain separate from authenticated Studio and preview responses.</li></ul>
         <p className="ds-muted mt-3 text-sm">Configuration last updated {policy.updated_at.slice(0, 10)}.</p>
       </Card>
-    </div>}
+    </div>
   </main>;
 }

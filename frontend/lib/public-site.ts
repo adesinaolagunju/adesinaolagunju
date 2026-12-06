@@ -1,6 +1,7 @@
 import "server-only";
-import { publicAbortSignal, publicBackendUrl } from "@/lib/upstream-timeout";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
+import { fetchPublic, isRecord, type Settled, isDeferred } from "@/lib/public-fetch";
+import { PUBLIC_TAGS } from "@/lib/public-tags";
 
 export type NavigationKey = "about" | "experience" | "education" | "skills" | "certifications" | "resume" |
   "portfolio" | "work" | "writing" | "gallery" | "contact" | "initiatives" | "teaching" | "speaking" | "media" | "influences" | "services";
@@ -33,53 +34,40 @@ export type PublicSite = {
   contact: PublicContact;
 };
 
-export async function getPublicSite(): Promise<PublicSite | null> {
-  await connection();
-  const slug = process.env.SITE_PROFILE_SLUG;
-  if (!slug || !/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) return null;
-  try {
-    const response = await fetch(new URL(`/api/v1/public/site-settings/${slug}`, publicBackendUrl), {
-      cache: "no-store", redirect: "error", signal: publicAbortSignal(),
-    });
-    if (!response.ok) return null;
-    const data: unknown = await response.json();
-    if (!data || typeof data !== "object" || !("slug" in data) || data.slug !== slug ||
-        !("display_name" in data) || typeof data.display_name !== "string" ||
-        !("navigation" in data) || !Array.isArray(data.navigation) ||
-        !("social_links" in data) || !Array.isArray(data.social_links)) return null;
-    const visibleKeys: unknown[] = data.navigation;
-    const navigation = NAVIGATION.filter((item) => visibleKeys.includes(item.key)).map((item) => item.key);
-    const social_links = data.social_links.flatMap((entry: unknown) => {
-      if (!entry || typeof entry !== "object" || !("label" in entry) || typeof entry.label !== "string" ||
-          !("url" in entry) || typeof entry.url !== "string") return [];
-      try {
-        const url = new URL(entry.url);
-        if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return [];
-        return [{ label: entry.label, url: url.href }];
-      } catch { return []; }
-    });
-    const contactRaw = "contact" in data && data.contact && typeof data.contact === "object" ? (data.contact as Record<string, unknown>) : {};
-    const email = typeof contactRaw.email === "string" && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(contactRaw.email) ? contactRaw.email : "";
-    const whatsappRaw = typeof contactRaw.whatsapp === "string" ? contactRaw.whatsapp.replace(/\D/g, "") : "";
-    const whatsapp = /^\d{8,15}$/.test(whatsappRaw) ? whatsappRaw : "";
-    const location = typeof contactRaw.location === "string" ? contactRaw.location.slice(0, 200) : "";
-    return { slug, display_name: data.display_name, navigation, social_links, contact: { email, whatsapp, location } };
-  } catch {
-    return null;
-  }
+function validSitePayload(data: unknown, slug: string): data is Record<string, unknown> {
+  return isRecord(data) && data.slug === slug && typeof data.display_name === "string" &&
+    Array.isArray(data.navigation) && Array.isArray(data.social_links);
 }
 
-export async function getPublicBio(site: PublicSite): Promise<{ name: string; bio: string } | null> {
-  if (!site.navigation.includes("about")) return null;
-  try {
-    const response = await fetch(new URL(`/api/v1/public/profiles/${site.slug}`, publicBackendUrl), {
-      cache: "no-store", redirect: "error", signal: publicAbortSignal(),
-    });
-    if (!response.ok) return null;
-    const data: unknown = await response.json();
-    if (!data || typeof data !== "object" || !("slug" in data) || data.slug !== site.slug ||
-        !("display_name" in data) || typeof data.display_name !== "string" ||
-        !("bio" in data) || typeof data.bio !== "string" || !data.bio.trim()) return null;
-    return { name: data.display_name, bio: data.bio };
-  } catch { return null; }
+/**
+ * The public site (navigation, social links, contact). Cached; every public page depends on it.
+ * Throws when the backend is unavailable and nothing is cached. Returns notFound when the
+ * profile has no published site settings.
+ */
+export async function getPublicSite(): Promise<Settled<PublicSite>> {
+  "use cache";
+  cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.site);
+  const slug = process.env.SITE_PROFILE_SLUG;
+  if (!slug || !/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) throw new Error("SITE_PROFILE_SLUG is not configured.");
+  const result = await fetchPublic(`/api/v1/public/site-settings/${slug}`, (value): value is Record<string, unknown> =>
+    validSitePayload(value, slug));
+  if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+  if (!result.ok) return result;
+  const data = result.data;
+  const visibleKeys: unknown[] = data.navigation as unknown[];
+  const navigation = NAVIGATION.filter((item) => visibleKeys.includes(item.key)).map((item) => item.key);
+  const social_links = (data.social_links as unknown[]).flatMap((entry: unknown) => {
+    if (!isRecord(entry) || typeof entry.label !== "string" || typeof entry.url !== "string") return [];
+    try {
+      const url = new URL(entry.url);
+      if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return [];
+      return [{ label: entry.label, url: url.href }];
+    } catch { return []; }
+  });
+  const contactRaw = isRecord(data.contact) ? data.contact : {};
+  const email = typeof contactRaw.email === "string" && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(contactRaw.email) ? contactRaw.email : "";
+  const whatsappRaw = typeof contactRaw.whatsapp === "string" ? contactRaw.whatsapp.replace(/\D/g, "") : "";
+  const whatsapp = /^\d{8,15}$/.test(whatsappRaw) ? whatsappRaw : "";
+  const location = typeof contactRaw.location === "string" ? contactRaw.location.slice(0, 200) : "";
+  return { ok: true, data: { slug, display_name: data.display_name as string, navigation, social_links, contact: { email, whatsapp, location } } };
 }
