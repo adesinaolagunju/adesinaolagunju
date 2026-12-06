@@ -21,7 +21,7 @@ RESOURCES = {'initiatives': Initiative, 'programmes': Programme, 'teaching': Tea
 COMMON = ('id', 'profile', 'title', 'slug', 'description', 'start_date', 'end_date', 'public_url', 'image',
           'video_id', 'video_rights_approved', 'attachment', 'attachment_rights_approved', 'metric_label',
           'metric_value', 'metric_verified', 'position', 'status', 'publish_at', 'revision')
-EXTRA = {'initiatives': (), 'programmes': ('initiative', 'launch_date', 'duration_weeks', 'areas', 'certificates'),
+EXTRA = {'initiatives': ('stage',), 'programmes': ('initiative', 'launch_date', 'duration_weeks', 'areas', 'certificates'),
          'teaching': ('programme',), 'speaking': ('location',), 'media': ('outlet',)}
 
 
@@ -46,6 +46,8 @@ def public_item(item, kind):
     if kind == 'programmes':
         data.update({'launch_date': item.launch_date, 'duration_weeks': item.duration_weeks,
                      'areas': item.areas, 'certificates': item.certificates})
+    if kind == 'initiatives':
+        data['stage'] = item.stage
     if kind == 'speaking':
         data['location'] = item.location
     if kind == 'media':

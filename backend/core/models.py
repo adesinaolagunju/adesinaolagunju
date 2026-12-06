@@ -1017,6 +1017,13 @@ class ProfessionalContent(Publication):
 
 
 class Initiative(ProfessionalContent):
+    class Stage(models.TextChoices):
+        ACTIVE = 'active', 'Active'
+        EXPERIMENT = 'experiment', 'Experiment'
+        FUTURE = 'future', 'Future'
+
+    stage = models.CharField(max_length=12, choices=Stage.choices, default=Stage.ACTIVE)
+
     class Meta:
         constraints = [models.UniqueConstraint(fields=['profile', 'slug'], name='unique_initiative_slug')]
 
@@ -1100,6 +1107,11 @@ class Service(Publication):
     enquiry_url = models.URLField(max_length=500, blank=True)
     available = models.BooleanField(default=False)
     position = models.PositiveIntegerField(default=0)
+    deliverables = models.TextField(blank=True, help_text='One deliverable per line.')
+    technologies = models.TextField(blank=True, help_text='One technology per line.')
+    related_projects = models.ManyToManyField('Project', blank=True, related_name='services')
+    enquiry_type = models.CharField(max_length=20, choices=[('web_project', 'Web project'), ('mobile_app', 'Mobile app'),
+                                                             ('other', 'Other')], default='other')
     objects = models.Manager()
     public = ChildPublishedManager()
 
@@ -1115,7 +1127,16 @@ class Service(Publication):
 
 
 class ContactMessage(Timestamped):
+    class EnquiryType(models.TextChoices):
+        WEB_PROJECT = 'web_project', 'Web project'
+        MOBILE_APP = 'mobile_app', 'Mobile app'
+        JOB = 'job', 'Job'
+        COLLABORATION = 'collaboration', 'Collaboration'
+        TEACHING_SPEAKING = 'teaching_speaking', 'Teaching or speaking'
+        OTHER = 'other', 'Other'
+
     submission_key = models.UUIDField(unique=True, default=uuid.uuid4, editable=False)
+    enquiry_type = models.CharField(max_length=20, choices=EnquiryType.choices, default=EnquiryType.OTHER)
     name = models.CharField(max_length=120)
     email = models.EmailField(max_length=254)
     subject = models.CharField(max_length=180)

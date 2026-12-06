@@ -12,11 +12,16 @@ from rest_framework.views import APIView
 from .auth_views import ProtectedView
 from .content_views import Conflict
 from .delete_services import delete_permanently, permanent_requested
-from .models import ContentAudit, Influence, Service, SiteProfile, SiteSettings
+from .models import ContentAudit, Influence, Project, Service, SiteProfile, SiteSettings
 
 MODELS = {'influences': Influence, 'services': Service}
 PUBLIC_FIELDS = {'influences': ('name', 'slug', 'contribution', 'category', 'public_url', 'book_title', 'book_url', 'position'),
-                 'services': ('name', 'slug', 'contribution', 'category', 'public_url', 'enquiry_url', 'available', 'position')}
+                 'services': ('name', 'slug', 'contribution', 'category', 'public_url', 'enquiry_url', 'available', 'position',
+                              'deliverables', 'technologies', 'related_projects', 'enquiry_type')}
+
+
+def lines(text):
+    return [line.strip() for line in (text or '').splitlines() if line.strip()][:50]
 
 
 class PublicInfluenceSerializer(serializers.ModelSerializer):
@@ -27,16 +32,36 @@ class PublicInfluenceSerializer(serializers.ModelSerializer):
 
 
 class PublicServiceSerializer(serializers.ModelSerializer):
+    """Published services only (the view queries `Service.public`). `summary` is the stored `contribution`."""
+    summary = serializers.CharField(source='contribution', read_only=True)
     enquiry_url = serializers.SerializerMethodField()
+    deliverables = serializers.SerializerMethodField()
+    technologies = serializers.SerializerMethodField()
+    related_projects = serializers.SerializerMethodField()
 
     class Meta:
         model = Service
-        fields = PUBLIC_FIELDS['services']
+        fields = ('name', 'slug', 'summary', 'category', 'public_url', 'enquiry_url', 'available', 'position',
+                  'deliverables', 'technologies', 'related_projects', 'enquiry_type')
         read_only_fields = fields
 
     @extend_schema_field(serializers.URLField(allow_blank=True))
     def get_enquiry_url(self, obj):
         return obj.enquiry_url if obj.available else ''
+
+    @extend_schema_field(serializers.ListField(child=serializers.CharField()))
+    def get_deliverables(self, obj):
+        return lines(obj.deliverables)
+
+    @extend_schema_field(serializers.ListField(child=serializers.CharField()))
+    def get_technologies(self, obj):
+        return lines(obj.technologies)
+
+    @extend_schema_field(serializers.ListField(child=serializers.DictField()))
+    def get_related_projects(self, obj):
+        # Only public projects of the same profile; drafts and private work are never listed.
+        projects = Project.public.filter(profile=obj.profile, pk__in=obj.related_projects.values('pk')).order_by('id')
+        return [{'title': project.title, 'slug': project.slug} for project in projects]
 
 
 class PublicInfluenceListSerializer(serializers.Serializer):
@@ -80,6 +105,15 @@ def serializer_for(kind):
             fields = ('id', 'profile') + PUBLIC_FIELDS[kind] + (('private_note',) if kind == 'influences' else ()) + (
                 'status', 'publish_at', 'revision')
             read_only_fields = ('id', 'revision')
+
+        def validate(self, attrs):
+            attrs = super().validate(attrs)
+            projects = attrs.get('related_projects')
+            if projects is not None and kind == 'services':
+                profile = attrs.get('profile') or (self.instance.profile if self.instance else None)
+                if any(project.profile_id != getattr(profile, 'pk', None) for project in projects):
+                    raise serializers.ValidationError({'related_projects': 'Choose projects from this profile.'})
+            return attrs
     return AdminSerializer
 
 
@@ -91,6 +125,7 @@ def model_for(kind):
 
 def persist(actor, serializer, item=None):
     values = dict(serializer.validated_data)
+    related = values.pop('related_projects', None)
     if item:
         if values.get('profile', item.profile) != item.profile:
             raise ValidationError('Profile cannot be changed.')
@@ -105,6 +140,8 @@ def persist(actor, serializer, item=None):
     except DjangoValidationError as exc:
         raise ValidationError(exc.messages) from None
     item.save()
+    if related is not None:
+        item.related_projects.set(related)
     ContentAudit.objects.create(actor=actor, profile=item.profile, event='updated', revision=item.revision,
                                 entity_type=item._meta.model_name, entity_id=item.pk)
     return item

@@ -33,6 +33,8 @@ class ContactInputSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=120)
     email = serializers.EmailField(max_length=254)
     subject = serializers.CharField(max_length=180)
+    enquiry_type = serializers.ChoiceField(choices=ContactMessage.EnquiryType.choices,
+                                           default=ContactMessage.EnquiryType.OTHER)
     message = serializers.CharField(min_length=10, max_length=5000)
     consent = serializers.BooleanField()
     website = serializers.CharField(required=False, allow_blank=True, max_length=200, write_only=True)
@@ -53,7 +55,7 @@ class ContactAcceptedSerializer(serializers.Serializer):
 class ContactAdminSerializer(serializers.ModelSerializer):
     class Meta:
         model = ContactMessage
-        fields = ('id', 'name', 'email', 'subject', 'message', 'consent', 'status', 'delivery_state',
+        fields = ('id', 'name', 'email', 'subject', 'enquiry_type', 'message', 'consent', 'status', 'delivery_state',
                   'created_at', 'updated_at', 'delivery_attempted_at', 'delivered_at')
         read_only_fields = fields
 
@@ -79,7 +81,9 @@ def notify(message_id):
             raise ValueError('Provider not configured')
         validate_email(sender)
         validate_email(receiver)
-        payload = {'from': sender, 'to': [receiver], 'reply_to': item.email, 'subject': 'Website contact: ' + item.subject,
+        label = ContactMessage.EnquiryType(item.enquiry_type).label
+        payload = {'from': sender, 'to': [receiver], 'reply_to': item.email,
+                   'subject': f'[{label}] New enquiry from {item.name}',
                    'text': f'Name: {item.name}\nEmail: {item.email}\n\n{item.message}'}
         req = urllib.request.Request('https://api.resend.com/emails', method='POST',
             data=json.dumps(payload).encode(), headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json',
