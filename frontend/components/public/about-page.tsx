@@ -34,14 +34,15 @@ export async function AboutPage() {
   const chapters = sections.filter((item) => item.kind === "chapter");
   const milestones = sections.filter((item) => item.kind === "milestone");
   const philosophy = sections.filter((item) => ["philosophy", "value", "mission", "vision"].includes(item.kind));
+  const pillars = sections.filter((item) => item.kind === "pillar");
   const acknowledgements = sections.filter((item) => item.kind === "acknowledgement");
   const influences = influenceResult.ok ? influenceResult.data : [];
-  // Identity pillars are not part of the public identity payload, so there is no #pillars section.
   const anchors: Anchor[] = [
     { id: "introduction", label: "Introduction" },
     ...(chapters.length ? [{ id: "story", label: "Story" }] : []),
     ...(milestones.length ? [{ id: "timeline", label: "Timeline" }] : []),
     ...(philosophy.length ? [{ id: "philosophy", label: "Philosophy" }] : []),
+    ...(pillars.length ? [{ id: "pillars", label: "Pillars" }] : []),
     ...(influences.length ? [{ id: "influences", label: "Influences" }] : []),
   ];
   const portrait = safeMediaUrl(identity.portrait?.url);
@@ -91,6 +92,14 @@ export async function AboutPage() {
         <h3 className="mt-2 text-2xl font-semibold">{item.title}</h3>
         {item.body && <p className="ds-prose mt-4 whitespace-pre-wrap">{item.body}</p>}
       </article>)}
+    </section>}
+
+    {pillars.length > 0 && <section id="pillars" className="scroll-mt-28 mt-16">
+      <h2 className="text-3xl font-semibold">Pillars</h2>
+      <ul className="mt-6 grid gap-4 sm:grid-cols-3">{pillars.map((item) => <li key={item.slug} id={`pillar-${item.slug}`} className="ds-card">
+        <h3 className="text-xl font-semibold">{item.title}</h3>
+        {item.body && <p className="mt-2 whitespace-pre-wrap">{item.body}</p>}
+      </li>)}</ul>
     </section>}
 
     {influences.length > 0 && <section id="influences" className="scroll-mt-28 mt-16">

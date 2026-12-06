@@ -514,9 +514,10 @@ export interface components {
          *     * `vision` - Vision
          *     * `philosophy` - Philosophy
          *     * `milestone` - Timeline milestone
+         *     * `pillar` - Identity pillar
          * @enum {string}
          */
-        IdentityPublicKindEnum: "chapter" | "acknowledgement" | "value" | "mission" | "vision" | "philosophy" | "milestone";
+        IdentityPublicKindEnum: "chapter" | "acknowledgement" | "value" | "mission" | "vision" | "philosophy" | "milestone" | "pillar";
         /**
          * @description * `about` - about
          *     * `experience` - experience

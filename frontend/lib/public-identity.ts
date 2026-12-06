@@ -5,7 +5,7 @@ import { getPublicSite } from "@/lib/public-site";
 import { PUBLIC_TAGS } from "@/lib/public-tags";
 
 export type IdentitySection = {
-  kind: "chapter" | "acknowledgement" | "value" | "mission" | "vision" | "philosophy" | "milestone";
+  kind: "chapter" | "acknowledgement" | "value" | "mission" | "vision" | "philosophy" | "milestone" | "pillar";
   slug: string; title: string; body: string; position: number;
   date_precision: "" | "year" | "month" | "day"; year: number | null; month: number | null; day: number | null;
 };
