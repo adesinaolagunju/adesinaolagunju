@@ -17,6 +17,7 @@ from .career_pdf import PdfLines
 from .career_serializers import PublicCareerSerializer
 from .career_services import CredentialImportError, clean_instance, find_overlaps, import_credentials, set_media_usage
 from .content_views import Conflict
+from .delete_services import delete_permanently, permanent_requested
 from .models import (Article, CareerOrganization, ContentAudit, Credential, Education, Experience, IdentitySection,
                      MediaUsage, SiteProfile, SiteSettings, Skill, SkillGroup,
                      partial_date_bounds as date_bounds, validate_lines)
@@ -429,6 +430,10 @@ class CareerAdminDetail(ProtectedView):
         item = model.objects.select_for_update().filter(pk=pk).first()
         if not item:
             raise Http404
+        if permanent_requested(request):
+            delete_permanently(item=item, actor=request.user,
+                               expected_revision=request.data.get('expected_revision'))
+            return Response(status=204, headers={'Cache-Control': 'private, no-store'})
         if request.data.get('expected_revision') != item.revision:
             raise Conflict
         item.status = 'archived'

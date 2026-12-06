@@ -1,14 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useParams } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Breadcrumbs } from "@/components/design-system/primitives";
 import { useUnsavedChanges } from "@/components/admin/crud";
+import { PermanentDeleteButton } from "@/components/admin/permanent-delete";
 import { StatusChip } from "@/components/admin/status-chip";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import { MediaLibrary, type MediaAsset } from "@/components/admin/media-library";
 import { studioRequest, StudioError } from "@/lib/studio-client";
-import { toLocalDateTime, toUtcDateTime } from "@/lib/dates";
+import { nowLocalDateTime, toLocalDateTime, toUtcDateTime } from "@/lib/dates";
 import type { PublicationStatus } from "@/lib/content";
 
 type Resource = "organizations" | "education" | "experiences" | "skill-groups" | "skills" | "credentials";
@@ -149,13 +150,23 @@ function payloadFor(resource: Resource, form: Form, selected: Item | null, profi
   return payload;
 }
 
+type CareerTab = Resource | "import";
+const CAREER_TABS: CareerTab[] = [...resources.map((item) => item.key), "import"];
+function parseCareerTab(value: string | null): CareerTab {
+  return CAREER_TABS.includes(value as CareerTab) ? (value as CareerTab) : "organizations";
+}
+
 export function CareerEditor() {
   const { id } = useParams<{ id: string }>();
-  const [resource, setResource] = useState<Resource>("organizations");
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const activeTab = parseCareerTab(searchParams.get("tab"));
+  const resource: Resource = activeTab === "import" ? "credentials" : activeTab;
   const [items, setItems] = useState<Item[]>([]);
   const [selected, setSelected] = useState<Item | null>(null);
-  const [form, setForm] = useState<Form>(emptyForm("organizations"));
-  const [initial, setInitial] = useState<Form>(emptyForm("organizations"));
+  const [form, setForm] = useState<Form>(emptyForm(resource));
+  const [initial, setInitial] = useState<Form>(emptyForm(resource));
   const [organizations, setOrganizations] = useState<Choice[]>([]);
   const [skillGroups, setSkillGroups] = useState<Choice[]>([]);
   const [skills, setSkills] = useState<Choice[]>([]);
@@ -168,6 +179,17 @@ export function CareerEditor() {
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   useUnsavedChanges(dirty);
   const endpoint = `/api/studio/career-${resource}`;
+
+  function setTab(next: CareerTab) {
+    if (next === activeTab) return;
+    if (dirty && !window.confirm("Discard unsaved changes?")) return;
+    const nextResource: Resource = next === "import" ? "credentials" : next;
+    const blank = emptyForm(nextResource);
+    setSelected(null); setForm(blank); setInitial(blank); setError(""); setMessage("");
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", next);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }
 
   const load = useCallback(async () => {
     try {
@@ -213,11 +235,7 @@ export function CareerEditor() {
     })();
     return () => { active = false; };
   }, [endpoint, id]);
-  function switchResource(next: Resource) {
-    if (dirty && !window.confirm("Discard unsaved changes?")) return;
-    setResource(next); setSelected(null);
-    const blank = emptyForm(next); setForm(blank); setInitial(blank); setError(""); setMessage("");
-  }
+
   function select(item: Item | null) {
     if (dirty && !window.confirm("Discard unsaved changes?")) return;
     const next = item ? asForm(item) : emptyForm(resource);
@@ -242,12 +260,24 @@ export function CareerEditor() {
     } finally { setSaving(false); }
   }
   async function archive(item: Item) {
-    if (!window.confirm("Archive this item? It will no longer appear publicly and cannot be permanently deleted here.")) return;
+    if (!window.confirm("Archive this item? It will no longer appear publicly. You can still delete it permanently later.")) return;
     try {
       await studioRequest(`${endpoint}/${item.id}`, "DELETE", { expected_revision: item.revision });
       if (selected?.id === item.id) { const blank = emptyForm(resource); setSelected(null); setForm(blank); setInitial(blank); }
       toast("Item archived."); await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to archive this item."); }
+  }
+  async function removePermanently(item: Item) {
+    try {
+      await studioRequest(`${endpoint}/${item.id}`, "DELETE", {
+        expected_revision: item.revision, permanent: true, confirm: true,
+      });
+      if (selected?.id === item.id) { const blank = emptyForm(resource); setSelected(null); setForm(blank); setInitial(blank); }
+      toast("Item permanently deleted."); await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to delete this item permanently.");
+      throw reason;
+    }
   }
   async function runImport(dryRun: boolean) {
     setError(""); setMessage("");
@@ -273,13 +303,13 @@ export function CareerEditor() {
       <p className="ds-muted mt-2">Content is private by default. Public visibility requires explicit approval, publication and a due time.</p></header>
     <div className="ds-tabs" role="tablist" aria-label="Career content types">
       {[...resources.map((item) => ({ key: item.key as string, label: item.label })), { key: "import", label: "Import" }].map((item) => (
-        <button key={item.key} type="button" role="tab" aria-selected={(item.key === "import" ? "import" : resource) === item.key}
-          className="ds-tab" data-studio-navigation onClick={() => item.key === "import" ? switchResource("credentials") : switchResource(item.key as Resource)}>{item.label}</button>
+        <button key={item.key} type="button" role="tab" aria-selected={activeTab === item.key}
+          className="ds-tab" data-studio-navigation onClick={() => setTab(item.key as CareerTab)}>{item.label}</button>
       ))}
     </div>
     {error && <div role="alert" className="ds-card">{error} <button type="button" className="ds-link" onClick={() => void load()}>Retry</button></div>}
     {message && <p role="status" className="ds-card text-sm">{message}</p>}
-    {resource === "credentials" && <section className="ds-card space-y-3">
+    {activeTab === "import" && <section className="ds-card space-y-3">
       <h2 className="text-xl font-semibold">Credential import</h2>
       <p className="ds-muted text-sm">Paste an explicit JSON list. Validation and import create private drafts only; duplicates are skipped by slug.</p>
       <label className="ds-label" htmlFor="credential-import">Credential JSON</label>
@@ -302,6 +332,8 @@ export function CareerEditor() {
             <p className="ds-muted mt-2 text-xs">Revision {item.revision}{item.is_confidential === true ? " · confidential" : ""}
               {Array.isArray(item.overlapping_ids) && item.overlapping_ids.length > 0 ? ` · overlaps ${item.overlapping_ids.join(", ")}` : ""}</p>
             <button type="button" className="ds-link mt-2 text-sm" aria-label={`Archive entry ${item.id}`} onClick={() => void archive(item)}>Archive</button>
+            <PermanentDeleteButton itemName={str(item, "role") || str(item, "degree") || str(item, "title") || str(item, "name") || `Entry ${item.id}`}
+              onDelete={() => removePermanently(item)} />
           </li>)}</ul>}
       </section>
       <section className="ds-card">
@@ -346,6 +378,7 @@ export function CareerEditor() {
           <label className="ds-label md:col-span-2" htmlFor="career-publish">Publish at (your local time)
             <input id="career-publish" className="ds-input" type="datetime-local" value={str(form, "publish_local")}
               onChange={(event) => setForm({ ...form, publish_local: event.target.value })} /></label>
+          <div className="md:col-span-2"><button type="button" className="ds-link" onClick={() => setForm({ ...form, publish_local: nowLocalDateTime() })}>Set publish time to now</button><span className="ds-muted text-sm"> — fills the publish time with the current local time. You still need to save the entry.</span></div>
           <div className="flex flex-wrap items-center gap-3 md:col-span-2"><button type="submit" disabled={saving || !dirty} className="ds-button ds-button-primary">{saving ? "Saving…" : "Save entry"}</button>
             {dirty && <span className="ds-muted text-sm">Unsaved changes</span>}</div>
         </form>

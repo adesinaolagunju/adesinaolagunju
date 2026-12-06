@@ -12,13 +12,6 @@ from .search_views import PublicSearchView
 from .seo_views import PublicStructuredIdentityView
 from .knowledge_views import PublicDiscoveryView
 from .contact_views import ContactSubmitView, ContactInboxView, ContactInboxDetailView, ContactRetryView
-from .newsletter_views import (SubscribeView, NewsletterTokenView, NewsletterSubscribersView,
-                               NewsletterCampaignsView, NewsletterCampaignDetailView,
-                               NewsletterSubscriberDetailView, NewsletterExportView, NewsletterCampaignActionView,
-                               NewsletterReplacementView, NewsletterResendView, NewsletterCampaignDeliveriesView,
-                               NewsletterOutboxView, NewsletterOneClickView, NewsletterOverviewView,
-                                NewsletterSuppressionsView, NewsletterSuppressionDetailView, NewsletterConfigView,
-                                NewsletterDeliveriesView, NewsletterDeliveryRetryView, NewsletterStatusView)
 from .professional_views import PublicProfessionalList, ProfessionalAdminList, ProfessionalAdminDetail
 from .influences_views import PublicInfluenceView, PublicServiceView, EditorialAdminList, EditorialAdminDetail
 from .gallery_views import (PublicGalleryView, PublicGalleryDetailView, GalleryAdminEntries, GalleryAdminEntry,
@@ -66,13 +59,6 @@ public_patterns = ([
     path('structured-identity/<slug:slug>', PublicStructuredIdentityView.as_view(), name='structured-identity'),
     path('discovery/<slug:slug>', PublicDiscoveryView.as_view(), name='discovery'),
     path('contact', ContactSubmitView.as_view(), name='contact'),
-    path('newsletter/status', NewsletterStatusView.as_view(), name='newsletter-status'),
-    path('newsletter/subscribe', SubscribeView.as_view(), name='newsletter-subscribe'),
-    path('newsletter/confirm', NewsletterTokenView.as_view(), {'purpose': 'confirm'}, name='newsletter-confirm'),
-    path('newsletter/unsubscribe', NewsletterTokenView.as_view(), {'purpose': 'unsubscribe'}, name='newsletter-unsubscribe'),
-    path('newsletter/replacement', NewsletterReplacementView.as_view(), name='newsletter-replacement'),
-    path('newsletter/resend', NewsletterResendView.as_view(), name='newsletter-resend'),
-    path('newsletter/one-click/<str:token>', NewsletterOneClickView.as_view(), name='newsletter-one-click'),
     path('analytics/event', AnalyticsIngestView.as_view(), name='analytics-event'),
     path('privacy', PublicPrivacyView.as_view(), name='privacy'),
 ], 'public')
@@ -106,20 +92,6 @@ admin_patterns = ([
     path('media', MediaListView.as_view(), name='media-list'),
     path('media/<int:pk>', MediaDetailView.as_view(), name='media-detail'),
     path('contact/messages', ContactInboxView.as_view(), name='contact-inbox'),
-    path('newsletter/subscribers', NewsletterSubscribersView.as_view(), name='newsletter-subscribers'),
-    path('newsletter/subscribers/export', NewsletterExportView.as_view(), name='newsletter-export'),
-    path('newsletter/subscribers/<int:pk>', NewsletterSubscriberDetailView.as_view(), name='newsletter-subscriber'),
-    path('newsletter/campaigns', NewsletterCampaignsView.as_view(), name='newsletter-campaigns'),
-    path('newsletter/campaigns/<int:pk>', NewsletterCampaignDetailView.as_view(), name='newsletter-campaign-detail'),
-    path('newsletter/campaigns/<int:pk>/action', NewsletterCampaignActionView.as_view(), name='newsletter-campaign-action'),
-    path('newsletter/campaigns/<int:pk>/deliveries', NewsletterCampaignDeliveriesView.as_view(), name='newsletter-campaign-deliveries'),
-    path('newsletter/outbox', NewsletterOutboxView.as_view(), name='newsletter-outbox'),
-    path('newsletter/overview', NewsletterOverviewView.as_view(), name='newsletter-overview'),
-    path('newsletter/suppressions', NewsletterSuppressionsView.as_view(), name='newsletter-suppressions'),
-    path('newsletter/suppressions/<int:pk>', NewsletterSuppressionDetailView.as_view(), name='newsletter-suppression'),
-    path('newsletter/config', NewsletterConfigView.as_view(), name='newsletter-config'),
-    path('newsletter/deliveries', NewsletterDeliveriesView.as_view(), name='newsletter-deliveries'),
-    path('newsletter/deliveries/<int:pk>/retry', NewsletterDeliveryRetryView.as_view(), name='newsletter-delivery-retry'),
     path('contact/messages/<int:pk>', ContactInboxDetailView.as_view(), name='contact-message'),
     path('contact/messages/<int:pk>/retry', ContactRetryView.as_view(), name='contact-retry'),
     path('gallery/entries', GalleryAdminEntries.as_view(), name='gallery-entries'),

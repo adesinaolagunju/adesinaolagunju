@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MediaLibrary } from "@/components/admin/media-library";
+import { PermanentDeleteButton } from "@/components/admin/permanent-delete";
 import { studioRequest } from "@/lib/studio-client";
-import { toLocalDateTime } from "@/lib/dates";
+import { nowLocalDateTime, toLocalDateTime } from "@/lib/dates";
 
 type Kind = "initiatives" | "programmes" | "teaching" | "speaking" | "media";
 type Item = { id: number; revision: number; profile: number; title: string; slug: string; description: string;
@@ -14,8 +16,19 @@ type Item = { id: number; revision: number; profile: number; title: string; slug
   certificates?: string[]; location?: string; outlet?: string };
 type Profile = { id: number; display_name: string };
 
+const KINDS: Kind[] = ["initiatives", "programmes", "teaching", "speaking", "media"];
+function parseKind(v: string | null): Kind { return KINDS.includes(v as Kind) ? (v as Kind) : "initiatives"; }
+
 export function ProfessionalEditor() {
-  const [kind, setKind] = useState<Kind>("initiatives");
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const kind = parseKind(searchParams.get("tab"));
+  function setKind(next: Kind) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", next);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }
   const [items, setItems] = useState<Item[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [profile, setProfile] = useState(0);
@@ -59,16 +72,29 @@ export function ProfessionalEditor() {
     try { await studioRequest(`/api/studio/professional-${kind}/${item.id}`, "DELETE", { expected_revision: item.revision }); await load(); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to archive."); }
   }
+  async function removePermanently(item: Item) {
+    try {
+      await studioRequest(`/api/studio/professional-${kind}/${item.id}`, "DELETE", {
+        expected_revision: item.revision, permanent: true, confirm: true,
+      });
+      if (editing?.id === item.id) select(null);
+      setMessage("Entry permanently deleted."); await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to delete permanently.");
+      throw reason;
+    }
+  }
   return <div className="space-y-7"><h1 className="text-3xl font-semibold">Initiatives, teaching and speaking</h1>
     <p className="ds-muted">Only explicitly approved records are public. Do not add unverified claims or media without rights.</p>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
-    <label className="ds-label">Content type<select className="ds-input" value={kind} onChange={(e) => { setKind(e.target.value as Kind); select(null); }}>
+    <label className="ds-label">Content type<select className="ds-input" value={kind} onChange={(e) => { select(null); setKind(e.target.value as Kind); }}>
       <option value="initiatives">Initiatives</option><option value="programmes">Programmes</option><option value="teaching">Teaching resources</option>
       <option value="speaking">Speaking events</option><option value="media">Media appearances</option></select></label>
     <section className="ds-card"><h2 className="text-xl font-semibold">Entries</h2><ul className="mt-4 grid gap-3">{items.map((item) =>
       <li key={item.id} className="flex flex-wrap gap-3">{item.title} · {item.status}
         <button className="ds-link" type="button" onClick={() => { setProfile(item.profile); select(item); }}>Edit</button>
-        <button className="ds-link" type="button" onClick={() => void archive(item)}>Archive</button></li>)}</ul></section>
+        <button className="ds-link" type="button" onClick={() => void archive(item)}>Archive</button>
+        <PermanentDeleteButton itemName={item.title} onDelete={() => removePermanently(item)} /></li>)}</ul></section>
     <section className="ds-card"><h2 className="text-xl font-semibold">{editing ? "Edit entry" : "New entry"}</h2>
       <form key={`${kind}-${editing?.id ?? "new"}`} onSubmit={save} className="mt-4 grid gap-4">
         <label className="ds-label">Profile<select className="ds-input" value={profile} disabled={!!editing} onChange={(e) => setProfile(Number(e.target.value))} required>
@@ -93,7 +119,8 @@ export function ProfessionalEditor() {
         <label><input type="checkbox" name="metric_verified" defaultChecked={editing?.metric_verified} /> Metric verified</label>
         <label className="ds-label">Status<select name="status" className="ds-input" defaultValue={editing?.status ?? "draft"}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
         <label><input type="checkbox" name="approved" defaultChecked={editing?.approved} /> Approved for publication</label>
-        <label className="ds-label">Publish at (local time)<input className="ds-input" type="datetime-local" name="publish_at" defaultValue={toLocalDateTime(editing?.publish_at ?? null)} /></label>
+        <label className="ds-label">Publish at (local time)<input id="professional-publish-at" className="ds-input" type="datetime-local" name="publish_at" defaultValue={toLocalDateTime(editing?.publish_at ?? null)} /></label>
+        <div><button type="button" className="ds-link" onClick={() => { const el = document.getElementById("professional-publish-at") as HTMLInputElement | null; if (el) el.value = nowLocalDateTime(); }}>Set publish time to now</button><span className="ds-muted text-sm"> — fill with current local time, then save.</span></div>
         <button className="ds-button ds-button-primary" disabled={!profile}>Save</button>
         {editing && <button type="button" className="ds-link" onClick={() => select(null)}>Cancel edit</button>}
       </form></section>

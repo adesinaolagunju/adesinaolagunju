@@ -52,7 +52,7 @@ export async function authRequest(action: Action, body?: unknown, access?: strin
   if (!secret) return null;
   const read = action === "me" || action === "security";
   try {
-    return await fetch(new URL(`/api/v1/admin/auth/${paths[action]}`, process.env.BACKEND_URL ?? "http://localhost:8000"), {
+    return await fetch(new URL(`/api/v1/admin/auth/${paths[action]}`, process.env.BACKEND_URL ?? "http://localhost:8001"), {
       method: read ? "GET" : "POST",
       headers: {
         "Content-Type": "application/json",

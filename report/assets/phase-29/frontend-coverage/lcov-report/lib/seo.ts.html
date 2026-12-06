@@ -243,7 +243,7 @@ type Identity = {
 <span class="cstat-no" title="statement not covered" >  if (!site) return null;</span>
 <span class="cstat-no" title="statement not covered" >  try {</span>
 <span class="cstat-no" title="statement not covered" >    const response = await fetch(new URL(`/api/v1/public/structured-identity/${encodeURIComponent(site.slug)}`,</span>
-<span class="cstat-no" title="statement not covered" >      process.env.BACKEND_URL ?? "http://localhost:8000"), { cache: "no-store", signal: AbortSignal.timeout(3000) });</span>
+<span class="cstat-no" title="statement not covered" >      process.env.BACKEND_URL ?? "http://localhost:8001"), { cache: "no-store", signal: AbortSignal.timeout(3000) });</span>
 <span class="cstat-no" title="statement not covered" >    if (!response.ok) return null;</span>
 <span class="cstat-no" title="statement not covered" >    const data = await response.json() as Identity;</span>
 <span class="cstat-no" title="statement not covered" >    return data.slug === site.slug &amp;&amp; Array.isArray(data.same_as) &amp;&amp; Array.isArray(data.education)</span>

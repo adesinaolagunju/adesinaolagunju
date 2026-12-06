@@ -15,7 +15,7 @@ const endpoints: Record<HealthCheck, string> = {
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function getHealth(check: HealthCheck): Promise<ApiResult> {
-  const baseUrl = process.env.BACKEND_URL ?? "http://localhost:8000";
+  const baseUrl = process.env.BACKEND_URL ?? "http://localhost:8001";
   try {
     const response = await fetch(new URL(endpoints[check], baseUrl), {
       method: "GET",

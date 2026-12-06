@@ -9,24 +9,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ reso
   if (!target) return Response.json({ error: "Not found." }, { status: 404 });
   const input = new URL(request.url).searchParams;
   const query = new URLSearchParams();
-  if (resource === "newsletter-subscribers") {
-    for (const key of ["search", "status", "from", "to", "sort", "page"]) {
-      const value = input.get(key);
-      if (value) query.set(key, value.slice(0, 254));
-    }
-  }
-  if (resource === "newsletter-suppressions") {
-    for (const key of ["search", "reason", "page"]) {
-      const value = input.get(key);
-      if (value) query.set(key, value.slice(0, 254));
-    }
-  }
-  if (resource === "newsletter-deliveries") {
-    for (const key of ["search", "state", "campaign", "page"]) {
-      const value = input.get(key);
-      if (value) query.set(key, value.slice(0, 254));
-    }
-  }
   if (resource === "profiles") {
     for (const key of ["status", "search", "page"]) {
       const value = input.get(key);

@@ -22,12 +22,14 @@ os.environ.update({
     'ALLOWED_HOSTS': '127.0.0.1,localhost',
 })
 os.environ.pop('DATABASE_URL', None)
+if not os.environ.get('POSTGRES_TEST_URL'):
+    raise SystemExit('POSTGRES_TEST_URL is required for integration auth tests (PostgreSQL only).')
+if not os.environ.get('TEST_DATABASE_NAME', '').startswith('test_'):
+    raise SystemExit('TEST_DATABASE_NAME must be a separate name starting with test_.')
 
 import django  # noqa: E402
 from django.conf import settings  # noqa: E402
 
-temp = tempfile.TemporaryDirectory(prefix='auth-test-', dir='/tmp/opencode')
-settings.DATABASES['default']['NAME'] = str(Path(temp.name) / 'isolated.sqlite3')
 django.setup()
 settings.CLOUDINARY_CLOUD_NAME = 'test-cloud'
 settings.CLOUDINARY_API_KEY = 'test-key'

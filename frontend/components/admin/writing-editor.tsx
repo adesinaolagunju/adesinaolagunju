@@ -6,11 +6,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Breadcrumbs, Card } from "@/components/design-system/primitives";
 import { useUnsavedChanges } from "@/components/admin/crud";
 import { MediaLibrary } from "@/components/admin/media-library";
+import { PermanentDeleteButton } from "@/components/admin/permanent-delete";
 import { RichTextEditor, type AutosaveState } from "@/components/admin/rich-text-editor";
 import { StatusChip } from "@/components/admin/status-chip";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import { StudioError, studioRequest } from "@/lib/studio-client";
-import { toLocalDateTime, toUtcDateTime } from "@/lib/dates";
+import { nowLocalDateTime, toLocalDateTime, toUtcDateTime } from "@/lib/dates";
 import { documentPlainText, emptyDocument, isSafeHttpUrl, parseDocument, sanitizeDocument,
          type AdminArticle, type AdminArticleRevision, type AdminReference, type AdminTaxonomy,
          type ArticlePreview, type TiptapDocument } from "@/lib/writing";
@@ -299,6 +300,20 @@ export function WritingEditor({ id }: { id?: number }) {
     }
   }
 
+  async function removePermanently() {
+    if (!selected) return;
+    try {
+      await studioRequest(`/api/studio/writing-articles/${selected.id}`, "DELETE", {
+        expected_revision: selected.revision, permanent: true, confirm: true,
+      });
+      toast("Article permanently deleted.");
+      router.push("/admin/writing");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to delete this article permanently.");
+      throw reason;
+    }
+  }
+
   async function previewArticle(mode: "saved" | "unsaved") {
     if (!selected) return;
     setPreviewMode(mode);
@@ -356,6 +371,23 @@ export function WritingEditor({ id }: { id?: number }) {
     }
   }
 
+  async function removeTaxonomyPermanently(kind: "category" | "tag", item: AdminTaxonomy) {
+    try {
+      await studioRequest(`/api/studio/writing-${kind === "category" ? "categories" : "tags"}/${item.id}`, "DELETE", {
+        expected_revision: item.revision, permanent: true, confirm: true,
+      });
+      const [categoryData, tagData] = await loadTaxonomies();
+      setCategories(categoryData.results);
+      setTags(tagData.results);
+      if (kind === "category" && form.category === item.id) set("category", null);
+      if (kind === "tag") set("tags", form.tags.filter((value) => value !== item.id));
+      toast(`${kind === "category" ? "Category" : "Tag"} permanently deleted.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to delete taxonomy permanently.");
+      throw reason;
+    }
+  }
+
   function addReference() {
     set("references", [...form.references, {
       label: "", url: "", kind: "other", note: "", is_public: false, position: form.references.length,
@@ -399,6 +431,7 @@ export function WritingEditor({ id }: { id?: number }) {
         <button type="button" className="ds-button ds-button-secondary" data-testid="preview-unsaved"
           onClick={() => void previewArticle("unsaved")}>Preview unsaved</button>
         <button type="button" className="ds-button ds-button-secondary" onClick={() => void archive()}>Archive</button>
+        <PermanentDeleteButton itemName={selected.title} onDelete={removePermanently} label="Delete permanently" />
       </>}<Link className="ds-button ds-button-secondary" href="/admin/writing" data-studio-navigation>Back to list</Link></div>
     </header>
 
@@ -471,6 +504,7 @@ export function WritingEditor({ id }: { id?: number }) {
             <label className="ds-label">Status<select className="ds-input" value={form.status} onChange={(event) => set("status", event.target.value as Form["status"])}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
             <label className="ds-check"><input type="checkbox" checked={form.approved} onChange={(event) => set("approved", event.target.checked)} /> Approved for publication</label>
             <label className="ds-label">Publish at<input className="ds-input" type="datetime-local" value={form.publish_local} onChange={(event) => set("publish_local", event.target.value)} /></label>
+            <div><button type="button" className="ds-link" onClick={() => set("publish_local", nowLocalDateTime())}>Set publish time to now</button><span className="ds-muted text-sm"> — fills the publish time with the current local time. You still need to save or publish.</span></div>
             <p className="ds-muted text-sm">Future dates remain private until due; no background worker is required.</p>
             <label className="ds-check"><input type="checkbox" checked={form.featured} onChange={(event) => set("featured", event.target.checked)} /> Featured article</label>
             <label className="ds-label">Featured order<input className="ds-input" type="number" min={0} max={9999} value={form.featured_order} onChange={(event) => set("featured_order", Number(event.target.value))} /></label>
@@ -506,6 +540,21 @@ export function WritingEditor({ id }: { id?: number }) {
               <input className="ds-input" aria-label="Taxonomy slug" placeholder="slug" maxLength={120} pattern="[a-zA-Z0-9_-]+" value={taxonomySlug} onChange={(event) => setTaxonomySlug(event.target.value)} />
               <button type="button" className="ds-button ds-button-secondary" onClick={() => void addTaxonomy()}>Add taxonomy</button>
             </div>
+            <details className="rounded border p-3">
+              <summary className="cursor-pointer font-medium">Manage categories and tags</summary>
+              <p className="ds-muted mt-2 text-sm">Permanent deletion cannot be undone. A category used by articles must be reassigned first.</p>
+              <div className="mt-3 grid gap-2">
+                {categories.map((item) => <div key={`category-${item.id}`} className="flex flex-wrap items-center justify-between gap-2">
+                  <span>{item.name} <span className="ds-muted text-xs">category</span></span>
+                  <PermanentDeleteButton itemName={item.name} onDelete={() => removeTaxonomyPermanently("category", item)} />
+                </div>)}
+                {tags.map((item) => <div key={`tag-${item.id}`} className="flex flex-wrap items-center justify-between gap-2">
+                  <span>{item.name} <span className="ds-muted text-xs">tag</span></span>
+                  <PermanentDeleteButton itemName={item.name} onDelete={() => removeTaxonomyPermanently("tag", item)} />
+                </div>)}
+                {!categories.length && !tags.length && <p className="ds-muted text-sm">No categories or tags yet.</p>}
+              </div>
+            </details>
           </div>
         </Card>
         <Card>

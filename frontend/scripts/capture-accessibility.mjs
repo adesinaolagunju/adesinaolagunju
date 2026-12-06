@@ -1,6 +1,6 @@
 // Phase 28 isolated accessibility, interaction and responsive harness.
 // Real Django APIs, Next.js production build and headless Chrome are used with a
-// disposable SQLite database, synthetic media names and intercepted image bytes.
+// disposable PostgreSQL database, synthetic media names and intercepted image bytes.
 import { execFile, spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -16,7 +16,6 @@ const chromePort = 14132;
 const origin = `http://127.0.0.1:${nextPort}`;
 const djangoOrigin = `http://127.0.0.1:${djangoPort}`;
 const fixtureDir = "/tmp/opencode";
-const fixtureDb = path.join(fixtureDir, "phase28.sqlite3");
 const settingsPath = path.join(fixtureDir, "phase28_settings.py");
 const seedPath = path.join(fixtureDir, "phase28_seed.py");
 const screenshotDir = process.env.PHASE28_SCREENSHOT_DIR ?? path.resolve(root, "../report/assets/phase-28");
@@ -32,25 +31,23 @@ const publicRoutes = [
   "/education", "/experience", "/skills", "/certifications", "/resume",
   "/portfolio", "/portfolio/fixture-project", "/writing", "/articles",
   "/articles/fixture-article", "/articles/category/engineering", "/articles/tag/fixture",
-  "/gallery", "/gallery/fixture-photo", "/contact", "/newsletter",
-  "/newsletter/confirm", "/newsletter/unsubscribe", "/influences", "/services",
+  "/gallery", "/gallery/fixture-photo", "/contact",
+  "/influences", "/services",
   "/initiatives", "/teaching", "/speaking", "/media", "/search", "/privacy", "/knowledge",
 ];
 const adminRoutes = [
-  "/admin", "/admin/dashboard", "/admin/design-system", "/admin/profiles",
+  "/admin", "/admin/dashboard", "/admin/profiles",
   "/admin/profiles/1", "/admin/profiles/1/identity", "/admin/profiles/1/career",
   "/admin/profiles/1/portfolio", "/admin/editorial", "/admin/gallery",
   "/admin/professional", "/admin/writing", "/admin/writing/new", "/admin/writing/1",
-  "/admin/inbox", "/admin/newsletter", "/admin/newsletter/subscribers",
-  "/admin/newsletter/campaigns", "/admin/newsletter/campaigns/new",
-  "/admin/newsletter/delivery-reports", "/admin/newsletter/settings",
-  "/admin/newsletter/suppression", "/admin/analytics", "/admin/privacy", "/admin/security",
+  "/admin/inbox", "/admin/analytics", "/admin/privacy", "/admin/security",
 ];
 const widths = [360, 390, 768, 1024, 1440];
 
 const settingsSource = `import os
 os.environ.setdefault('SECRET_KEY', 'phase28-isolated-secret-only')
-os.environ.setdefault('ISOLATED_DB_PATH', ${JSON.stringify(fixtureDb)})
+os.environ.setdefault('POSTGRES_TEST_URL', process.env.POSTGRES_TEST_URL || '')
+os.environ.setdefault('TEST_DATABASE_NAME', process.env.TEST_DATABASE_NAME || 'test_capture_accessibility')
 from config.test_settings import *  # noqa: F403
 ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'testserver']
 CSRF_TRUSTED_ORIGINS = [${JSON.stringify(origin)}]
@@ -61,7 +58,6 @@ SECURE_SSL_REDIRECT = False
 SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False
 SECURE_HSTS_SECONDS = 0
-NEWSLETTER_ENABLED = False
 ANALYTICS_INGEST_SECRET = 'phase28-isolated-ingest-only'
 `;
 const seedSource = `from datetime import date, timedelta
@@ -256,7 +252,6 @@ async function adminCookies() {
 }
 
 await mkdir(screenshotDir, { recursive: true });
-await rm(fixtureDb, { force: true });
 await writeFile(settingsPath, settingsSource, "utf8");
 await writeFile(seedPath, seedSource, "utf8");
 console.log("fixture: isolated Django settings and seed written under /tmp/opencode");
@@ -296,7 +291,7 @@ try {
   await django(["migrate", "--noinput"]);
   await django(["shell", "-c", `exec(open(${JSON.stringify(seedPath)}).read())`]);
   await Promise.all([waitHttp(`${djangoOrigin}/api/v1/health/live`), waitHttp(origin)]);
-  console.log("fixture: migrations and synthetic content applied to disposable SQLite database");
+  console.log("fixture: migrations and synthetic content applied to disposable PostgreSQL database");
 
   const session = await adminCookies();
   const chromeProfile = await mkdtemp(path.join(fixtureDir, "phase28-chrome-"));
@@ -565,7 +560,6 @@ try {
     ["/portfolio/fixture-project", 768, "portfolio-768.png"],
     ["/admin/dashboard", 390, "studio-dashboard-390.png"],
     ["/admin/dashboard", 1440, "studio-dashboard-1440.png"],
-    ["/admin/newsletter/settings", 768, "studio-newsletter-768.png"],
   ];
   for (const [route, width, name] of shots) {
     await send("Emulation.setEmulatedMedia", { features: [

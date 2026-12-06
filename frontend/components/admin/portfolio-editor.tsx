@@ -1,15 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { useParams } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/design-system/primitives";
 import { useUnsavedChanges } from "@/components/admin/crud";
+import { PermanentDeleteButton } from "@/components/admin/permanent-delete";
 import { StatusChip } from "@/components/admin/status-chip";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import { MediaLibrary, type MediaAsset } from "@/components/admin/media-library";
 import { studioRequest, StudioError } from "@/lib/studio-client";
-import { toLocalDateTime, toUtcDateTime } from "@/lib/dates";
+import { nowLocalDateTime, toLocalDateTime, toUtcDateTime } from "@/lib/dates";
 import type { PublicationStatus } from "@/lib/content";
 
 type SectionForm = { id?: number; kind: string; slug: string; title: string; body: string; position: number;
@@ -148,10 +149,19 @@ function reorder<T>(items: T[], index: number, direction: -1 | 1): T[] {
 
 const emptyTechnology = (): TechnologyForm => ({ name: "", slug: "", position: 0, status: "draft", approved: false, publish_local: "" });
 
+type PortfolioTab = "projects" | "technologies";
+const PORTFOLIO_TABS: PortfolioTab[] = ["projects", "technologies"];
+function parsePortfolioTab(value: string | null): PortfolioTab {
+  return PORTFOLIO_TABS.includes(value as PortfolioTab) ? (value as PortfolioTab) : "projects";
+}
+
 export function PortfolioEditor() {
   const { id } = useParams<{ id: string }>();
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const profile = Number(id);
-  const [tab, setTab] = useState<"projects" | "technologies">("projects");
+  const tab = parsePortfolioTab(searchParams.get("tab"));
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [technologies, setTechnologies] = useState<TechnologyItem[]>([]);
   const [selected, setSelected] = useState<ProjectItem | null>(null);
@@ -167,6 +177,15 @@ export function PortfolioEditor() {
   const toast = useStudioToast();
   const dirty = JSON.stringify(form) !== initial;
   useUnsavedChanges(dirty);
+
+  function setTab(next: PortfolioTab) {
+    if (next === tab) return;
+    if (dirty && !window.confirm("Discard unsaved changes?")) return;
+    setError(""); setMessage("");
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", next);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }
 
   const loadData = useCallback(async () => Promise.all([
     studioRequest<{ results: ProjectItem[] }>(`/api/studio/portfolio-projects?profile=${profile}`),
@@ -232,12 +251,38 @@ export function PortfolioEditor() {
   }
 
   async function archive(item: ProjectItem) {
-    if (!window.confirm("Archive this case study? It will no longer appear publicly and cannot be permanently deleted here.")) return;
+    if (!window.confirm("Archive this case study? It will no longer appear publicly. You can still delete it permanently later.")) return;
     try {
       await studioRequest(`/api/studio/portfolio-projects/${item.id}`, "DELETE", { expected_revision: item.revision });
       if (selected?.id === item.id) { const blank = emptyProject(); setSelected(null); setForm(blank); setInitial(JSON.stringify(blank)); }
       setPreview(null); toast("Case study archived."); await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to archive this case study."); }
+  }
+
+  async function removeProjectPermanently(item: ProjectItem) {
+    try {
+      await studioRequest(`/api/studio/portfolio-projects/${item.id}`, "DELETE", {
+        expected_revision: item.revision, permanent: true, confirm: true,
+      });
+      if (selected?.id === item.id) { const blank = emptyProject(); setSelected(null); setForm(blank); setInitial(JSON.stringify(blank)); }
+      setPreview(null); toast("Case study permanently deleted."); await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to delete this case study permanently.");
+      throw reason;
+    }
+  }
+
+  async function removeTechnologyPermanently(item: TechnologyItem) {
+    try {
+      await studioRequest(`/api/studio/portfolio-technologies/${item.id}`, "DELETE", {
+        expected_revision: item.revision, permanent: true, confirm: true,
+      });
+      if (techSelected?.id === item.id) { setTechSelected(null); setTechForm(emptyTechnology()); }
+      toast("Technology permanently deleted."); await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to delete this technology permanently.");
+      throw reason;
+    }
   }
 
   async function saveTechnology(event: FormEvent<HTMLFormElement>) {
@@ -269,7 +314,7 @@ export function PortfolioEditor() {
       <p className="ds-muted mt-2">Private by default. Public claims, links and screenshots require explicit approval and ready public media.</p></header>
     <div className="ds-tabs" role="tablist" aria-label="Portfolio content types">
       {(["projects", "technologies"] as const).map((item) => <button key={item} type="button" role="tab"
-        aria-selected={tab === item} className="ds-tab" data-studio-navigation onClick={() => { setTab(item); setError(""); }}>{item === "projects" ? "Case studies" : "Technologies"}</button>)}
+        aria-selected={tab === item} className="ds-tab" data-studio-navigation onClick={() => setTab(item)}>{item === "projects" ? "Case studies" : "Technologies"}</button>)}
     </div>
     {error && <div role="alert" className="ds-card">{error} <button type="button" className="ds-link" onClick={() => void load()}>Retry</button></div>}
     {message && <p role="status" className="ds-card text-sm">{message}</p>}
@@ -291,7 +336,9 @@ export function PortfolioEditor() {
                 if (techSelected?.id === item.id) { setTechSelected(null); setTechForm(emptyTechnology()); }
                 toast("Technology archived."); await load();
               } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to archive technology."); }
-            }}>Archive</button></div>
+            }}>Archive</button>
+              <PermanentDeleteButton itemName={item.name} onDelete={() => removeTechnologyPermanently(item)} />
+            </div>
           </li>)}</ul>}
       </section>
       <section className="ds-card"><h2 className="text-xl font-semibold">{techSelected ? "Edit technology" : "New technology"}</h2>
@@ -302,6 +349,7 @@ export function PortfolioEditor() {
           <label className="ds-label">Status<select className="ds-input" value={techForm.status} onChange={(event) => setTechForm({ ...techForm, status: event.target.value })}>{statuses.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={techForm.approved} onChange={(event) => setTechForm({ ...techForm, approved: event.target.checked })} />Approved</label>
           <label className="ds-label">Publish at<input className="ds-input" type="datetime-local" value={techForm.publish_local} onChange={(event) => setTechForm({ ...techForm, publish_local: event.target.value })} /></label>
+          <div><button type="button" className="ds-link" onClick={() => setTechForm({ ...techForm, publish_local: nowLocalDateTime() })}>Set publish time to now</button><span className="ds-muted text-sm"> — fill with current local time, then save.</span></div>
           <button type="submit" className="ds-button ds-button-primary" disabled={saving}>Save technology</button>
         </form>
       </section>
@@ -315,7 +363,8 @@ export function PortfolioEditor() {
               <StatusChip status={(item.status || "draft") as PublicationStatus} /></div>
               <p className="ds-muted mt-1 text-xs">Revision {item.revision}{item.is_confidential ? " · confidential" : ""}{item.featured ? " · featured" : ""}</p>
               <div className="mt-2 flex flex-wrap gap-3"><button type="button" className="ds-link text-sm" onClick={() => void showPreview(item.id)}>Preview</button>
-                <button type="button" className="ds-link text-sm" onClick={() => void archive(item)}>Archive</button></div>
+                <button type="button" className="ds-link text-sm" onClick={() => void archive(item)}>Archive</button>
+                <PermanentDeleteButton itemName={item.title} onDelete={() => removeProjectPermanently(item)} /></div>
             </li>)}</ul>}
         </section>
         <section className="ds-card"><h2 className="text-xl font-semibold">{selected ? "Edit case study" : "New private case study"}</h2>
@@ -354,6 +403,7 @@ export function PortfolioEditor() {
               <label key={key} className="flex items-center gap-2 md:col-span-2"><input type="checkbox" checked={form[key]} onChange={(event) => set(key, event.target.checked)} />{label}</label>)}
             <label className="ds-label">Status<select className="ds-input" value={form.status} onChange={(event) => set("status", event.target.value)}>{statuses.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
             <label className="ds-label">Publish at<input className="ds-input" type="datetime-local" value={form.publish_local} onChange={(event) => set("publish_local", event.target.value)} /></label>
+            <div><button type="button" className="ds-link" onClick={() => set("publish_local", nowLocalDateTime())}>Set publish time to now</button><span className="ds-muted text-sm"> — fill with current local time, then save.</span></div>
             <div className="md:col-span-2 ds-card"><p className="font-semibold">Cover image</p>
               <p className="ds-muted mt-1 text-sm">Asset #{form.cover_asset_id ?? "none"}. Published projects require a ready public image.</p>
               <div className="mt-3 flex flex-wrap gap-3"><MediaLibrary onSelect={(asset: MediaAsset) => set("cover_asset_id", asset.id)} />

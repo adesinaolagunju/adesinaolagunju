@@ -24,7 +24,6 @@
 | Gallery | `GalleryEntry`, `GalleryCategory`, `GalleryTag`, `Album`, `MediaUsage` | publication gate; `has_consent`; public ready image; taxonomy visibility | Public only with consent and public-ready media; otherwise private | Public media URLs are independently accessible; do not use public assets for confidential material. |
 | Professional | `Initiative`, `Programme`, `TeachingResource`, `SpeakingEvent`, `MediaAppearance`, `Influence`, `Service` | publication gate; verification/rights/approval flags; evidence fields | Public or private | No endorsement, testimonial or synthetic metric may be presented as real. |
 | Contact | `ContactMessage` | inbox status, notification state, submission key | Private/PII | No public GET. Contains name/email/subject/message/consent metadata; provider acceptance is not delivery proof. |
-| Newsletter | `NewsletterSubscriber`, tokens, suppressions, outbox, deliveries, campaigns, cooldowns/rate buckets, consent/audit records | status/suppression/token hash/lease/provider outcome | Private/PII | Raw tokens/addresses are not stored in outbox; suppression preserved across deletion/anonymize rules; one-click unsubscribe POST only. |
 | Analytics/audit | `AnalyticsDaily`, `AdminAuditEvent`, `PrivacySettings` | date bucket, allowlisted path/event, sanitized metadata | Operational aggregate/private admin | No IP/user-agent/cookie/visitor ID stored in aggregates. Audit rows contain actor/action/object/bounded metadata only. |
 | Auth/session/2FA | `AdminSession`, `AdminTwoFactor`, `AdminRecoveryCode` | revocation, expiry, verified/enabled, used-at | Restricted/private | TOTP secrets encrypted at rest; recovery codes hashed/one-time. No public signup/password reset. |
 | Media/files | `MediaAsset`, Cloudinary objects, generated PDFs | `visibility`, `upload_status`, `checksum`, managed prefix | Private by default; public only when explicitly intended | Reconciliation/cleanup are owner-gated. PDF/document attachment support is limited by current implementation. |
@@ -35,11 +34,11 @@
 - **Preview/admin:** private `no-store`, `noindex`, superuser-only. Preview responses must not be cacheable.
 - **Public APIs:** `no-store`; explicit serializers omit owner/revision/private-note/internal fields.
 - **Media:** `MediaAsset.visibility` defaults private; public delivery does not imply CMS publish/consent/rights. `MediaUsage` links assets to records.
-- **Retention:** analytics/newsletter retention commands are dry-run by default and destructive only with explicit apply. Contact/newsletter/provider retention outside implemented commands is owner policy.
+- **Retention:** analytics retention commands are dry-run by default and destructive only with explicit apply. Contact/provider retention outside implemented commands is owner policy.
 
 ## Prohibited handling
 
 - No secrets in client bundles, reports, screenshots or `NEXT_PUBLIC_` variables.
 - No production data export/import into disposable tests.
-- No public indexing/caching of admin, preview, newsletter token or private routes.
+- No public indexing/caching of admin, preview or private routes.
 - No claim that aggregate analytics identifies individuals.

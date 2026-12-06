@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { toLocalDateTime } from "@/lib/dates";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { nowLocalDateTime, toLocalDateTime } from "@/lib/dates";
+import { PermanentDeleteButton } from "@/components/admin/permanent-delete";
 import { studioRequest } from "@/lib/studio-client";
 
 type Kind = "influences" | "services";
@@ -10,8 +12,19 @@ type Item = { id: number; profile: number; revision: number; name: string; slug:
   enquiry_url?: string; available?: boolean; position: number; status: string; approved: boolean; publish_at: string | null };
 type Profile = { id: number; display_name: string };
 
+const KINDS: Kind[] = ["influences", "services"];
+function parseKind(v: string | null): Kind { return KINDS.includes(v as Kind) ? (v as Kind) : "influences"; }
+
 export function EditorialEditor() {
-  const [kind, setKind] = useState<Kind>("influences");
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const kind = parseKind(searchParams.get("tab"));
+  function setKind(next: Kind) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", next);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }
   const [items, setItems] = useState<Item[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [profile, setProfile] = useState(0);
@@ -47,15 +60,28 @@ export function EditorialEditor() {
     try { await studioRequest(`/api/studio/editorial-${kind}/${item.id}`, "DELETE", { expected_revision: item.revision }); await load(); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to archive."); }
   }
+  async function removePermanently(item: Item) {
+    try {
+      await studioRequest(`/api/studio/editorial-${kind}/${item.id}`, "DELETE", {
+        expected_revision: item.revision, permanent: true, confirm: true,
+      });
+      if (editing?.id === item.id) setEditing(null);
+      setMessage("Entry permanently deleted."); await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to delete permanently.");
+      throw reason;
+    }
+  }
   return <div className="space-y-7"><h1 className="text-3xl font-semibold">Influences and services</h1>
     <p className="ds-muted">Publish only approved details and confirmed offerings. Influence does not imply endorsement.</p>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
-    <label className="ds-label">Content type<select className="ds-input" value={kind} onChange={(e) => { setKind(e.target.value as Kind); setEditing(null); }}>
+    <label className="ds-label">Content type<select className="ds-input" value={kind} onChange={(e) => { setEditing(null); setKind(e.target.value as Kind); }}>
       <option value="influences">Influences</option><option value="services">Services</option></select></label>
     <section className="ds-card"><h2 className="text-xl font-semibold">Entries</h2><ul className="grid gap-3 mt-4">{items.map((item) =>
       <li key={item.id} className="flex flex-wrap gap-3">{item.name} · {item.status}
         <button type="button" className="ds-link" onClick={() => { setProfile(item.profile); setEditing(item); }}>Edit</button>
-        <button type="button" className="ds-link" onClick={() => void archive(item)}>Archive</button></li>)}</ul></section>
+        <button type="button" className="ds-link" onClick={() => void archive(item)}>Archive</button>
+        <PermanentDeleteButton itemName={item.name} onDelete={() => removePermanently(item)} /></li>)}</ul></section>
     <section className="ds-card"><h2 className="text-xl font-semibold">{editing ? "Edit entry" : "New entry"}</h2>
       <form key={`${kind}-${editing?.id ?? "new"}`} onSubmit={save} className="mt-4 grid gap-4">
         <label className="ds-label">Profile<select className="ds-input" value={profile} disabled={!!editing} onChange={(e) => setProfile(Number(e.target.value))}>
@@ -73,7 +99,8 @@ export function EditorialEditor() {
         <label className="ds-label">Status<select className="ds-input" name="status" defaultValue={editing?.status ?? "draft"}>
           <option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
         <label><input type="checkbox" name="approved" defaultChecked={editing?.approved} /> Approved for publication</label>
-        <label className="ds-label">Publish at (local time)<input className="ds-input" type="datetime-local" name="publish_at" defaultValue={toLocalDateTime(editing?.publish_at ?? null)} /></label>
+        <label className="ds-label">Publish at (local time)<input id="editorial-publish-at" className="ds-input" type="datetime-local" name="publish_at" defaultValue={toLocalDateTime(editing?.publish_at ?? null)} /></label>
+        <div><button type="button" className="ds-link" onClick={() => { const el = document.getElementById("editorial-publish-at") as HTMLInputElement | null; if (el) el.value = nowLocalDateTime(); }}>Set publish time to now</button><span className="ds-muted text-sm"> — fill with current local time, then save.</span></div>
         <button disabled={!profile} className="ds-button ds-button-primary">Save</button>
         {editing && <button type="button" className="ds-link" onClick={() => setEditing(null)}>Cancel edit</button>}
       </form></section>

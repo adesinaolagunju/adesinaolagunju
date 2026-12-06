@@ -55,6 +55,8 @@ jobs:
       - name: Django configuration and migration checks
         env:
           DJANGO_SETTINGS_MODULE: config.test_settings
+          POSTGRES_TEST_URL: postgresql://postgres:phase29-isolated-only@127.0.0.1:5432/postgres
+          TEST_DATABASE_NAME: test_phase29_ci_check
         run: |
           venv/bin/python manage.py check
           venv/bin/python manage.py makemigrations --check --dry-run --noinput
@@ -104,11 +106,6 @@ jobs:
       INTERNAL_AUTH_SECRET: phase29-isolated-only-secret-name
       SITE_PROFILE_SLUG: fixture
       CLOUDINARY_CLOUD_NAME: test-cloud
-      NEWSLETTER_ENABLED: "true"
-      NEWSLETTER_PRIVACY_URL: https://example.test/privacy
-      NEWSLETTER_PRIVACY_POLICY_VERSION: "2026-01"
-      NEWSLETTER_SENDER_NAME: Fixture sender
-      NEWSLETTER_MAILING_ADDRESS: Fixture address
     steps:
       - name: Check out repository
         uses: actions/checkout@v4

@@ -1,8 +1,8 @@
-const EVENTS = new Set(["page_view", "search_submit", "newsletter_subscribe", "contact_submit"]);
+const EVENTS = new Set(["page_view", "search_submit", "contact_submit"]);
 const SLUG = "[a-z0-9]+(?:-[a-z0-9]+)*";
 const PATHS = [
   /^\/$/,
-  new RegExp(`^/(?:about|profile|my-story|journey|philosophy|vision|education|experience|skills|certifications|resume|portfolio|writing|articles|gallery|initiatives|teaching|speaking|media|influences|services|search|knowledge|contact|newsletter|privacy)$`),
+  new RegExp(`^/(?:about|profile|my-story|journey|philosophy|vision|education|experience|skills|certifications|resume|portfolio|writing|articles|gallery|initiatives|teaching|speaking|media|influences|services|search|knowledge|contact|privacy)$`),
   new RegExp(`^/(?:articles|portfolio|gallery)/${SLUG}$`),
   new RegExp(`^/articles/(?:category|tag)/${SLUG}$`),
   /^\/(?:feed\.xml|feed\.json|llms\.txt|llms-full\.txt|sitemap\.xml)$/,
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
   }
   // The backend compares its dedicated ingest secret in constant time.
   try {
-    await fetch(new URL("/api/v1/public/analytics/event", process.env.BACKEND_URL ?? "http://localhost:8000"), {
+    await fetch(new URL("/api/v1/public/analytics/event", process.env.BACKEND_URL ?? "http://localhost:8001"), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

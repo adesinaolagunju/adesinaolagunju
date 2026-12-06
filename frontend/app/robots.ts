@@ -15,9 +15,9 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   } catch { /* No valid public site URL configured. */ }
   return {
     rules: [
-      { userAgent: "*", allow: "/", disallow: ["/admin", "/api/", "/newsletter", "/newsletter/"] },
+      { userAgent: "*", allow: "/", disallow: ["/admin", "/api/"] },
       { userAgent: ["OAI-SearchBot", "Claude-SearchBot", "Googlebot"], allow: "/",
-        disallow: ["/admin", "/api/", "/newsletter", "/newsletter/"] },
+        disallow: ["/admin", "/api/"] },
     ],
     ...(sitemap ? { sitemap } : {}),
   };

@@ -11,7 +11,7 @@ Do not begin verification until all of the following are true:
 1. The owner has approved a concrete production deployment, canonical HTTPS origin and separate production database. `PUBLIC_SITE_URL` (Django) and `NEXT_PUBLIC_SITE_URL` (Next.js) must be the same approved origin.
 2. DNS and TLS are configured by the owner. The application does **not** contain canonical-host redirect rules; apex/`www`/HTTP-to-HTTPS canonicalization must be verified at the edge.
 3. Private environment values are supplied through the provider secret stores. Only names belong in documentation, CI output and reports.
-4. A fresh backup exists and its checksum has been verified. `backend/db.sqlite3` is never treated as production data.
+4. A fresh backup exists and its checksum has been verified.
 5. Only approved, published content exists. No fixture, draft, private, confidential, scheduled-future or synthetic content is counted as production proof.
 6. Inherited gates remain open unless their own owners close them: Phase 24B shared-cache invalidation, Phase 25 import/editorial approval, Phase 27 owner security actions, Phase 28 non-certification limits, Phase 29 dependency advisories and Phase 30 staging approval.
 
@@ -23,7 +23,7 @@ Run only against the explicitly identified production target and only with owner
 2. Record and verify a separate SHA-256 checksum. Confirm backup retention, encryption and independent access control with the owner.
 3. Run `python manage.py makemigrations --check --dry-run --noinput`, `python manage.py check --deploy` and `python manage.py migrate --plan`. Review the plan before any `migrate`.
 4. Apply `python manage.py migrate` only after approval. Record the target, exact command, exit code and resulting migration state. Do not point a restore, test or migration command at a database that was not explicitly identified.
-5. Retention and cleanup commands are never automatic. `apply_newsletter_retention`, `apply_analytics_retention`, `cleanup_media_orphans`, import commands and provider activation require their own dry runs and explicit operator approval.
+5. Retention and cleanup commands are never automatic. `apply_analytics_retention`, `cleanup_media_orphans`, import commands and provider activation require their own dry runs and explicit operator approval.
 6. For rollback, restore the pre-migration dump into a **new** database, verify it, and switch the service to that database. Never overwrite a live database in place. Application-only rollback reverts Vercel to the previous successful deployment and redeploys the prior reviewed Render commit; no implicit Django migration reversal exists.
 7. Do not rotate `SECRET_KEY`, `JWT_SIGNING_KEY` or `INTERNAL_AUTH_SECRET` during rollback without a separate plan. Rotating them invalidates sessions and can make stored TOTP secrets unreadable.
 
@@ -40,9 +40,9 @@ Run only against the explicitly identified production target and only with owner
 
 No credential was rotated, revoked or reproduced by this phase. The owner must decide rotation policy privately before launch and record only the outcome, never values.
 
-Backend/Render names: `SECRET_KEY`, `JWT_SIGNING_KEY`, `INTERNAL_AUTH_SECRET`, `DATABASE_URL`, `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD`, `TRUST_X_FORWARDED_PROTO`, `ADMIN_TOTP_ATTEMPT_LIMIT`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `RESEND_API_KEY`, `DEFAULT_FROM_EMAIL`, `CONTACT_RECEIVER_EMAIL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `PUBLIC_SITE_URL`, `NEWSLETTER_SITE_URL`, `NEWSLETTER_ENABLED`, `NEWSLETTER_CAMPAIGNS_ENABLED`, `NEWSLETTER_TEST_SEND_ENABLED`, `NEWSLETTER_TEST_RECIPIENTS`, `NEWSLETTER_PRIVACY_URL`, `NEWSLETTER_PRIVACY_POLICY_VERSION`, `NEWSLETTER_SENDER_NAME`, `NEWSLETTER_MAILING_ADDRESS`, `ANALYTICS_ENABLED`, `ANALYTICS_INGEST_SECRET`.
+Backend/Render names: `SECRET_KEY`, `JWT_SIGNING_KEY`, `INTERNAL_AUTH_SECRET`, `DATABASE_URL`, `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD`, `TRUST_X_FORWARDED_PROTO`, `ADMIN_TOTP_ATTEMPT_LIMIT`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `RESEND_API_KEY`, `DEFAULT_FROM_EMAIL`, `CONTACT_RECEIVER_EMAIL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `PUBLIC_SITE_URL`, `ANALYTICS_ENABLED`, `ANALYTICS_INGEST_SECRET`.
 
-Frontend/Vercel names: `BACKEND_URL`, `NEXT_PUBLIC_SITE_URL`, `INTERNAL_AUTH_SECRET`, `ANALYTICS_INGEST_SECRET`, `SITE_PROFILE_SLUG`, `CLOUDINARY_CLOUD_NAME`, `NEXT_PUBLIC_MEDIA_CLOUD_NAME`, `STUDIO_UPSTREAM_TIMEOUT_MS`, `PUBLIC_CONTACT_EMAIL (deprecated fallback; prefer Studio site settings)`, `PUBLIC_WHATSAPP_NUMBER (deprecated fallback; prefer Studio site settings)`, `NEWSLETTER_ENABLED`, `NEWSLETTER_PRIVACY_URL`, `NEWSLETTER_PRIVACY_POLICY_VERSION`, `NEWSLETTER_SENDER_NAME`, `NEWSLETTER_MAILING_ADDRESS`, `PREVIEW_NOINDEX`.
+Frontend/Vercel names: `BACKEND_URL`, `NEXT_PUBLIC_SITE_URL`, `INTERNAL_AUTH_SECRET`, `ANALYTICS_INGEST_SECRET`, `SITE_PROFILE_SLUG`, `CLOUDINARY_CLOUD_NAME`, `NEXT_PUBLIC_MEDIA_CLOUD_NAME`, `STUDIO_UPSTREAM_TIMEOUT_MS`, `PUBLIC_CONTACT_EMAIL (deprecated fallback; prefer Studio site settings)`, `PUBLIC_WHATSAPP_NUMBER (deprecated fallback; prefer Studio site settings)`, `PREVIEW_NOINDEX`.
 
 `CLOUDINARY_CLOUD_NAME` is required for the portrait and other media to render: set it before building and redeploy after changing it. `next.config.ts` derives `NEXT_PUBLIC_MEDIA_CLOUD_NAME` from it. When it is missing, `safeMediaUrl()` drops every image URL and `next/image` rejects the host.
 
@@ -62,9 +62,8 @@ Frontend/Vercel names: `BACKEND_URL`, `NEXT_PUBLIC_SITE_URL`, `INTERNAL_AUTH_SEC
 
 - Verify the Resend domain and sender with the owner, and configure `RESEND_API_KEY`, `DEFAULT_FROM_EMAIL` and `CONTACT_RECEIVER_EMAIL` privately.
 - The public form commits the message before notification and uses a stable idempotency key. Provider `accepted`/`sent` is not proof of inbox delivery.
-- Send any live contact or newsletter test only with explicit approval and approved recipient data. Do not use production subscriber data as a test fixture.
-- Confirm trusted-edge abuse controls for `/api/contact` and `/api/newsletter/*`. The process-local Django cache is not adequate distributed protection.
-- Newsletter, campaigns and test sends remain disabled unless the owner separately approves the activation checklist in `docs/newsletter-production-readiness.md`.
+- Send any live contact test only with explicit approval and approved recipient data. Do not use production subscriber data as a test fixture.
+- Confirm trusted-edge abuse controls for `/api/contact`. The process-local Django cache is not adequate distributed protection.
 
 ### Media access
 
@@ -88,7 +87,7 @@ Run these only after deployment and explicit authorization. Record exact URLs, s
 3. Manual browser checks: confirm HTTP-to-HTTPS and apex/`www` redirects; confirm the address bar uses the canonical origin; inspect raw HTML for canonical, Open Graph/Twitter and JSON-LD URLs; compare with schema.org and search-engine validators using public URLs only.
 4. Manual layout checks: at 360, 390, 768, 1024 and 1440 px, verify header/footer navigation, mobile menu Escape/focus behavior, public links, skip link, theme toggle, no horizontal overflow and no draft/private content. Capture screenshots only if the owner wants launch evidence; no UX screenshot was captured by this preparation phase.
 5. Admin smoke: open `/admin`, confirm the sign-in UI and `noindex`/`no-store` headers, then sign in with the owner-created account. Verify TOTP challenge if enabled, session revocation and sign-out. Do not save credentials in browser automation artifacts.
-6. Provider smoke: confirm BFF-to-Django connectivity, Cloudinary delivery, contact delivery and any approved newsletter test using isolated/approved data only.
+6. Provider smoke: confirm BFF-to-Django connectivity, Cloudinary delivery, contact delivery using isolated/approved data only.
 7. If any check fails, stop and report the exact URL and status. Do not claim that a failed or skipped check passed.
 
 Canonical redirects are not implemented in `next.config.ts` or `vercel.json`; they must be configured and verified at the owner's DNS/edge layer. `robots.txt` directives are advisory and not an authorization boundary.

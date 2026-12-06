@@ -192,7 +192,7 @@ export type ApiResult =
 <span class="cstat-no" title="statement not covered" >const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >export async function getHealth(check: HealthCheck): Promise&lt;ApiResult&gt; {</span>
-<span class="cstat-no" title="statement not covered" >  const baseUrl = process.env.BACKEND_URL ?? "http://localhost:8000";</span>
+<span class="cstat-no" title="statement not covered" >  const baseUrl = process.env.BACKEND_URL ?? "http://localhost:8001";</span>
 <span class="cstat-no" title="statement not covered" >  try {</span>
 <span class="cstat-no" title="statement not covered" >    const response = await fetch(new URL(endpoints[check], baseUrl), {</span>
 <span class="cstat-no" title="statement not covered" >      method: "GET",</span>

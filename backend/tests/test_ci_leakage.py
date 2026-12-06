@@ -158,7 +158,7 @@ class PublicManagerLeakageTests(TestCase):
 @override_settings(ALLOWED_HOSTS=['testserver'])
 class PublicEndpointSentinelTests(TestCase):
     def test_hidden_sentinels_do_not_appear_on_any_public_endpoint(self):
-        from core.models import Article, ContactMessage, MediaAsset, NewsletterSubscriber, SiteProfile
+        from core.models import Article, ContactMessage, MediaAsset, SiteProfile
 
         owner = get_user_model().objects.create_superuser(
             username='leakage-owner', password='fixture-passphrase')
@@ -181,8 +181,6 @@ class PublicEndpointSentinelTests(TestCase):
             name=PRIVATE_MARKER, email=f'{PRIVATE_MARKER}@example.test',
             subject=PRIVATE_MARKER, message=PRIVATE_MARKER, consent=True,
         )
-        NewsletterSubscriber.objects.create(
-            email=f'{PRIVATE_MARKER}@example.test', privacy_policy_version='2026-01')
         markers = [PRIVATE_MARKER]
 
         patterns, _namespace = public_patterns
@@ -215,7 +213,7 @@ class PublicEndpointSentinelTests(TestCase):
         schema = json.loads(output.getvalue())
         components = json.dumps(schema.get('components', {}))
         for private in ('AdminSession', 'AdminTwoFactor', 'AdminRecoveryCode',
-                        'ContactMessage', 'NewsletterSubscriber', 'NewsletterToken',
+                        'ContactMessage',
                         'PublicationInvalidationEvent', 'ContentAudit', 'AdminAuditEvent'):
             with self.subTest(private=private):
                 self.assertNotIn(private, components)

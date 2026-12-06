@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import hljs from "highlight.js";
 import { CopyLink, ReadingProgress } from "./article-interactions";
-import { NewsletterSubscribePanel } from "./newsletter-panel";
 import { safeMediaUrl } from "@/lib/career";
 import { articleCanonical, getArticlePage, getReadingArticle, type Summary } from "@/lib/public-articles";
 
@@ -52,8 +51,6 @@ export async function ArticleListing({ query, kind, slug }: { query: Query; kind
     {useFeature && <Card article={feature} feature />}
     <div className="article-grid">{(useFeature ? rest : data.results).map((article) => <Card key={article.slug} article={article} />)}</div>
     {!data.results.length && <p>No public articles match these filters.</p>}
-    <NewsletterSubscribePanel id="newsletter-articles" compact heading="Keep reading"
-      description="Get new essays and notes delivered when they are published." />
     <nav className="article-pagination" aria-label="Article pagination">{data.page > 1 && <Link href={pageLink(data.page - 1)}>Previous</Link>}
       <span>Page {data.page} of {data.pages}</span>{data.page < data.pages && <Link href={pageLink(data.page + 1)}>Next</Link>}</nav>
   </main>;
@@ -93,8 +90,6 @@ export async function ArticleDetail({ slug }: { slug: string }) {
     </div>{headings.length > 0 && <aside className="article-toc-desktop"><h2>On this page</h2><Toc headings={headings} /></aside>}</div>
     </article>
     {article.related.length > 0 && <section className="article-related"><h2>Related articles</h2><div className="article-grid">{article.related.map((item) => <Card key={item.slug} article={item} />)}</div></section>}
-    <NewsletterSubscribePanel id="newsletter-article-detail" compact heading="Continue the conversation"
-      description="Occasional letters on technology, history, entrepreneurship and leadership." />
   </main>;
 }
 

@@ -142,7 +142,7 @@ export type Discovery = { profile: { name: string; headline: string; bio: string
 <span class="cstat-no" title="statement not covered" >  if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) return null;</span>
 <span class="cstat-no" title="statement not covered" >  try {</span>
 <span class="cstat-no" title="statement not covered" >    const response = await fetch(new URL(`/api/v1/public/discovery/${encodeURIComponent(slug)}`,</span>
-<span class="cstat-no" title="statement not covered" >      process.env.BACKEND_URL ?? "http://localhost:8000"), {</span>
+<span class="cstat-no" title="statement not covered" >      process.env.BACKEND_URL ?? "http://localhost:8001"), {</span>
 <span class="cstat-no" title="statement not covered" >      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),</span>
 <span class="cstat-no" title="statement not covered" >    });</span>
 <span class="cstat-no" title="statement not covered" >    if (!response.ok) return null;</span>

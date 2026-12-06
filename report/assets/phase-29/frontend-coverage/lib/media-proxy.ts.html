@@ -163,7 +163,7 @@
 <span class="cstat-no" title="statement not covered" >  const secret = process.env.INTERNAL_AUTH_SECRET;</span>
 <span class="cstat-no" title="statement not covered" >  if (!access || !secret) return null;</span>
 <span class="cstat-no" title="statement not covered" >  try {</span>
-<span class="cstat-no" title="statement not covered" >    return await fetch(new URL(path, process.env.BACKEND_URL ?? "http://localhost:8000"), {</span>
+<span class="cstat-no" title="statement not covered" >    return await fetch(new URL(path, process.env.BACKEND_URL ?? "http://localhost:8001"), {</span>
 <span class="cstat-no" title="statement not covered" >      method,</span>
 <span class="cstat-no" title="statement not covered" >      headers: {</span>
 <span class="cstat-no" title="statement not covered" >        "X-Internal-Auth": secret,</span>

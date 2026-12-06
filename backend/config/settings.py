@@ -152,96 +152,40 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
-if DATABASE_URL:
-    try:
-        parsed_database_url = urlsplit(DATABASE_URL)
-        if (parsed_database_url.scheme not in ('postgres', 'postgresql')
-                or not parsed_database_url.hostname or not parsed_database_url.path.strip('/')
-                or parsed_database_url.port is not None and not 1 <= parsed_database_url.port <= 65535):
-            raise ValueError
-        # Default 0 keeps production behaviour unchanged. Local development can
-        # raise this to avoid re-paying the remote pooler handshake on every
-        # request (use a non-threaded server so the connection is reused).
-        database = dj_database_url.parse(DATABASE_URL, conn_max_age=env_int('DATABASE_CONN_MAX_AGE', 0, 0, 3600))
-    except (ValueError, TypeError):
-        raise ImproperlyConfigured('DATABASE_URL must be a valid PostgreSQL URL.') from None
-    if parsed_database_url.hostname not in ('localhost', '127.0.0.1', '::1'):
-        if database.get('OPTIONS', {}).get('sslmode', 'require') not in ('require', 'verify-ca', 'verify-full'):
-            raise ImproperlyConfigured('Hosted PostgreSQL requires SSL.')
-        # Hosted poolers (for example Supabase transaction mode) do not support
-        # auto-prepared statements. Django opens short-lived connections here,
-        # so disabling auto-prepare preserves pooler compatibility.
-        database.setdefault('OPTIONS', {}).setdefault('sslmode', 'require')
-        database['OPTIONS'].setdefault('prepare_threshold', 0)
-    test_name = os.environ.get('TEST_DATABASE_NAME', '')
-    if test_name:
-        if not test_name.startswith('test_') or test_name == database['NAME']:
-            raise ImproperlyConfigured('TEST_DATABASE_NAME must be a separate name starting with test_.')
-        database['TEST'] = {'NAME': test_name}
-    DATABASES = {'default': database}
-elif not DEBUG:
-    raise ImproperlyConfigured('DATABASE_URL is required in production.')
-else:
-    DATABASES = {'default': {'ENGINE': 'django.db.backends.dummy'}}
+if not DATABASE_URL:
+    raise ImproperlyConfigured('DATABASE_URL is required. PostgreSQL is the only supported database.')
+try:
+    parsed_database_url = urlsplit(DATABASE_URL)
+    if (parsed_database_url.scheme not in ('postgres', 'postgresql')
+            or not parsed_database_url.hostname or not parsed_database_url.path.strip('/')
+            or parsed_database_url.port is not None and not 1 <= parsed_database_url.port <= 65535):
+        raise ValueError
+    # Default 0 keeps production behaviour unchanged. Local development can
+    # raise this to avoid re-paying the remote pooler handshake on every
+    # request (use a non-threaded server so the connection is reused).
+    database = dj_database_url.parse(DATABASE_URL, conn_max_age=env_int('DATABASE_CONN_MAX_AGE', 0, 0, 3600))
+except (ValueError, TypeError):
+    raise ImproperlyConfigured('DATABASE_URL must be a valid PostgreSQL URL.') from None
+if parsed_database_url.hostname not in ('localhost', '127.0.0.1', '::1'):
+    if database.get('OPTIONS', {}).get('sslmode', 'require') not in ('require', 'verify-ca', 'verify-full'):
+        raise ImproperlyConfigured('Hosted PostgreSQL requires SSL.')
+    # Hosted poolers (for example Supabase transaction mode) do not support
+    # auto-prepared statements. Django opens short-lived connections here,
+    # so disabling auto-prepare preserves pooler compatibility.
+    database.setdefault('OPTIONS', {}).setdefault('sslmode', 'require')
+    database['OPTIONS'].setdefault('prepare_threshold', 0)
+test_name = os.environ.get('TEST_DATABASE_NAME', '')
+if test_name:
+    if not test_name.startswith('test_') or test_name == database['NAME']:
+        raise ImproperlyConfigured('TEST_DATABASE_NAME must be a separate name starting with test_.')
+    database['TEST'] = {'NAME': test_name}
+DATABASES = {'default': database}
 
 CLOUDINARY_CLOUD_NAME = os.environ.get('CLOUDINARY_CLOUD_NAME', '')
 CLOUDINARY_API_KEY = os.environ.get('CLOUDINARY_API_KEY', '')
 CLOUDINARY_API_SECRET = os.environ.get('CLOUDINARY_API_SECRET', '')
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
-NEWSLETTER_ENABLED = env_bool('NEWSLETTER_ENABLED', False)
-NEWSLETTER_SITE_URL = os.environ.get('NEWSLETTER_SITE_URL', '')
 PUBLIC_SITE_URL = os.environ.get('PUBLIC_SITE_URL', '')
-NEWSLETTER_PRIVACY_POLICY_VERSION = os.environ.get('NEWSLETTER_PRIVACY_POLICY_VERSION', '')
-NEWSLETTER_CAMPAIGNS_ENABLED = env_bool('NEWSLETTER_CAMPAIGNS_ENABLED', False)
-NEWSLETTER_SENDER_NAME = os.environ.get('NEWSLETTER_SENDER_NAME', '')
-NEWSLETTER_MAILING_ADDRESS = os.environ.get('NEWSLETTER_MAILING_ADDRESS', '')
-NEWSLETTER_PRIVACY_URL = os.environ.get('NEWSLETTER_PRIVACY_URL', '')
-NEWSLETTER_TEST_SEND_ENABLED = env_bool('NEWSLETTER_TEST_SEND_ENABLED', False)
-NEWSLETTER_TEST_RECIPIENTS = [value.strip().lower() for value in os.environ.get('NEWSLETTER_TEST_RECIPIENTS', '').split(',') if value.strip()]
-# Provider idempotency keys expire after 24 hours; retries never extend past that window.
-NEWSLETTER_MAX_ATTEMPTS = env_int('NEWSLETTER_MAX_ATTEMPTS', 3, 1, 5)
-NEWSLETTER_RETRY_BASE_SECONDS = env_int('NEWSLETTER_RETRY_BASE_SECONDS', 300, 1, 86400)
-NEWSLETTER_RETRY_MAX_SECONDS = env_int('NEWSLETTER_RETRY_MAX_SECONDS', 3600, 1, 86400)
-NEWSLETTER_IDEMPOTENCY_RETENTION_SECONDS = env_int('NEWSLETTER_IDEMPOTENCY_RETENTION_SECONDS', 86400, 3600, 86400)
-NEWSLETTER_LEASE_SECONDS = env_int('NEWSLETTER_LEASE_SECONDS', 120, 30, 900)
-NEWSLETTER_CONFIRM_RESEND_COOLDOWN_SECONDS = env_int('NEWSLETTER_CONFIRM_RESEND_COOLDOWN_SECONDS', 300, 30, 86400)
-NEWSLETTER_REPLACEMENT_COOLDOWN_SECONDS = env_int('NEWSLETTER_REPLACEMENT_COOLDOWN_SECONDS', 600, 30, 86400)
-
-# Retention (days). These are manual, opt-in policies: nothing is deleted automatically.
-# Each value is deliberately explicit so the effect of changing it is reviewable.
-# Unconfirmed subscribers: pending opt-ins that never confirmed. Cleanup removes the address
-# but always leaves a privacy suppression, so a later subscribe still requires fresh consent.
-# Lower values minimise stored personal data; higher values preserve abandoned signups longer.
-NEWSLETTER_RETENTION_UNCONFIRMED_DAYS = env_int('NEWSLETTER_RETENTION_UNCONFIRMED_DAYS', 30, 1, 3650)
-# Used/expired token hashes: confirmation and unsubscribe links no longer needed. Lower values
-# reduce stale link material; higher values keep audit trail hashes for longer.
-NEWSLETTER_RETENTION_TOKEN_DAYS = env_int('NEWSLETTER_RETENTION_TOKEN_DAYS', 7, 1, 365)
-# Transactional outbox rows and their privacy-safe attempt records. Lower values reduce delivery
-# metadata storage; higher values preserve longer operational history. Never stores raw tokens.
-NEWSLETTER_RETENTION_OUTBOX_DAYS = env_int('NEWSLETTER_RETENTION_OUTBOX_DAYS', 30, 1, 3650)
-# Campaign delivery and test-delivery rows plus privacy-safe attempt records. Lower values reduce
-# per-recipient history; higher values preserve longer campaign reporting. No addresses are stored.
-NEWSLETTER_RETENTION_DELIVERY_DAYS = env_int('NEWSLETTER_RETENTION_DELIVERY_DAYS', 90, 1, 3650)
-# Administrative newsletter audit records. Lower values reduce staff-action history; higher values
-# preserve longer accountability. Audit rows never contain subscriber addresses or tokens.
-NEWSLETTER_RETENTION_AUDIT_DAYS = env_int('NEWSLETTER_RETENTION_AUDIT_DAYS', 365, 1, 3650)
-# Suppression records: the "do not email" list. 0 (default) means never delete; any positive value
-# deletes old entries only when no subscriber row remains for that address. Deleting a suppression
-# allows a future explicit opt-in to receive mail again and removes proof of a prior opt-out.
-NEWSLETTER_RETENTION_SUPPRESSION_DAYS = env_int('NEWSLETTER_RETENTION_SUPPRESSION_DAYS', 0, 0, 3650)
-
-# Abuse limits. All budgets are shared, database-backed and keyed only by HMAC-derived identifiers.
-# Cooldown between repeated subscribe requests for one normalized address.
-NEWSLETTER_SUBSCRIBE_COOLDOWN_SECONDS = env_int('NEWSLETTER_SUBSCRIBE_COOLDOWN_SECONDS', 60, 0, 86400)
-# Failed token verifications allowed per token per hour (all verification attempts count).
-NEWSLETTER_TOKEN_VERIFY_LIMIT = env_int('NEWSLETTER_TOKEN_VERIFY_LIMIT', 10, 1, 100)
-# Per-hour budgets for shared scopes, authenticated BFF clients and normalized addresses.
-NEWSLETTER_REQUEST_LIMIT = env_int('NEWSLETTER_REQUEST_LIMIT', 100, 1, 10000)
-NEWSLETTER_CLIENT_LIMIT = env_int('NEWSLETTER_CLIENT_LIMIT', 30, 1, 10000)
-NEWSLETTER_ADDRESS_LIMIT = env_int('NEWSLETTER_ADDRESS_LIMIT', 5, 1, 1000)
-NEWSLETTER_TOKEN_LIMIT = env_int('NEWSLETTER_TOKEN_LIMIT', 100, 1, 10000)
-# Hard cap on rows in a single subscriber CSV export.
-NEWSLETTER_EXPORT_MAX_ROWS = env_int('NEWSLETTER_EXPORT_MAX_ROWS', 50000, 100, 1000000)
 
 # Phase 26: first-party aggregate analytics. External analytics remain disabled; there is no
 # provider integration, cookie, fingerprint or raw event log.
@@ -257,6 +201,11 @@ CONTACT_RECEIVER_EMAIL = os.environ.get('CONTACT_RECEIVER_EMAIL', '')
 JWT_SIGNING_KEY = os.environ.get('JWT_SIGNING_KEY', '')
 INTERNAL_AUTH_SECRET = os.environ.get('INTERNAL_AUTH_SECRET', '')
 ADMIN_TOTP_ATTEMPT_LIMIT = env_int('ADMIN_TOTP_ATTEMPT_LIMIT', 5, 3, 20)
+# Admin Studio session lifespan. Access tokens are short-lived; refresh tokens and the
+# server-side session bound them to the same expiry window.
+ADMIN_ACCESS_TOKEN_MINUTES = env_int('ADMIN_ACCESS_TOKEN_MINUTES', 60, 5, 120)
+ADMIN_REFRESH_TOKEN_DAYS = env_int('ADMIN_REFRESH_TOKEN_DAYS', 30, 1, 90)
+ADMIN_SESSION_DAYS = env_int('ADMIN_SESSION_DAYS', 30, 1, 90)
 if JWT_SIGNING_KEY and JWT_SIGNING_KEY == SECRET_KEY:
     raise ImproperlyConfigured('JWT_SIGNING_KEY must differ from SECRET_KEY.')
 if JWT_SIGNING_KEY and len(JWT_SIGNING_KEY) < 32:

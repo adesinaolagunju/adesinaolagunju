@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { authRequest, cookieOptions, validMutation, type Action } from "@/lib/admin-auth";
 
 const noStore = { "Cache-Control": "no-store, private" };
+const accessMaxAge = 60 * 15; // 15 minutes; refreshed automatically by the studio client/BFF.
+const refreshMaxAge = 60 * 60 * 24 * 30; // 30 days; matches backend session/refresh token lifetime.
 const failure = (status: number, message: string) => Response.json({ error: message }, { status, headers: noStore });
 
 async function readLoginBody(request: Request): Promise<unknown> {
@@ -81,8 +83,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
         const data: unknown = await rotated.json().catch(() => null);
         if (data && typeof data === "object" && "access" in data && "refresh" in data &&
             typeof data.access === "string" && typeof data.refresh === "string") {
-          jar.set("admin_access", data.access, { ...cookieOptions, maxAge: 300 });
-          jar.set("admin_refresh", data.refresh, { ...cookieOptions, maxAge: 604800 });
+          jar.set("admin_access", data.access, { ...cookieOptions, maxAge: accessMaxAge });
+          jar.set("admin_refresh", data.refresh, { ...cookieOptions, maxAge: refreshMaxAge });
           response = await authRequest(action as Action, undefined, data.access);
         }
       }
@@ -100,16 +102,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     }
     if (!data || typeof data !== "object" || !("access" in data) || !("refresh" in data) ||
         typeof data.access !== "string" || typeof data.refresh !== "string") return failure(502, "Service unavailable.");
-    jar.set("admin_access", data.access, { ...cookieOptions, maxAge: 300 });
-    jar.set("admin_refresh", data.refresh, { ...cookieOptions, maxAge: 604800 });
+    jar.set("admin_access", data.access, { ...cookieOptions, maxAge: accessMaxAge });
+    jar.set("admin_refresh", data.refresh, { ...cookieOptions, maxAge: refreshMaxAge });
     return Response.json({ ok: true }, { headers: noStore });
   }
   if (action === "refresh") {
     const data: unknown = await response.json().catch(() => null);
     if (!data || typeof data !== "object" || !("access" in data) || !("refresh" in data) ||
         typeof data.access !== "string" || typeof data.refresh !== "string") return failure(502, "Service unavailable.");
-    jar.set("admin_access", data.access, { ...cookieOptions, maxAge: 300 });
-    jar.set("admin_refresh", data.refresh, { ...cookieOptions, maxAge: 604800 });
+    jar.set("admin_access", data.access, { ...cookieOptions, maxAge: accessMaxAge });
+    jar.set("admin_refresh", data.refresh, { ...cookieOptions, maxAge: refreshMaxAge });
   } else {
     jar.set("admin_access", "", { ...cookieOptions, maxAge: 0 });
     jar.set("admin_refresh", "", { ...cookieOptions, maxAge: 0 });

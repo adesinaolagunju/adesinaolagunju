@@ -9,11 +9,6 @@ const fixtureEnv = {
   NEXT_PUBLIC_SITE_URL: origin,
   SITE_PROFILE_SLUG: "fixture",
   CLOUDINARY_CLOUD_NAME: "test-cloud",
-  NEWSLETTER_ENABLED: "true",
-  NEWSLETTER_PRIVACY_URL: "https://example.test/privacy",
-  NEWSLETTER_PRIVACY_POLICY_VERSION: "2026-01",
-  NEWSLETTER_SENDER_NAME: "Fixture sender",
-  NEWSLETTER_MAILING_ADDRESS: "Fixture address",
 };
 
 export default defineConfig({

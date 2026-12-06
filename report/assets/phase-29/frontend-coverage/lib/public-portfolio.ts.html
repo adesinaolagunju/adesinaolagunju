@@ -416,7 +416,7 @@
 <span class="cstat-no" title="statement not covered" >  const site = await getPublicSite();</span>
 <span class="cstat-no" title="statement not covered" >  if (!site || !site.navigation.includes("portfolio")) return null;</span>
 <span class="cstat-no" title="statement not covered" >  try {</span>
-<span class="cstat-no" title="statement not covered" >    const response = await fetch(new URL(path, process.env.BACKEND_URL ?? "http://localhost:8000"), {</span>
+<span class="cstat-no" title="statement not covered" >    const response = await fetch(new URL(path, process.env.BACKEND_URL ?? "http://localhost:8001"), {</span>
 <span class="cstat-no" title="statement not covered" >      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000),</span>
 <span class="cstat-no" title="statement not covered" >    });</span>
 <span class="cstat-no" title="statement not covered" >    if (!response.ok) return null;</span>

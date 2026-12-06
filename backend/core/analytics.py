@@ -12,11 +12,11 @@ from .models import AdminAuditEvent, AnalyticsDaily, PrivacySettings
 
 log = logging.getLogger('core.analytics')
 
-EVENT_TYPES = ('page_view', 'search_submit', 'newsletter_subscribe', 'contact_submit')
+EVENT_TYPES = ('page_view', 'search_submit', 'contact_submit')
 SLUG = r'[a-z0-9]+(?:-[a-z0-9]+)*'
 _ALLOWED_PATHS = tuple(re.compile(pattern) for pattern in (
     r'^/$',
-    r'^/(?:about|profile|my-story|journey|philosophy|vision|education|experience|skills|certifications|resume|portfolio|writing|articles|gallery|initiatives|teaching|speaking|media|influences|services|search|knowledge|contact|newsletter|privacy)$',
+    r'^/(?:about|profile|my-story|journey|philosophy|vision|education|experience|skills|certifications|resume|portfolio|writing|articles|gallery|initiatives|teaching|speaking|media|influences|services|search|knowledge|contact|privacy)$',
     rf'^/(?:articles|portfolio|gallery)/{SLUG}$',
     rf'^/articles/(?:category|tag)/{SLUG}$',
     r'^/(?:feed\.xml|feed\.json|llms\.txt|llms-full\.txt|sitemap\.xml)$',

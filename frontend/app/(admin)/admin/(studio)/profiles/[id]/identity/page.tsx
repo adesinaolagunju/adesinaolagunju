@@ -5,9 +5,10 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Breadcrumbs, Card, Field } from "@/components/design-system/primitives";
 import { useUnsavedChanges } from "@/components/admin/crud";
+import { PermanentDeleteButton } from "@/components/admin/permanent-delete";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import { studioRequest } from "@/lib/studio-client";
-import { toLocalDateTime, toUtcDateTime } from "@/lib/dates";
+import { nowLocalDateTime, toLocalDateTime, toUtcDateTime } from "@/lib/dates";
 
 function slugify(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120);
@@ -50,6 +51,7 @@ export default function IdentityEditor() {
   const [slugTouched, setSlugTouched] = useState(false);
   const toast = useStudioToast();
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  const publishMissing = form.status === "published" && form.approved && !form.publish_local;
   useUnsavedChanges(dirty);
   const load = useCallback(async () => {
     try {
@@ -72,6 +74,7 @@ export default function IdentityEditor() {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (form.kind !== "milestone" && !form.body.trim()) { setError("Body is required for non-milestone sections."); return; }
+    if (publishMissing) { setError("A published, approved section needs a publish time. Choose “Set publish time to now” or pick a date and time, then save; otherwise it stays hidden."); return; }
     setSaving(true);
     try {
       const { publish_local, year, month, day, ...rest } = form;
@@ -95,6 +98,18 @@ export default function IdentityEditor() {
       if (selected?.id === item.id) { const next = empty(); setSelected(null); setForm(next); setInitial(next); }
       toast("Section archived."); await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to archive section."); }
+  }
+  async function removePermanently(item: Section) {
+    try {
+      await studioRequest(`/api/studio/identity/${item.id}`, "DELETE", {
+        expected_revision: item.revision, permanent: true, confirm: true,
+      });
+      if (selected?.id === item.id) { const next = empty(); setSelected(null); setForm(next); setInitial(next); }
+      toast("Section permanently deleted."); await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to delete section permanently.");
+      throw reason;
+    }
   }
   async function restore(item: Section) {
     try {
@@ -121,8 +136,8 @@ export default function IdentityEditor() {
     {error && <div role="alert" className="ds-card">{error} <button type="button" className="ds-link" onClick={() => void load()}>Retry list</button></div>}
     <div className="grid gap-6 lg:grid-cols-2"><Card><div className="flex items-center justify-between gap-4"><h2 className="text-xl font-semibold">Sections</h2><button type="button" className="ds-button ds-button-secondary" onClick={() => select(null)}>New section</button></div>
       {loading ? <p role="status" className="mt-4">Loading…</p> : !items.length ? <p className="ds-muted mt-4">No identity sections yet.</p> : <ul className="mt-4 space-y-3">{items.map((item) => {
-        const warning = item.status === "published" && item.is_private ? "Published but marked private; it will not appear publicly." : "";
-        return <li key={item.id} className="rounded border p-3"><div className="flex flex-wrap items-center justify-between gap-2"><button type="button" className="ds-link text-left" onClick={() => select(item)}>{item.title}</button><span className="ds-muted text-xs">{item.kind} · {item.status} · {item.is_private ? "private" : "shareable"}</span></div><p className="ds-muted mt-1 text-xs">Appears on: {pageByKind[item.kind]}</p>{warning && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300" role="status">{warning}</p>}<div className="mt-2 flex flex-wrap gap-3"><button type="button" aria-label={`Move up: ${item.title}`} className="ds-link text-sm" onClick={() => void move(item, -1)}>Move up</button><button type="button" aria-label={`Move down: ${item.title}`} className="ds-link text-sm" onClick={() => void move(item, 1)}>Move down</button>{item.status === "archived" ? <button type="button" aria-label={`Restore ${item.title}`} className="ds-link text-sm" onClick={() => void restore(item)}>Restore</button> : <button type="button" aria-label={`Archive ${item.title}`} className="ds-link text-sm" onClick={() => void archive(item)}>Archive</button>}</div></li>;
+        const warning = item.status === "published" && item.is_private ? "Published but marked private; it will not appear publicly." : item.status === "published" && item.approved && !item.publish_at ? "Published and approved but has no publish time; it will not appear publicly." : "";
+        return <li key={item.id} className="rounded border p-3"><div className="flex flex-wrap items-center justify-between gap-2"><button type="button" className="ds-link text-left" onClick={() => select(item)}>{item.title}</button><span className="ds-muted text-xs">{item.kind} · {item.status} · {item.is_private ? "private" : "shareable"}</span></div><p className="ds-muted mt-1 text-xs">Appears on: {pageByKind[item.kind]}</p>{warning && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300" role="status">{warning}</p>}<div className="mt-2 flex flex-wrap gap-3"><button type="button" aria-label={`Move up: ${item.title}`} className="ds-link text-sm" onClick={() => void move(item, -1)}>Move up</button><button type="button" aria-label={`Move down: ${item.title}`} className="ds-link text-sm" onClick={() => void move(item, 1)}>Move down</button>{item.status === "archived" ? <button type="button" aria-label={`Restore ${item.title}`} className="ds-link text-sm" onClick={() => void restore(item)}>Restore</button> : <button type="button" aria-label={`Archive ${item.title}`} className="ds-link text-sm" onClick={() => void archive(item)}>Archive</button>}<PermanentDeleteButton itemName={item.title} onDelete={() => removePermanently(item)} /></div></li>;
       })}</ul>}
     </Card><Card><h2 className="text-xl font-semibold">{selected ? "Edit section" : "New private section"}</h2><form onSubmit={save} className="mt-4 grid gap-4">
       <label className="ds-label">Section type<select className="ds-input" value={form.kind} disabled={!!selected} onChange={(event) => setForm({ ...form, kind: event.target.value as Kind, date_precision: "", year: "", month: "", day: "" })}>{kinds.map((kind) => <option key={kind.value} value={kind.value}>{kind.label}</option>)}</select></label>
@@ -134,8 +149,9 @@ export default function IdentityEditor() {
       <label className="flex items-center gap-2"><input type="checkbox" checked={form.is_private} onChange={(event) => setForm({ ...form, is_private: event.target.checked })} />Keep this section private</label>
       <label className="ds-label">Status<select className="ds-input" value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value as Form["status"] })}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
       <label className="flex items-center gap-2"><input type="checkbox" checked={form.approved} onChange={(event) => setForm({ ...form, approved: event.target.checked })} />Approved for publication</label>
-      <Field id="identity-publish" label="Publish at (your local time)" type="datetime-local" value={form.publish_local} onChange={(event) => setForm({ ...form, publish_local: event.target.value })} hint="Public content must be shareable, approved, published and due." />
-      <button type="submit" disabled={saving || !dirty} className="ds-button ds-button-primary">{saving ? "Saving…" : "Save section"}</button>
+      <Field id="identity-publish" label="Publish at (your local time)" type="datetime-local" value={form.publish_local} onChange={(event) => setForm({ ...form, publish_local: event.target.value })} hint="Public content must be shareable, approved, published and due." error={publishMissing ? "Required when status is Published and approval is checked." : undefined} />
+      <div><button type="button" className="ds-link" onClick={() => setForm({ ...form, publish_local: nowLocalDateTime() })}>Set publish time to now</button><span className="ds-muted text-sm"> — fills the publish time with the current local time. You still need to save the section.</span></div>
+      <button type="submit" disabled={saving || !dirty || publishMissing} className="ds-button ds-button-primary">{saving ? "Saving…" : "Save section"}</button>
     </form></Card></div>
   </div>;
 }

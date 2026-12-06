@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .auth_views import ProtectedView
+from .delete_services import delete_permanently, permanent_requested
 from .errors import Conflict
 from .content_services import RevisionConflict, create_related, update_related
 from .media_services import public_url
@@ -53,6 +54,12 @@ def validate_instance(instance):
     except DjangoValidationError as exc:
         from .validation import normalize_validation_error
         raise ValidationError(normalize_validation_error(exc)['fields']) from None
+
+
+def validate_publish_state(instance):
+    """Reject published+approved sections with no publish time, which stay silently hidden."""
+    if instance.status == 'published' and instance.approved and instance.publish_at is None:
+        raise ValidationError({'publish_at': ['Published, approved sections need a publish time. Choose “Set publish time to now” or set a date.']})
 
 
 def audit(actor, item, event):
@@ -110,6 +117,7 @@ class IdentityAdminList(ProtectedView):
         values['profile'] = SiteProfile.objects.select_for_update().get(pk=values['profile'].pk)
         item = IdentitySection(owner=request.user, **values)
         validate_instance(item)
+        validate_publish_state(item)
         try:
             item.save()
         except Exception as exc:
@@ -144,6 +152,7 @@ class IdentityAdminDetail(ProtectedView):
             setattr(item, key, value)
         item.revision += 1
         validate_instance(item)
+        validate_publish_state(item)
         try:
             item.save()
         except Exception as exc:
@@ -159,6 +168,10 @@ class IdentityAdminDetail(ProtectedView):
         item = IdentitySection.objects.select_for_update().filter(pk=pk).first()
         if not item:
             raise Http404
+        if permanent_requested(request):
+            delete_permanently(item=item, actor=request.user,
+                               expected_revision=request.data.get('expected_revision'))
+            return Response(status=204, headers={'Cache-Control': 'private, no-store'})
         if request.data.get('expected_revision') != item.revision:
             raise Conflict
         item.status = 'archived'

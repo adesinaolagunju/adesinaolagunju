@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Breadcrumbs, Card } from "@/components/design-system/primitives";
 import { CrudList } from "@/components/admin/crud";
+import { PermanentDeleteButton } from "@/components/admin/permanent-delete";
 import { StatusChip } from "@/components/admin/status-chip";
 import { studioRequest } from "@/lib/studio-client";
 import type { AdminArticle, AdminTaxonomy, ArticlePage, WritingStatus } from "@/lib/writing";
@@ -70,6 +71,18 @@ export function WritingList() {
     }
   }
 
+  async function removePermanently(item: AdminArticle) {
+    try {
+      await studioRequest(`/api/studio/writing-articles/${item.id}`, "DELETE", {
+        expected_revision: item.revision, permanent: true, confirm: true,
+      });
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to delete this article permanently.");
+      throw reason;
+    }
+  }
+
   function resetPage<T>(setter: (value: T) => void) {
     return (value: T) => { setter(value); setPage(1); };
   }
@@ -96,7 +109,7 @@ export function WritingList() {
           { label: "Status", cell: (item) => <StatusChip status={item.status as WritingStatus} /> },
           { label: "Published", cell: (item) => item.publish_at ? new Date(item.publish_at).toLocaleDateString() : "Not scheduled" },
           { label: "Revision", cell: (item) => item.revision },
-          { label: "Actions", cell: (item) => <div className="flex gap-3"><Link className="ds-link" href={`/admin/writing/${item.id}`}>Edit</Link><button type="button" className="ds-link" onClick={() => void archive(item)}>Archive</button></div> },
+          { label: "Actions", cell: (item) => <div className="flex gap-3"><Link className="ds-link" href={`/admin/writing/${item.id}`}>Edit</Link><button type="button" className="ds-link" onClick={() => void archive(item)}>Archive</button><PermanentDeleteButton itemName={item.title} onDelete={() => removePermanently(item)} /></div> },
         ]} />
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button type="button" className="ds-button ds-button-secondary" disabled={page <= 1} onClick={() => setPage((n) => n - 1)}>Previous</button>

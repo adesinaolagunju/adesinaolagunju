@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 
 from .auth_views import ProtectedView
 from .content_views import Conflict
+from .delete_services import delete_permanently, permanent_requested
 from .media_services import public_url
 from .models import Album, ContentAudit, GalleryCategory, GalleryEntry, GalleryTag, MediaUsage, SiteProfile, SiteSettings
 
@@ -201,6 +202,10 @@ class GalleryAdminEntry(ProtectedView):
     @transaction.atomic
     def delete(self, request, pk):
         item = get_object_or_404(GalleryEntry.objects.select_for_update(), pk=pk)
+        if permanent_requested(request):
+            delete_permanently(item=item, actor=request.user,
+                               expected_revision=request.data.get('expected_revision'))
+            return private(None, 204)
         if request.data.get('expected_revision') != item.revision:
             raise Conflict
         save_entry(request.user, {'status': 'archived'}, item)
@@ -264,6 +269,26 @@ class GalleryAdminTaxonomyDetail(ProtectedView):
             raise ValidationError(exc.messages) from None
         item.save()
         return private(cls(item).data)
+
+    @transaction.atomic
+    def delete(self, request, kind, pk):
+        if kind not in TAXONOMIES:
+            from django.http import Http404
+            raise Http404
+        model, _cls = TAXONOMIES[kind]
+        item = get_object_or_404(model.objects.select_for_update(), pk=pk)
+        if permanent_requested(request):
+            delete_permanently(item=item, actor=request.user,
+                               expected_revision=request.data.get('expected_revision'))
+            return private(None, 204)
+        if request.data.get('expected_revision') != item.revision:
+            raise Conflict
+        item.status = 'archived'
+        item.revision += 1
+        item.save(update_fields=['status', 'revision', 'updated_at'])
+        ContentAudit.objects.create(actor=request.user, profile=item.profile, event='archived',
+                                    revision=item.revision, entity_type=item._meta.model_name, entity_id=item.pk)
+        return private(None, 204)
 
 
 @extend_schema(exclude=True)

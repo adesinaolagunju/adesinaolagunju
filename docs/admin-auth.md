@@ -26,7 +26,7 @@ Second-factor attempts are budgeted at `ADMIN_TOTP_ATTEMPT_LIMIT` (default 5) pe
 
 ## Migration and tests
 
-The `core.0001_initial` migration creates the revocable session table; `core.0025_phase27_security_recovery` adds the optional enrollment, hashed recovery codes, and session index. Apply migrations only after confirming a safe development PostgreSQL target; do not import or migrate `backend/db.sqlite3`. After database confirmation, the owner may run `python manage.py createsuperuser` manually. No user is created by application code.
+The `core.0001_initial` migration creates the revocable session table; `core.0025_phase27_security_recovery` adds the optional enrollment, hashed recovery codes, and session index. Apply migrations only after confirming a safe development PostgreSQL target. After database confirmation, the owner may run `python manage.py createsuperuser` manually. No user is created by application code.
 
 Tests use `config.test_settings` and isolated temporary SQLite databases only:
 

@@ -11,7 +11,6 @@ async function path(params: Promise<{ resource: string; id: string }>) {
 export async function GET(request: Request, { params }: { params: Promise<{ resource: string; id: string }> }) {
   const values = await params;
   let target = await path(Promise.resolve(values));
-  if (target && values.resource === "newsletter-campaigns" && new URL(request.url).searchParams.get("view") === "preview") target += "/action";
   if (target && values.resource === "profiles" && new URL(request.url).searchParams.get("view") === "settings") target += "/settings";
   if (target && values.resource === "profiles" && new URL(request.url).searchParams.get("view") === "readiness") target += "/readiness";
   if (target && values.resource === "profiles" && new URL(request.url).searchParams.get("view") === "preview") target += "?view=preview";
@@ -41,12 +40,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ res
   const { resource, id } = await params;
   const operation = new URL(request.url).searchParams.get("operation");
   const target = resource === "identity" && id === "reorder" ? "/api/v1/admin/identity/reorder" :
-    resource === "newsletter-campaigns" && /^[1-9]\d{0,9}$/.test(id)
-      ? `/api/v1/admin/newsletter/campaigns/${id}/action` :
-    resource === "newsletter-subscribers" && /^[1-9]\d{0,9}$/.test(id)
-      ? `/api/v1/admin/newsletter/subscribers/${id}` :
-    resource === "newsletter-deliveries" && /^[1-9]\d{0,9}$/.test(id)
-      ? `/api/v1/admin/newsletter/deliveries/${id}/retry` :
     resource === "contact-messages" && /^[1-9]\d{0,9}$/.test(id) && operation === "retry"
       ? `/api/v1/admin/contact/messages/${id}/retry` :
     resource === "profiles" && /^[1-9]\d{0,9}$/.test(id) && (operation === "settings" || operation === "publish-together" || operation === null)

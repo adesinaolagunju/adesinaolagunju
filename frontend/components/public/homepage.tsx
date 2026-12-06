@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { safeExternalUrl, safeMediaUrl } from "@/lib/career";
 import type { HomeCard, HomeImage, Homepage } from "@/lib/public-home";
-import { NewsletterSubscribePanel } from "./newsletter-panel";
 
 function Photo({ image, priority = false }: { image: HomeImage; priority?: boolean }) {
   const src = safeMediaUrl(image.url);
@@ -57,8 +56,6 @@ export function HomepageContent({ data }: { data: Homepage }) {
       <FeatureList items={data.photos} href="/gallery" section="Selected gallery" />
       {data.philosophy && <section className="home-quote" aria-labelledby="home-philosophy"><h2 id="home-philosophy">{data.philosophy.title}</h2>
         <blockquote>{data.philosophy.body}</blockquote><Link className="home-link" href="/philosophy">Explore philosophy →</Link></section>}
-      <NewsletterSubscribePanel id="newsletter-home" heading="Ideas in your inbox"
-        description="Occasional essays on technology, African history and building useful things." />
       {enquiry && <section className="home-contact"><h2>Start a conversation</h2><a className="home-button" href={enquiry} target="_blank" rel="noopener noreferrer">Get in touch</a></section>}
     </div>
   </main>;

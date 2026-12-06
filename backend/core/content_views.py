@@ -16,6 +16,7 @@ from rest_framework.views import APIView
 
 from .auth_views import ProtectedView
 from .content_services import RevisionConflict, SlugConflict, create_profile, create_related, publish_profile_and_settings, update_profile, update_related
+from .delete_services import delete_permanently, permanent_requested
 from .errors import Conflict
 from .media_services import public_url
 from .models import (Article, ContentAudit, Credential, Education, Experience, IdentitySection, MediaAsset, MediaUsage,
@@ -241,12 +242,19 @@ class SocialLinkAdminDetail(ProtectedView):
 
     @transaction.atomic
     def delete(self, request, pk):
-        serializer = serializers.Serializer  # placeholder
         from rest_framework import serializers as drf_serializers
         class Rev(drf_serializers.Serializer):
             expected_revision = drf_serializers.IntegerField(min_value=1)
         rev = Rev(data=request.data)
         rev.is_valid(raise_exception=True)
+        if permanent_requested(request):
+            try:
+                item = SocialLink.objects.select_for_update().get(pk=pk)
+            except SocialLink.DoesNotExist:
+                raise Http404 from None
+            delete_permanently(item=item, actor=request.user,
+                               expected_revision=rev.validated_data['expected_revision'])
+            return Response(status=204, headers={'Cache-Control': 'private, no-store'})
         try:
             item = update_related(model=SocialLink, content_id=pk, expected_revision=rev.validated_data['expected_revision'],
                                   actor=request.user, changes={'status': 'archived'})
@@ -306,6 +314,8 @@ class StudioProfilesView(ProtectedView):
         return response
 
     def post(self, request):
+        if SiteProfile.objects.exists():
+            raise Conflict('A profile already exists. This site supports a single profile.')
         serializer = ProfileCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:

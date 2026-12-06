@@ -159,7 +159,7 @@
 <span class="cstat-no" title="statement not covered" >    || !process.env.NEWSLETTER_SENDER_NAME?.trim() || !process.env.NEWSLETTER_MAILING_ADDRESS?.trim()) return false;</span>
 <span class="cstat-no" title="statement not covered" >  await connection();</span>
 <span class="cstat-no" title="statement not covered" >  try {</span>
-<span class="cstat-no" title="statement not covered" >    const url = new URL("/api/v1/public/newsletter/status", process.env.BACKEND_URL ?? "http://localhost:8000");</span>
+<span class="cstat-no" title="statement not covered" >    const url = new URL("/api/v1/public/newsletter/status", process.env.BACKEND_URL ?? "http://localhost:8001");</span>
 <span class="cstat-no" title="statement not covered" >    const response = await fetch(url, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000) });</span>
 <span class="cstat-no" title="statement not covered" >    if (!response.ok) return false;</span>
 <span class="cstat-no" title="statement not covered" >    const data: unknown = await response.json();</span>

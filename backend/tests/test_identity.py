@@ -29,6 +29,18 @@ class IdentityTests(TestCase):
         values = {'profile': self.profile.pk, 'kind': 'chapter', 'slug': 'chapter', 'title': 'Chapter', **data}
         return self.client.post(self.path, values, content_type='application/json', **self.headers)
 
+    def test_published_approved_requires_publish_time(self):
+        missing = self.create(slug='undated', is_private=False, status='published', approved=True)
+        self.assertEqual(missing.status_code, 400)
+        self.assertIn('publish_at', missing.json()['fields'])
+        draft = self.create(slug='draft-first', is_private=False).json()
+        patched = self.client.patch(f"{self.path}/{draft['id']}",
+                                    {'expected_revision': draft['revision'], 'status': 'published', 'approved': True},
+                                    content_type='application/json', **self.headers)
+        self.assertEqual(patched.status_code, 400)
+        self.assertIn('publish_at', patched.json()['fields'])
+        self.assertEqual(self.client.get('/api/v1/public/identity/profile').json()['sections'], [])
+
     def test_private_default_and_public_approval(self):
         response = self.create(source_note='PRIVATE SOURCE', body='PRIVATE FAMILY DETAIL', status='published',
                                approved=True, publish_at=self.now.isoformat())

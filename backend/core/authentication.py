@@ -24,7 +24,9 @@ class InternalOnly(BasePermission):
 
 def issue_token(session, kind):
     now = timezone.now()
-    expires = now + (timedelta(minutes=5) if kind == 'access' else timedelta(days=7))
+    access_minutes = max(1, int(getattr(settings, 'ADMIN_ACCESS_TOKEN_MINUTES', 15)))
+    refresh_days = max(1, int(getattr(settings, 'ADMIN_REFRESH_TOKEN_DAYS', 30)))
+    expires = now + (timedelta(minutes=access_minutes) if kind == 'access' else timedelta(days=refresh_days))
     expires = min(expires, session.expires_at)
     payload = {
         'sub': str(session.user_id), 'sid': str(session.pk), 'type': kind,

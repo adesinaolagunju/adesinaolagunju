@@ -16,4 +16,4 @@ export function publicAbortSignal(): AbortSignal {
  * fast deployment while admin traffic keeps using the local BACKEND_URL.
  */
 export const publicBackendUrl =
-  process.env.PUBLIC_BACKEND_URL ?? process.env.BACKEND_URL ?? "http://localhost:8000";
+  process.env.PUBLIC_BACKEND_URL ?? process.env.BACKEND_URL ?? "http://localhost:8001";

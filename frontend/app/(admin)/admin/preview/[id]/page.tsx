@@ -30,7 +30,7 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
   }
   let response: Response;
   try {
-    response = await fetch(new URL(`/api/v1/admin/profiles/${id}?view=preview`, process.env.BACKEND_URL ?? "http://localhost:8000"), {
+    response = await fetch(new URL(`/api/v1/admin/profiles/${id}?view=preview`, process.env.BACKEND_URL ?? "http://localhost:8001"), {
       headers: { "X-Internal-Auth": secret, Authorization: `Bearer ${access}` },
       cache: "no-store",
       redirect: "error",

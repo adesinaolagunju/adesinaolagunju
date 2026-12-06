@@ -21,7 +21,6 @@ type Props = {
   autosave: AutosaveState;
   onChange(document: TiptapDocument): void;
   onError(message: string): void;
-  newsletter?: boolean;
 };
 
 function ToolButton({ label, title, children, onClick, active, toggle, disabled, testId }: {
@@ -39,7 +38,7 @@ function ToolButton({ label, title, children, onClick, active, toggle, disabled,
     data-testid={testId} onClick={onClick}>{children}</button>;
 }
 
-export function RichTextEditor({ value, resetKey, autosave, onChange, onError, newsletter = false }: Props) {
+export function RichTextEditor({ value, resetKey, autosave, onChange, onError }: Props) {
   const linkDialog = useRef<HTMLDialogElement>(null);
   const videoDialog = useRef<HTMLDialogElement>(null);
   const lastReset = useRef(resetKey);
@@ -74,7 +73,7 @@ export function RichTextEditor({ value, resetKey, autosave, onChange, onError, n
       attributes: {
         class: "studio-rich-text__content",
         role: "textbox",
-        "aria-label": newsletter ? "Newsletter body" : "Article body",
+        "aria-label": "Article body",
         "aria-multiline": "true",
         "data-testid": "article-body-editor",
       },
@@ -168,7 +167,6 @@ export function RichTextEditor({ value, resetKey, autosave, onChange, onError, n
     conflict: "Version conflict — review before saving",
   }[autosave];
   const words = editor ? editor.storage.characterCount.words() : 0;
-  const characters = editor ? editor.storage.characterCount.characters() : 0;
 
   return <section className="studio-rich-text" data-testid="rich-text-editor" aria-label="Rich text editor">
     <div className="studio-rich-text__toolbar" role="toolbar" aria-label="Article formatting">
@@ -185,34 +183,34 @@ export function RichTextEditor({ value, resetKey, autosave, onChange, onError, n
           onClick={() => run((instance) => instance.chain().focus().toggleItalic().run())}><em>I</em></ToolButton>
         <ToolButton label="Underline" title="Underline (Mod+U)" toggle active={editor?.isActive("underline")} testId="editor-underline"
           onClick={() => run((instance) => instance.chain().focus().toggleUnderline().run())}><u>U</u></ToolButton>
-        {!newsletter && <ToolButton label="Strikethrough" title="Strikethrough (Mod+Shift+S)" toggle active={editor?.isActive("strike")}
+        <ToolButton label="Strikethrough" title="Strikethrough (Mod+Shift+S)" toggle active={editor?.isActive("strike")}
           testId="editor-strike" onClick={() => run((instance) => instance.chain().focus().toggleStrike().run())}><s>S</s></ToolButton>
-        }{!newsletter && <ToolButton label="Inline code </>" title="Inline code (Mod+E)" toggle active={editor?.isActive("code")}
-          testId="editor-code" onClick={() => run((instance) => instance.chain().focus().toggleCode().run())}>{"</>"}</ToolButton>}
+        <ToolButton label="Inline code </>" title="Inline code (Mod+E)" toggle active={editor?.isActive("code")}
+          testId="editor-code" onClick={() => run((instance) => instance.chain().focus().toggleCode().run())}>{"</>"}</ToolButton>
       </div>
       <div className="studio-rich-text__group" aria-label="Lists and blocks">
         <ToolButton label="UL bulleted list" title="Bulleted list (Mod+Shift+8)" toggle active={editor?.isActive("bulletList")}
           testId="editor-bullet-list" onClick={() => run((instance) => instance.chain().focus().toggleBulletList().run())}>UL</ToolButton>
         <ToolButton label="OL numbered list" title="Numbered list (Mod+Shift+7)" toggle active={editor?.isActive("orderedList")}
           testId="editor-ordered-list" onClick={() => run((instance) => instance.chain().focus().toggleOrderedList().run())}>OL</ToolButton>
-        {!newsletter && <ToolButton label="Task list Tasks" title="Task list" toggle active={editor?.isActive("taskList")} testId="editor-task-list"
-          onClick={() => run((instance) => instance.chain().focus().toggleTaskList().run())}>Tasks</ToolButton>}
+        <ToolButton label="Task list Tasks" title="Task list" toggle active={editor?.isActive("taskList")} testId="editor-task-list"
+          onClick={() => run((instance) => instance.chain().focus().toggleTaskList().run())}>Tasks</ToolButton>
         <ToolButton label="Quote" title="Blockquote (Mod+Shift+B)" toggle active={editor?.isActive("blockquote")}
           testId="editor-quote" onClick={() => run((instance) => instance.chain().focus().toggleBlockquote().run())}>Quote</ToolButton>
-        {!newsletter && <ToolButton label="Code block" title="Code block" toggle active={editor?.isActive("codeBlock")}
-          testId="editor-code-block" onClick={() => run((instance) => instance.chain().focus().toggleCodeBlock().run())}>Code block</ToolButton>}
+        <ToolButton label="Code block" title="Code block" toggle active={editor?.isActive("codeBlock")}
+          testId="editor-code-block" onClick={() => run((instance) => instance.chain().focus().toggleCodeBlock().run())}>Code block</ToolButton>
         <ToolButton label="Divider" title="Horizontal divider" testId="editor-divider"
           onClick={() => run((instance) => instance.chain().focus().setHorizontalRule().run())}>Divider</ToolButton>
-        {!newsletter && <ToolButton label="Table" title="Insert a 3×3 table" testId="editor-table"
-          onClick={() => run((instance) => instance.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run())}>Table</ToolButton>}
+        <ToolButton label="Table" title="Insert a 3×3 table" testId="editor-table"
+          onClick={() => run((instance) => instance.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run())}>Table</ToolButton>
       </div>
       <div className="studio-rich-text__group" aria-label="Links and media">
         <ToolButton label="Add or edit link" title="Link" toggle active={editor?.isActive("link")} testId="editor-link"
           onClick={openLink}>Link</ToolButton>
         <span className="studio-rich-text__picker"><MediaLibrary label="Insert image" dialogId="editor-image-library-title" onSelect={insertImage} /></span>
-        {!newsletter && <span className="studio-rich-text__picker"><MediaLibrary label="Insert attachment" dialogId="editor-attachment-library-title" onSelect={insertAttachment} /></span>}
-        {!newsletter && <ToolButton label="Insert video" title="Allowlisted YouTube embed" testId="editor-youtube"
-          onClick={() => videoDialog.current?.showModal()}>Video</ToolButton>}
+        <span className="studio-rich-text__picker"><MediaLibrary label="Insert attachment" dialogId="editor-attachment-library-title" onSelect={insertAttachment} /></span>
+        <ToolButton label="Insert video" title="Allowlisted YouTube embed" testId="editor-youtube"
+          onClick={() => videoDialog.current?.showModal()}>Video</ToolButton>
       </div>
       <div className="studio-rich-text__group" aria-label="History">
         <ToolButton label="Undo" title="Undo (Mod+Z)" testId="editor-undo"
@@ -223,10 +221,6 @@ export function RichTextEditor({ value, resetKey, autosave, onChange, onError, n
     </div>
 
     {captionKind && <div className="studio-rich-text__caption" aria-label="Media caption">
-      {newsletter && captionKind === "image" && <label className="ds-label">Image alternative text
-        <input className="ds-input" maxLength={200} key={String(editor?.getAttributes("image").alt ?? "")}
-          defaultValue={String(editor?.getAttributes("image").alt ?? "")}
-          onBlur={(event) => run((instance) => instance.chain().focus().updateAttributes("image", { alt: event.target.value }).run())} /></label>}
       <label className="ds-label">Caption for selected {captionKind === "image" ? "image" : "video"}
         <input key={`${captionKind}-${captionValue}`} ref={captionInput} className="ds-input" maxLength={500}
           defaultValue={captionValue} data-testid="editor-caption" onBlur={applyCaption} />
@@ -239,7 +233,6 @@ export function RichTextEditor({ value, resetKey, autosave, onChange, onError, n
     <footer className="studio-rich-text__footer">
       <span role="status" data-testid="autosave-status" data-state={autosave}>{statusLabel}</span>
       <span data-testid="word-count">{words} {words === 1 ? "word" : "words"}</span>
-      {newsletter && <span>{characters} characters</span>}
     </footer>
 
     <dialog ref={linkDialog} aria-labelledby="editor-link-title" className="studio-rich-text__dialog">

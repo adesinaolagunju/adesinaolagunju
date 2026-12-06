@@ -1,6 +1,6 @@
 # Architecture and operations direction
 
-Status: living handover summary. Phase 00 established the baseline; later phases implemented the content domain, Studio, public APIs, BFF, media, newsletter/contact flows, search/SEO/discovery, analytics/privacy controls, security hardening and deployment preparation. For authoritative current details use `docs/api.md`, `docs/environment.md`, `docs/operations.md`, `docs/data-classification.md`, `docs/publishing-workflow.md`, `docs/security-recovery.md`, `docs/backup-restore.md`, `docs/deployment-staging.md` and `docs/production-launch.md`. This document is not evidence of live production readiness.
+Status: living handover summary. Phase 00 established the baseline; later phases implemented the content domain, Studio, public APIs, BFF, media, contact flow, search/SEO/discovery, analytics/privacy controls, security hardening and deployment preparation. For authoritative current details use `docs/api.md`, `docs/environment.md`, `docs/operations.md`, `docs/data-classification.md`, `docs/publishing-workflow.md`, `docs/security-recovery.md`, `docs/backup-restore.md`, `docs/deployment-staging.md` and `docs/production-launch.md`. This document is not evidence of live production readiness.
 
 ## Current system
 
@@ -8,12 +8,12 @@ Status: living handover summary. Phase 00 established the baseline; later phases
 Browser ── same origin ──> Next.js App Router UI/BFF ── server-to-server ──> Django / DRF
     │                         │                                                ├── PostgreSQL (DATABASE_URL)
     │                         ├── public pages, sitemap/feed/robots/llms       ├── Cloudinary (media)
-    │                         ├── /api/admin/*, /api/studio/* allowlists       ├── Resend (contact/newsletter, owner-gated)
-    │                         └── health/search/analytics/contact/newsletter    └── local/isolated test DBs for verification
+    │                         ├── /api/admin/*, /api/studio/* allowlists       ├── Resend (contact, owner-gated)
+    │                         └── health/search/analytics/contact    └── local/isolated test DBs for verification
     └── public HTML, admin Studio, private previews
 ```
 
-Next.js 16 App Router and Django 6 are separate projects. Django remains authoritative for models, publication gates, permissions, sanitization, audit and data classification. The Next.js BFF is same-origin and allowlisted; it never replaces backend authorization. `backend/db.sqlite3` exists and must be preserved; it is not a migration source or production database. Live provider connectivity, production deployment, production migration and live indexing remain owner-gated.
+Next.js 16 App Router and Django 6 are separate projects. Django remains authoritative for models, publication gates, permissions, sanitization, audit and data classification. The Next.js BFF is same-origin and allowlisted; it never replaces backend authorization. PostgreSQL via `DATABASE_URL` is the only supported database. Live provider connectivity, production deployment, production migration and live indexing remain owner-gated.
 
 ## Target direction
 
@@ -32,11 +32,11 @@ The authoritative runtime inventory is the Next.js `app/` tree and Django `core/
 
 | Area | Status | Examples/purpose |
 | --- | --- | --- |
-| Public pages | Implemented | `/`, identity/career/portfolio/writing/article/gallery/professional/influences/services/contact/newsletter/search/privacy/knowledge and detail routes. |
+| Public pages | Implemented | `/`, identity/career/portfolio/writing/article/gallery/professional/influences/services/contact/search/privacy/knowledge and detail routes. |
 | Public discovery | Implemented | `/robots.txt`, `/sitemap.xml`, `/sitemaps/*`, `/feed.xml`, `/feed.json`, `/llms.txt`, `/llms-full.txt`. |
-| Admin Studio | Implemented | `/admin` sign-in plus studio routes for dashboard/profiles/identity/career/portfolio/writing/gallery/professional/editorial/newsletter/inbox/analytics/privacy/security/design-system/preview. |
-| Next BFF routes | Implemented, allowlisted | `/api/admin/*`, `/api/studio/*`, `/api/health/*`, `/api/contact`, `/api/newsletter/*`, `/api/search`, `/api/analytics`, `/api/site-settings/*`, `/api/media/*`, `/api/resume/*`. |
-| Django API | Implemented | `/api/v1/health/*`, `/api/v1/schema`, public read APIs, internal-auth admin APIs, contact/newsletter/analytics/publication endpoints. |
+| Admin Studio | Implemented | `/admin` sign-in plus studio routes for dashboard/profiles/identity/career/portfolio/writing/gallery/professional/editorial/inbox/analytics/privacy/security/design-system/preview. |
+| Next BFF routes | Implemented, allowlisted | `/api/admin/*`, `/api/studio/*`, `/api/health/*`, `/api/contact`, `/api/search`, `/api/analytics`, `/api/site-settings/*`, `/api/media/*`, `/api/resume/*`. |
+| Django API | Implemented | `/api/v1/health/*`, `/api/v1/schema`, public read APIs, internal-auth admin APIs, contact/analytics/publication endpoints. |
 
 Not all routes are production-ready: live provider checks, staging deploy, production migration, indexing submission and owner content approval remain gated.
 

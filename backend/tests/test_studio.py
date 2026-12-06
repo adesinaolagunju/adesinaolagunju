@@ -37,17 +37,16 @@ class StudioTests(TestCase):
         self.assertEqual(len(data['activity']), 3)
         self.assertIn('no-store', response['Cache-Control'])
 
-    def test_profile_list_filter_pagination_create_and_conflict(self):
+    def test_profile_list_filter_pagination_create_and_single_profile_limit(self):
         path = '/api/v1/admin/profiles'
-        for index in range(22):
-            create_profile(actor=self.user, slug=f'profile-{index}', display_name=f'Person {index}')
-        first = self.client.get(path, **self.headers).json()
-        self.assertEqual((first['count'], len(first['results'])), (22, 20))
-        self.assertEqual(len(self.client.get(path, {'page': 2}, **self.headers).json()['results']), 2)
-        self.assertEqual(self.client.get(path, {'search': 'Person 1'}, **self.headers).json()['count'], 11)
-        self.assertEqual(self.client.get(path, {'status': 'published'}, **self.headers).json()['count'], 0)
-        self.assertEqual(self.client.get(path, {'status': 'invalid'}, **self.headers).status_code, 400)
         response = self.client.post(path, {'slug': 'new', 'display_name': 'New'}, content_type='application/json', **self.headers)
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.json()['status'], 'draft')
-        self.assertEqual(self.client.post(path, {'slug': 'new', 'display_name': 'Other'}, content_type='application/json', **self.headers).status_code, 409)
+        second = self.client.post(path, {'slug': 'another', 'display_name': 'Other'}, content_type='application/json', **self.headers)
+        self.assertEqual(second.status_code, 409)
+        self.assertIn('single profile', str(second.json()).lower())
+        listed = self.client.get(path, **self.headers).json()
+        self.assertEqual((listed['count'], len(listed['results'])), (1, 1))
+        self.assertEqual(self.client.get(path, {'search': 'New'}, **self.headers).json()['count'], 1)
+        self.assertEqual(self.client.get(path, {'status': 'draft'}, **self.headers).json()['count'], 1)
+        self.assertEqual(self.client.get(path, {'status': 'invalid'}, **self.headers).status_code, 400)

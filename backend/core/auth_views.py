@@ -140,7 +140,8 @@ class LoginView(InternalView):
                 audit.warning('admin_2fa_failed user_id=%s', user.pk)
                 raise AuthenticationFailed('Invalid credentials.')
             _clear_second_factor_budget(request, user.get_username())
-        session = AdminSession.objects.create(user=user, expires_at=timezone.now() + timedelta(days=7))
+        session_days = max(1, int(getattr(settings, 'ADMIN_SESSION_DAYS', 30)))
+        session = AdminSession.objects.create(user=user, expires_at=timezone.now() + timedelta(days=session_days))
         audit.info('admin_login_succeeded user_id=%s', user.pk)
         return Response({'access': issue_token(session, 'access'), 'refresh': issue_token(session, 'refresh')})
 

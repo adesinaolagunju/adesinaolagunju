@@ -13,7 +13,7 @@ export async function studioProxy(method: "GET" | "POST" | "PATCH" | "DELETE", p
   if (!access) return new Response(null, { status: 401 });
   if (!secret) return null;
   try {
-    const response = await fetch(new URL(path, process.env.BACKEND_URL ?? "http://localhost:8000"), {
+    const response = await fetch(new URL(path, process.env.BACKEND_URL ?? "http://localhost:8001"), {
       method,
       headers: { "X-Internal-Auth": secret, Authorization: `Bearer ${access}`, ...(body ? { "Content-Type": "application/json" } : {}) },
       ...(body ? { body: new Blob([new Uint8Array(body)]) } : {}),

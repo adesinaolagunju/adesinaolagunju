@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 
 from .auth_views import ProtectedView
 from .content_views import Conflict
+from .delete_services import delete_permanently, permanent_requested
 from .models import ContentAudit, Influence, Service, SiteProfile, SiteSettings
 
 MODELS = {'influences': Influence, 'services': Service}
@@ -142,6 +143,10 @@ class EditorialAdminDetail(ProtectedView):
     @transaction.atomic
     def delete(self, request, kind, pk):
         item = get_object_or_404(model_for(kind).objects.select_for_update(), pk=pk)
+        if permanent_requested(request):
+            delete_permanently(item=item, actor=request.user,
+                               expected_revision=request.data.get('expected_revision'))
+            return Response(status=204, headers={'Cache-Control': 'private, no-store'})
         if request.data.get('expected_revision') != item.revision:
             raise Conflict
         cls = serializer_for(kind)

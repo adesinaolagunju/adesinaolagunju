@@ -64,5 +64,5 @@ class OpenAPISchemaTests(TestCase):
             with self.subTest(path=path):
                 self.assertNotIn('/admin/', path)
                 self.assertNotIn('/auth/', path)
-        self.assertFalse(any('AdminSession' in name or 'NewsletterSubscriber' in name
+        self.assertFalse(any('AdminSession' in name 
                              for name in schema.get('components', {}).get('schemas', {})))

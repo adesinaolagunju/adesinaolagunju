@@ -11,7 +11,7 @@ function validateUrl(name: string, value: string): void {
   }
 }
 
-const backendUrl = process.env.BACKEND_URL ?? "http://localhost:8000";
+const backendUrl = process.env.BACKEND_URL ?? "http://localhost:8001";
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 validateUrl("BACKEND_URL", backendUrl);
 validateUrl("NEXT_PUBLIC_SITE_URL", siteUrl);
@@ -97,9 +97,14 @@ const nextConfig: NextConfig = {
       { source: "/api/admin/:path*", headers: privateHeaders },
       { source: "/api/studio/:path*", headers: privateHeaders },
       { source: "/api/media/:path*", headers: privateHeaders },
-      { source: "/api/newsletter/:path*", headers: privateHeaders },
       { source: "/api/analytics", headers: privateHeaders },
       { source: "/api/resume/:path*", headers: privateHeaders },
+    ];
+  },
+  async redirects() {
+    return [
+      { source: "/newsletter", destination: "/", permanent: true },
+      { source: "/newsletter/:path*", destination: "/", permanent: true },
     ];
   },
   experimental: {

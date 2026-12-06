@@ -124,7 +124,7 @@ export type Homepage = { name: string; headline: string; bio: string; portrait: 
 <span class="cstat-no" title="statement not covered" >export async function getHomepage(): Promise&lt;Homepage | null&gt; {</span>
 <span class="cstat-no" title="statement not covered" >  await connection();</span>
 <span class="cstat-no" title="statement not covered" >  try {</span>
-<span class="cstat-no" title="statement not covered" >    const response = await fetch(new URL("/api/v1/public/homepage", process.env.BACKEND_URL ?? "http://localhost:8000"),</span>
+<span class="cstat-no" title="statement not covered" >    const response = await fetch(new URL("/api/v1/public/homepage", process.env.BACKEND_URL ?? "http://localhost:8001"),</span>
 <span class="cstat-no" title="statement not covered" >      { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000) });</span>
 <span class="cstat-no" title="statement not covered" >    if (!response.ok) return null;</span>
 <span class="cstat-no" title="statement not covered" >    const value: unknown = await response.json();</span>

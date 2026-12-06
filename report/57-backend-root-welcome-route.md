@@ -2,7 +2,7 @@
 
 **Status: COMPLETED**
 
-The Django backend previously returned `404` for `/` because only `/api/v1/` was routed. `http://127.0.0.1:8000/` now returns `200 OK` with the plain text:
+The Django backend previously returned `404` for `/` because only `/api/v1/` was routed. `http://127.0.0.1:8001/` now returns `200 OK` with the plain text:
 
 ```
 Welcome to Adesina Olagunju Personal Brand
@@ -22,8 +22,8 @@ The route is unauthenticated and read-only. It exposes no data beyond the fixed 
 | --- | --- |
 | `manage.py test tests.test_api --settings=config.test_settings` | 7 tests passed |
 | `manage.py check --settings=config.test_settings` | no issues |
-| `GET http://127.0.0.1:8000/` | `200 OK`, body `Welcome to Adesina Olagunju Personal Brand` (42 bytes) |
-| `GET http://127.0.0.1:8000/api/v1/health/ready` | `200 OK` |
+| `GET http://127.0.0.1:8001/` | `200 OK`, body `Welcome to Adesina Olagunju Personal Brand` (42 bytes) |
+| `GET http://127.0.0.1:8001/api/v1/health/ready` | `200 OK` |
 
 ## Notes
 

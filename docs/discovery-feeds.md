@@ -8,7 +8,7 @@ Set `PUBLIC_SITE_URL` in Django and `NEXT_PUBLIC_SITE_URL` in Next.js to the sam
 
 ## Crawler policy and owner decision
 
-The owner has not supplied a training-use preference. Current robots policy preserves general public crawl access and explicitly permits `Googlebot`, `OAI-SearchBot` and `Claude-SearchBot` on public paths. Admin, APIs and newsletter paths are excluded in those groups and the wildcard group. This is a crawl directive, **not authentication or a security boundary**.
+The owner has not supplied a training-use preference. Current robots policy preserves general public crawl access and explicitly permits `Googlebot`, `OAI-SearchBot` and `Claude-SearchBot` on public paths. Admin and API paths are excluded in those groups and the wildcard group. This is a crawl directive, **not authentication or a security boundary**.
 
 The wildcard also permits training crawlers on public paths: this is the existing default, not evidence of owner approval for training. The owner should decide explicitly whether to disallow `GPTBot`, `ClaudeBot`, and `Google-Extended` or retain the current behavior. OpenAI documents `OAI-SearchBot` for search and `GPTBot` for possible training, independently; Anthropic distinguishes `Claude-SearchBot`, `ClaudeBot` and user-triggered `Claude-User`; Google's `Google-Extended` token controls specified Gemini training and grounding uses without changing Google Search inclusion. Google notes that Google-Extended also covers grounding, so blocking it is not purely a training-only choice. User-triggered fetchers may not obey robots in the same manner. Rules cannot guarantee compliance by third parties.
 

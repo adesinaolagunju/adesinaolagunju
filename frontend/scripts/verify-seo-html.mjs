@@ -37,7 +37,7 @@ if (process.env.SEO_TEST_SOFTWARE_SLUG) {
   requireTest(items.some((item) => item["@type"] === "SoftwareApplication"), "SoftwareApplication missing.");
   requireTest(items.some((item) => item["@type"] === "BreadcrumbList"), "Project breadcrumbs missing.");
 }
-for (const route of ["/admin", "/admin/preview/1", "/search?q=test", "/newsletter/confirm", "/newsletter/unsubscribe"]) {
+for (const route of ["/admin", "/admin/preview/1", "/search?q=test"]) {
   requireTest((await html(route)).includes("noindex"), `${route}: noindex missing.`);
 }
-console.log("Raw HTML SEO smoke checks passed (profile, article, optional software, admin, preview, search and newsletter token pages).");
+console.log("Raw HTML SEO smoke checks passed (profile, article, optional software, admin, preview, and search pages).");

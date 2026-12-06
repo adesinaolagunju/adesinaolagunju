@@ -16,11 +16,9 @@ const links = [
   { label: "Initiatives", href: "/admin/professional" },
   { label: "Influences and services", href: "/admin/editorial" },
   { label: "Inbox", href: "/admin/inbox" },
-  { label: "Newsletter", href: "/admin/newsletter" },
   { label: "Analytics and audit", href: "/admin/analytics" },
   { label: "Privacy", href: "/admin/privacy" },
   { label: "Security and recovery", href: "/admin/security" },
-  { label: "Design system", href: "/admin/design-system" },
 ];
 
 export function StudioShell({ children }: { children: ReactNode }) {

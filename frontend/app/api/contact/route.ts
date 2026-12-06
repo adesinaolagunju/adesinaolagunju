@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   const body = await boundedBody(request);
   if (!body || body.byteLength > 8192) return Response.json({ error: "Invalid submission." }, { status: 400, headers });
   try {
-    const response = await fetch(new URL("/api/v1/public/contact", process.env.BACKEND_URL ?? "http://localhost:8000"), {
+    const response = await fetch(new URL("/api/v1/public/contact", process.env.BACKEND_URL ?? "http://localhost:8001"), {
       method: "POST", headers: { "Content-Type": "application/json" }, body: new Blob([new Uint8Array(body)]),
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000),
     });

@@ -11,6 +11,11 @@ class Conflict(APIException):
     default_code = 'conflict'
 
 
+class DeleteBlocked(APIException):
+    status_code = 409
+    default_detail = 'This item is still referenced by other content.'
+    default_code = 'delete_blocked'
+
 
 FIELD_ERROR_PATH_PREFIXES = (
     '/api/v1/admin/profiles',
@@ -39,6 +44,11 @@ def exception_handler(exc, context):
     response = drf_exception_handler(exc, context)
     if response is None:
         return None
+    if getattr(exc, 'default_code', '') in ('delete_blocked', 'conflict'):
+        default = 'This item is still referenced by other content.' if exc.default_code == 'delete_blocked' else 'The content has changed or the slug is unavailable.'
+        detail = str(getattr(exc, 'detail', '') or default)
+        response.data = error_body(exc.default_code, detail, request.request_id)
+        return response
     code = getattr(exc, 'default_code', 'error')
     if response.status_code == 400:
         message = 'Invalid request.'

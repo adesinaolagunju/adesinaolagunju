@@ -14,16 +14,3 @@ test("public contact submissions reach the isolated fixture backend", async ({ p
   const state = await (await request.get("http://127.0.0.1:14201/__e2e/state")).json();
   expect(state.submissions.some((item: { subject?: string }) => item.subject === "E2E contact subject")).toBe(true);
 });
-
-test("newsletter subscription is available only with the isolated configuration", async ({ page, request }) => {
-  await page.goto("/newsletter");
-  const subscribe = page.getByRole("region", { name: "Subscribe" });
-  await expect(subscribe).toBeVisible();
-  await subscribe.getByRole("textbox", { name: "Email address" }).fill("subscriber@example.test");
-  await subscribe.getByRole("checkbox", { name: /I agree/ }).check();
-  await subscribe.getByRole("button", { name: "Subscribe" }).click();
-  await expect(subscribe.getByRole("status")).toContainText("If eligible");
-
-  const state = await (await request.get("http://127.0.0.1:14201/__e2e/state")).json();
-  expect(state.newsletter.some((item: { action?: string }) => item.action === "subscribe")).toBe(true);
-});

@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 from .auth_views import ProtectedView
 from .career_views import Conflict
 from .content_views import SiteSettings, site_navigation
+from .delete_services import delete_permanently, permanent_requested
 from .models import ContentAudit, Project, SiteProfile, Technology
 from .portfolio_serializers import (AdminPreviewProjectSerializer, AdminProjectSerializer,
                                     AdminTechnologySerializer, PublicPortfolioSerializer,
@@ -155,6 +156,11 @@ class PortfolioAdminTechnologyDetail(ProtectedView):
     @transaction.atomic
     def delete(self, request, pk):
         item = self._item(pk)
+        if permanent_requested(request):
+            item = get_object_or_404(Technology.objects.select_for_update(), pk=pk)
+            delete_permanently(item=item, actor=request.user,
+                               expected_revision=request.data.get('expected_revision'))
+            return Response(status=204, headers={'Cache-Control': 'private, no-store'})
         if request.data.get('expected_revision') != item.revision:
             raise Conflict
         item.status = 'archived'
@@ -217,7 +223,13 @@ class PortfolioAdminDetail(ProtectedView):
         response['Cache-Control'] = 'private, no-store'
         return response
 
+    @transaction.atomic
     def delete(self, request, pk):
+        if permanent_requested(request):
+            item = get_object_or_404(Project.objects.select_for_update(), pk=pk)
+            delete_permanently(item=item, actor=request.user,
+                               expected_revision=request.data.get('expected_revision'))
+            return Response(status=204, headers={'Cache-Control': 'private, no-store'})
         item = self._item(pk)
         archive_project(project=item, actor=request.user, expected_revision=request.data.get('expected_revision'))
         return Response(status=204, headers={'Cache-Control': 'private, no-store'})

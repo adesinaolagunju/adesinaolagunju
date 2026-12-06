@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.paginator import EmptyPage, Paginator
+from django.db import transaction
 from django.db.models import Prefetch, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
@@ -18,6 +19,7 @@ from .article_services import (RevisionConflict, SlugConflict, archive_article, 
                                save_draft, save_taxonomy, validate_profile, visible_categories, visible_tags)
 from .auth_views import ProtectedView
 from .content_views import Conflict, site_navigation
+from .delete_services import delete_permanently, permanent_requested
 from .models import Article, Category, Reference, SiteProfile, SiteSettings, Tag
 
 
@@ -309,8 +311,13 @@ class WritingArticleDetail(ProtectedView):
                                  expected_revision=revision_number(request.data.get('expected_revision')))
         return private_response(AdminArticleSerializer(updated).data)
 
+    @transaction.atomic
     def delete(self, request, pk):
-        item = get_object_or_404(Article, pk=pk)
+        item = get_object_or_404(Article.objects.select_for_update(), pk=pk)
+        if permanent_requested(request):
+            delete_permanently(item=item, actor=request.user,
+                               expected_revision=revision_number(request.data.get('expected_revision')))
+            return private_response(None, status=204)
         save_or_reject(service=archive_article, article=item, actor=request.user,
                        expected_revision=revision_number(request.data.get('expected_revision')))
         return private_response(None, status=204)
@@ -434,8 +441,13 @@ class WritingCategoryDetail(ProtectedView):
                                  expected_revision=revision_number(request.data.get('expected_revision')))
         return private_response(AdminCategorySerializer(updated).data)
 
+    @transaction.atomic
     def delete(self, request, pk):
-        item = get_object_or_404(Category, pk=pk)
+        item = get_object_or_404(Category.objects.select_for_update(), pk=pk)
+        if permanent_requested(request):
+            delete_permanently(item=item, actor=request.user,
+                               expected_revision=revision_number(request.data.get('expected_revision')))
+            return private_response(None, status=204)
         save_or_reject(service=archive_taxonomy, model=Category, item=item, actor=request.user,
                        expected_revision=revision_number(request.data.get('expected_revision')))
         return private_response(None, status=204)
@@ -471,8 +483,13 @@ class WritingTagDetail(ProtectedView):
                                  expected_revision=revision_number(request.data.get('expected_revision')))
         return private_response(AdminTagSerializer(updated).data)
 
+    @transaction.atomic
     def delete(self, request, pk):
-        item = get_object_or_404(Tag, pk=pk)
+        item = get_object_or_404(Tag.objects.select_for_update(), pk=pk)
+        if permanent_requested(request):
+            delete_permanently(item=item, actor=request.user,
+                               expected_revision=revision_number(request.data.get('expected_revision')))
+            return private_response(None, status=204)
         save_or_reject(service=archive_taxonomy, model=Tag, item=item, actor=request.user,
                        expected_revision=revision_number(request.data.get('expected_revision')))
         return private_response(None, status=204)

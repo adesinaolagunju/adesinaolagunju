@@ -11,7 +11,7 @@ const image = (letter) => ({
 });
 
 const state = {
-  submissions: [], newsletter: [], searches: [],
+  submissions: [], searches: [],
   nextArticleId: 10, nextProjectId: 10, nextEntryId: 10, nextMediaId: 10,
   categories: [{ id: 1, slug: "essays", name: "Essays", description: "Fixture category", position: 0 }],
   tags: [{ id: 1, slug: "fixture", name: "Fixture", description: "", position: 0 }],
@@ -240,7 +240,6 @@ const backend = createServer(async (req, res) => {
     ].slice(0, 20);
     return json(res, { query, page: 1, page_size: 20, count: results.length, results });
   }
-  if (pathname === "/api/v1/public/newsletter/status") return json(res, { available: true });
   if (pathname === "/api/v1/public/privacy") {
     return json(res, { privacy_url: "https://example.test/privacy", policy_version: "2026-01", updated_at: "2026-01-01T00:00:00Z", sections: [] });
   }
@@ -265,13 +264,6 @@ const backend = createServer(async (req, res) => {
     state.submissions.push(body);
     return json(res, { accepted: true }, 202);
   }
-  const newsletterAction = pathname.match(/^\/api\/v1\/public\/newsletter\/(subscribe|confirm|unsubscribe|replacement|resend)$/);
-  if (newsletterAction && req.method === "POST") {
-    const body = await readBody(req);
-    state.newsletter.push({ action: newsletterAction[1], body });
-    return json(res, { ok: true }, 202);
-  }
-
   if (pathname.startsWith("/api/v1/admin/")) {
     if (req.headers.authorization !== "Bearer fixture-access") return json(res, { detail: "Unauthorized." }, 401);
   }

@@ -1,12 +1,12 @@
 # Backup and restore runbook
 
-This runbook covers the owner-controlled database and media recovery procedure. The application does not take automatic backups, delete production rows, or change provider assets. All verification in Phase 27 used disposable local files; `backend/db.sqlite3` and any configured PostgreSQL database were not modified.
+This runbook covers the owner-controlled database and media recovery procedure. The application does not take automatic backups, delete production rows, or change provider assets. Use disposable PostgreSQL databases only for verification; never modify production or shared databases.
 
 ## What must be backed up
 
-1. **PostgreSQL database** — all Django tables, including users, content models, revocable sessions, optional two-factor rows, hashed recovery codes, newsletter state, analytics aggregates, and audit events.
+1. **PostgreSQL database** — all Django tables, including users, content models, revocable sessions, optional two-factor rows, hashed recovery codes, analytics aggregates, and audit events.
 2. **Cloudinary media configuration and asset inventory** — the provider holds the binary objects. The database holds `public_id`, visibility, checksums, and usage links. Record the managed prefix `personal-brand/media/` and run the read-only reconciliation command before and after provider changes.
-3. **Secrets/configuration** — `SECRET_KEY`, `JWT_SIGNING_KEY`, `INTERNAL_AUTH_SECRET`, `DATABASE_URL`, Cloudinary credentials, and newsletter/analytics configuration are held privately by the owner. Back them up using the organisation's secret manager, never in the repository or a database dump.
+3. **Secrets/configuration** — `SECRET_KEY`, `JWT_SIGNING_KEY`, `INTERNAL_AUTH_SECRET`, `DATABASE_URL`, Cloudinary credentials, and analytics configuration are held privately by the owner. Back them up using the organisation's secret manager, never in the repository or a database dump.
 4. **Schema version** — record the output of `python manage.py showmigrations core` with each backup.
 
 Never place secret values in a dump filename, commit message, issue, screenshot, or this document. Environment variable **names** are safe to record; values are not.
@@ -68,7 +68,7 @@ A production restore is destructive and must be explicitly authorized. Use a **n
 6. Verify: `python manage.py check`, `showmigrations core`, an expected superuser count, a representative published profile/article, one private record, session/2FA counts, and `reconcile_media --json --check-provider`. Confirm no unpublished or private fixture content appears.
 7. Point the BFF at the verified database, restart Django and Next.js, and smoke-test public reads plus an admin login/session revocation. Keep the pre-restore dump until the owner signs off.
 
-Do not run `migrate` against `backend/db.sqlite3` as part of this procedure. Do not reuse exported secret values, and do not rotate signing keys during a restore unless the owner also plans to re-enroll TOTP and invalidate all sessions.
+Do not reuse exported secret values, and do not rotate signing keys during a restore unless the owner also plans to re-enroll TOTP and invalidate all sessions.
 
 ## Limitations
 

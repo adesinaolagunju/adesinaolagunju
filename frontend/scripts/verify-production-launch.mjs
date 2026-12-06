@@ -210,7 +210,7 @@ async function checkPublicLinks(body, label) {
   const hrefs = [...body.matchAll(/href=["']([^"']+)["']/gi)].map((match) => decode(match[1]));
   const candidates = [...new Set(hrefs.filter((href) => href.startsWith("/") && !href.startsWith("//")
     && !href.startsWith("/_next/") && !href.startsWith("/api/") && !href.startsWith("/admin")
-    && !href.startsWith("/newsletter") && !href.includes("..")))];
+    && !href.includes("..")))];
   for (const href of candidates) {
     if (checkedLinks.size >= 25) {
       warn("Public link crawl", "stopped at the 25-link bound");

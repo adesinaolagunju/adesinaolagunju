@@ -26,7 +26,7 @@ Next.js (frontend/)
   ├── BFF route handlers  → /api/admin/*, /api/studio/*, /api/contact, /api/newsletter/*, ...
   └── Discovery routes    → /sitemap.xml, /feed.xml, /robots.txt, /llms.txt
         │
-        │  server-to-server (BACKEND_URL, http://localhost:8000)
+        │  server-to-server (BACKEND_URL, http://localhost:8001)
         ▼
 Django (backend/)
   ├── /api/v1/public/*    public read APIs + contact/newsletter/analytics submissions
@@ -204,7 +204,7 @@ Backend (`backend/.env`, gitignored):
 
 Frontend (`frontend/.env.local`, gitignored):
 
-- `BACKEND_URL` — server-only Django origin, e.g. `http://127.0.0.1:8000`
+- `BACKEND_URL` — server-only Django origin, e.g. `http://127.0.0.1:8001`
 - `NEXT_PUBLIC_SITE_URL` — browser-visible canonical origin, e.g. `http://localhost:3000`
 - `INTERNAL_AUTH_SECRET` — must exactly match the backend value; never `NEXT_PUBLIC_`
 - `SITE_PROFILE_SLUG`, `CLOUDINARY_CLOUD_NAME`, optional newsletter/preview values
@@ -237,7 +237,7 @@ Two processes:
 # Terminal 1 — backend
 cd backend
 python manage.py migrate        # only on the confirmed dev target
-python manage.py runserver 127.0.0.1:8000
+python manage.py runserver 127.0.0.1:8001
 
 # Terminal 2 — frontend
 cd frontend

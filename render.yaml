@@ -51,23 +51,7 @@ services:
         value: "False"
       - key: ANALYTICS_INGEST_SECRET
         sync: false
-      - key: NEWSLETTER_ENABLED
-        value: "False"
-      - key: NEWSLETTER_CAMPAIGNS_ENABLED
-        value: "False"
-      - key: NEWSLETTER_TEST_SEND_ENABLED
-        value: "False"
-      - key: NEWSLETTER_SITE_URL
-        sync: false
       - key: PUBLIC_SITE_URL
-        sync: false
-      - key: NEWSLETTER_PRIVACY_URL
-        sync: false
-      - key: NEWSLETTER_PRIVACY_POLICY_VERSION
-        sync: false
-      - key: NEWSLETTER_SENDER_NAME
-        sync: false
-      - key: NEWSLETTER_MAILING_ADDRESS
         sync: false
       - key: RESEND_API_KEY
         sync: false

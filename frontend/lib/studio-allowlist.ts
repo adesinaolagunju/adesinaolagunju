@@ -6,12 +6,6 @@ const COLLECTIONS: Record<string, string> = {
   "overview": "overview", "profiles": "profiles", "identity": "identity",
   "analytics": "analytics", "audit": "audit", "privacy": "privacy",
   "contact-messages": "contact/messages",
-  "newsletter-subscribers": "newsletter/subscribers",
-  "newsletter-campaigns": "newsletter/campaigns",
-  "newsletter-overview": "newsletter/overview",
-  "newsletter-suppressions": "newsletter/suppressions",
-  "newsletter-config": "newsletter/config",
-  "newsletter-deliveries": "newsletter/deliveries",
   "career-organizations": "career/organizations",
   "career-education": "career/education",
   "career-experiences": "career/experiences",
@@ -42,9 +36,6 @@ const COLLECTIONS: Record<string, string> = {
 
 const DETAILS: Record<string, string> = {
   "contact-messages": "contact/messages",
-  "newsletter-campaigns": "newsletter/campaigns",
-  "newsletter-subscribers": "newsletter/subscribers",
-  "newsletter-suppressions": "newsletter/suppressions",
   "profiles": "profiles", "identity": "identity",
   "career-organizations": "career/organizations",
   "career-education": "career/education",

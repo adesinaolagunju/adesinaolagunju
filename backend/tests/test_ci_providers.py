@@ -8,7 +8,6 @@ from django.test import TestCase, override_settings
 from PIL import Image
 
 from core.media_services import upload_media
-from core.newsletter_provider import send as provider_send
 
 
 def tiny_png():
@@ -38,28 +37,3 @@ class CloudinaryMockTests(TestCase):
         self.assertEqual(calls[0]['cloud_name'], 'test-cloud')
         self.assertEqual(calls[0]['type'], 'upload')
         self.assertEqual(calls[0]['public_id'], asset.public_id)
-
-
-@override_settings(RESEND_API_KEY='synthetic-resend-key-name')
-class ResendMockTests(TestCase):
-    def test_send_uses_mocked_transport_and_returns_accepted(self):
-        class FakeResponse:
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *args):
-                return False
-
-            def read(self, _size=None):
-                return b'{"id":"fixture-provider-id"}'
-
-        with patch('core.newsletter_provider.urllib.request.urlopen', return_value=FakeResponse()) as urlopen:
-            outcome = provider_send({'to': ['fixture@example.test']}, 'fixture-idempotency-key')
-
-        self.assertEqual(outcome.outcome, 'accepted')
-        self.assertEqual(outcome.provider_id, 'fixture-provider-id')
-        request = urlopen.call_args.args[0]
-        self.assertEqual(request.full_url, 'https://api.resend.com/emails')
-        self.assertEqual(request.get_method(), 'POST')
-        self.assertIn('Authorization', request.headers)
-        self.assertIn('idempotency-key', {key.lower() for key in request.headers})

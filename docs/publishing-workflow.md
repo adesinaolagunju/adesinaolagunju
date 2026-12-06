@@ -30,13 +30,13 @@
 | Writing | Use rich-text editor; server sanitizes allowlisted Tiptap. Review excerpt, category/tag, references, SEO fields, canonical override and `noindex`. Restore revisions carefully; revisions are private. |
 | Gallery | Require consent before public gallery publication. Confirm rights/credit/caption/date/location and public-ready image asset. |
 | Professional | Verify rights for media appearances/attachments/video embeds and evidence for metrics. Do not imply endorsements. |
-| Contact/newsletter | Keep contact inbox private. Newsletter/campaign/test send remain disabled until activation checklist is complete; never use production subscribers as fixtures. |
+| Contact | Keep contact inbox private. Never use production contact messages as fixtures. |
 
 ## Preview, cache and indexing behavior
 
 - Studio previews are private and `no-store`. Unsaved preview validates/sanitizes submitted rich text without persistence.
 - Public HTML/media responses are currently `no-store`; shared/tagged caching is disabled until Phase 24B durable invalidation is accepted.
-- `robots.txt`, sitemap, feeds and llms files include only eligible public content and exclude private/admin/newsletter-token surfaces. Preview deployments emit `noindex` and `Disallow: /`.
+- `robots.txt`, sitemap, feeds and llms files include only eligible public content and exclude private and admin surfaces. Preview deployments emit `noindex` and `Disallow: /`.
 - Article `noindex` and external canonical overrides are owner decisions; external canonical articles are excluded from the site's own sitemap.
 
 ## Known workflow limitations

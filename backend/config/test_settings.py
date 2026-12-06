@@ -1,34 +1,43 @@
+"""Test settings. PostgreSQL only.
+
+Requires POSTGRES_TEST_URL pointing at a loopback PostgreSQL service and
+TEST_DATABASE_NAME starting with ``test_``. Django creates and destroys the
+isolated test database; the configured database is only a maintenance
+connection. Never point this at production or shared infrastructure.
+"""
 import os
-from pathlib import Path
 from urllib.parse import urlsplit
+
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 from .settings import *  # noqa: F403
 
-DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}}
+_test_url = os.environ.get('POSTGRES_TEST_URL', '') or os.environ.get('DATABASE_URL', '')
+if not _test_url:
+    raise ImproperlyConfigured(
+        'POSTGRES_TEST_URL (or DATABASE_URL) is required for tests. PostgreSQL is the only supported database.'
+    )
 
-# Explicit opt-in for disposable restore drills and isolated smoke tests.
-# A path outside the approved temporary root is rejected; never derive this
-# from DATABASE_URL, which may identify a development or production target.
-ISOLATED_DB_PATH = os.environ.get('ISOLATED_DB_PATH', '')
-if ISOLATED_DB_PATH:
-    isolated = Path(ISOLATED_DB_PATH).resolve()
-    approved_root = Path('/tmp/opencode').resolve()
-    if isolated.parent != approved_root and approved_root not in isolated.parents:
-        raise RuntimeError('ISOLATED_DB_PATH must be inside /tmp/opencode.')
-    if isolated.suffix != '.sqlite3':
-        raise RuntimeError('ISOLATED_DB_PATH must end in .sqlite3.')
-    DATABASES['default']['NAME'] = str(isolated)
+try:
+    _parsed = urlsplit(_test_url)
+    if (_parsed.scheme not in ('postgres', 'postgresql') or not _parsed.hostname
+            or not _parsed.path.strip('/')):
+        raise ValueError
+    _database = dj_database_url.parse(_test_url, conn_max_age=0)
+except (TypeError, ValueError):
+    raise ImproperlyConfigured('POSTGRES_TEST_URL must be a valid PostgreSQL URL.') from None
+
+if _parsed.hostname not in ('localhost', '127.0.0.1', '::1'):
+    raise ImproperlyConfigured('Disposable PostgreSQL tests must use a loopback service.')
+
+_test_name = os.environ.get('TEST_DATABASE_NAME', '')
+if not _test_name.startswith('test_') or _test_name == _database['NAME']:
+    raise ImproperlyConfigured('TEST_DATABASE_NAME must be a separate name starting with test_.')
+
+_database['TEST'] = {'NAME': _test_name}
+DATABASES = {'default': _database}
 
 JWT_SIGNING_KEY = 'isolated-test-key-only-not-for-production-123456789'
 INTERNAL_AUTH_SECRET = 'isolated-test-internal-only-123456789'
 PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
-
-# Explicit opt-in only. Never derive this from DATABASE_URL; that may be a production target.
-NEWSLETTER_TEST_POSTGRES_URL = os.environ.get('NEWSLETTER_TEST_POSTGRES_URL', '')
-if NEWSLETTER_TEST_POSTGRES_URL:
-    import dj_database_url
-
-    parsed = urlsplit(NEWSLETTER_TEST_POSTGRES_URL)
-    if parsed.scheme not in ('postgres', 'postgresql'):
-        raise RuntimeError('NEWSLETTER_TEST_POSTGRES_URL must be a PostgreSQL URL.')
-    DATABASES['newsletter_pg'] = dj_database_url.parse(NEWSLETTER_TEST_POSTGRES_URL, conn_max_age=0)
