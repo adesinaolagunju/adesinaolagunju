@@ -125,11 +125,18 @@ function publicEntry(entry) {
 
 // Outage simulation for public reads: "503" answers 503 for every public route; "reset" drops the socket.
 const outage = { mode: "off" };
+// Zero-items mode: public listings return no items (the backend answers, but nothing is published).
+const emptyLists = { enabled: false };
 
 const backend = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
   const pathname = url.pathname;
 
+  if (pathname === "/__fixture/empty" && req.method === "POST") {
+    const body = await readBody(req);
+    emptyLists.enabled = body.enabled === true;
+    return json(res, { enabled: emptyLists.enabled });
+  }
   if (pathname === "/__fixture/outage" && req.method === "POST") {
     const body = await readBody(req);
     if (!["off", "503", "reset"].includes(body.mode)) return json(res, { detail: "Invalid mode." }, 400);
@@ -212,6 +219,7 @@ const backend = createServer(async (req, res) => {
   const archive = pathname.match(/^\/api\/v1\/public\/articles\/(category|tag)\/([a-z0-9-]+)$/);
   if (pathname === "/api/v1/public/articles" || archive) {
     let items = state.articles.filter((item) => item.status === "published");
+    if (emptyLists.enabled) items = [];
     if (archive?.[1] === "category") items = items.filter((item) => state.categories.find((c) => c.id === item.category)?.slug === archive[2]);
     if (archive?.[1] === "tag") items = items.filter((item) => item.tags.some((id) => state.tags.find((tag) => tag.id === id)?.slug === archive[2]));
     return json(res, { ...page(items.map(publicArticle)), categories: state.categories, tags: state.tags });
@@ -223,7 +231,7 @@ const backend = createServer(async (req, res) => {
   }
   if (pathname === "/api/v1/public/gallery") {
     return json(res, {
-      entries: state.galleryEntries.filter((entry) => entry.status === "published" && assetIsPublic(entry)).map(publicEntry),
+      entries: emptyLists.enabled ? [] : state.galleryEntries.filter((entry) => entry.status === "published" && assetIsPublic(entry)).map(publicEntry),
       categories: [{ slug: "places", name: "Places" }], albums: [{ slug: "fixture-album", name: "Fixture album" }],
     });
   }

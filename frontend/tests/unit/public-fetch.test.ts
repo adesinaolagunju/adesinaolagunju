@@ -99,3 +99,22 @@ describe("requirePublic and optionalPublic", () => {
     expect(optionalPublic({ ok: false, notFound: true })).toBeNull();
   });
 });
+
+describe("readPublicOrUnavailable", () => {
+  it("returns the data for an ok read and notFound for a 404", async () => {
+    const { readPublicOrUnavailable } = await import("@/lib/public-fetch");
+    await expect(readPublicOrUnavailable(Promise.resolve({ ok: true, data: 1 }))).resolves.toEqual({ ok: true, data: 1 });
+    await expect(readPublicOrUnavailable(Promise.resolve({ ok: false, notFound: true }))).resolves.toEqual({ ok: false, notFound: true });
+  });
+
+  it("returns unavailable for any failed read, including sanitised production errors, and logs only a fixed message", async () => {
+    const { readPublicOrUnavailable } = await import("@/lib/public-fetch");
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    // Production delivers cache-fill failures to the render as a generic Error, so the class is not checked.
+    const sanitised = Object.assign(new Error("An error occurred in the Server Components render."), { digest: "123" });
+    await expect(readPublicOrUnavailable(Promise.reject(sanitised))).resolves.toEqual({ ok: false, unavailable: true });
+    expect(logged).toHaveBeenCalledWith("public_read_unavailable");
+    expect(JSON.stringify(logged.mock.calls)).not.toContain("digest");
+    logged.mockRestore();
+  });
+});

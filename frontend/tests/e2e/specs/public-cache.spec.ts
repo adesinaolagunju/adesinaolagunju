@@ -69,12 +69,23 @@ test.describe("public cache and failure behaviour", () => {
     expect(await gallery.text()).toContain("Fixture photograph");
   });
 
-  test("a known detail page stays available while the backend is down", async ({ page, request }) => {
-    // Prerendered at build time, so it needs no backend request at all.
+  test("a known detail page stays available while the backend is down, once it has been cached", async ({ page, request }) => {
+    // Cached with `use cache: remote`: the copy exists only after a successful read, so warm it first.
+    const warm = await page.request.get("/articles/fixture-article");
+    expect(await warm.text()).toContain("Fixture article");
     await setOutage(request, "503");
     const response = await page.request.get("/articles/fixture-article");
     expect(response.status()).toBe(200);
     expect(await response.text()).toContain("Fixture article");
+  });
+
+  test("an uncached page during an outage shows the visible outage copy, not a blank page", async ({ request }) => {
+    // Fresh slug never requested before: nothing is cached, so the backend is needed and it is down.
+    await setOutage(request, "503");
+    const response = await request.get("/articles/fixture-article-never-cached");
+    const body = await response.text();
+    expect(response.status()).not.toBe(404);
+    expect(body).toContain("This page is temporarily unavailable.");
   });
 
   test("an unknown slug with the backend up is not served as a page with content", async ({ page }) => {
