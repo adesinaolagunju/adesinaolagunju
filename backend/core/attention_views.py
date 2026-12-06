@@ -133,8 +133,8 @@ class AttentionResponseSerializer(serializers.Serializer):
     counts = serializers.DictField(child=serializers.IntegerField())
 
 
+@extend_schema(exclude=True)  # admin surface: kept out of the public OpenAPI schema
 class AttentionView(ProtectedView):
-    @extend_schema(responses=AttentionResponseSerializer, tags=['admin'])
     def get(self, request):
         items, counts = collect()
         return Response({'items': items, 'counts': counts}, headers={'Cache-Control': 'private, no-store'})
