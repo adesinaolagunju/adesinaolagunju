@@ -46,7 +46,7 @@ export default async function Page({ params }: Props) {
   return <>{article && <JsonLd value={{ "@context": "https://schema.org", "@type": "Article", "@id": url,
     headline: article.title, description: article.excerpt, url, datePublished: article.published_at,
     author: identity && article.author === identity.name
-      ? { "@type": "Person", "@id": `${canonical("/profile")}#person` }
+      ? { "@type": "Person", "@id": `${canonical("/about")}#person` }
       : { "@type": "Person", name: article.author },
     ...(image ? { image } : {}), mainEntityOfPage: url }} />}
     {article && <JsonLd value={{ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [

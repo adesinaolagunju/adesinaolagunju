@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { safeExternalUrl, safeMediaUrl } from "@/lib/career";
+import { safeMediaUrl } from "@/lib/career";
 import type { HomeCard, HomeImage, Homepage } from "@/lib/public-home";
 
 function Photo({ image, priority = false }: { image: HomeImage; priority?: boolean }) {
@@ -27,7 +27,6 @@ function FeatureList({ items, href, section }: { items: HomeCard[]; href: string
 }
 
 export function HomepageContent({ data }: { data: Homepage }) {
-  const enquiry = safeExternalUrl(data.enquiry_url);
   const portrait = data.portrait && safeMediaUrl(data.portrait.url) ? data.portrait : null;
   return <main id="main-content" tabIndex={-1} className="home">
     <section className={`home-hero ${portrait ? "has-portrait" : ""}`}>
@@ -35,8 +34,9 @@ export function HomepageContent({ data }: { data: Homepage }) {
         {data.headline && <p className="home-headline">{data.headline}</p>}
         {data.bio && <p className="home-bio">{data.bio}</p>}
         {data.bio && <Link className="home-story-link" href="/about">Read the story →</Link>}
-        <div className="home-actions">{data.projects.length > 0 && <Link href="/work" className="home-button">Explore featured work</Link>}
-          {enquiry && <a href={enquiry} target="_blank" rel="noopener noreferrer" className="home-outline">Get in touch</a>}</div>
+        <div className="home-actions"><Link href="/work" className="home-button">Explore my work</Link>
+          <Link href="/insights" className="home-outline">Read my insights</Link>
+          <Link href="/services" className="home-outline">Work with me</Link></div>
       </div>
       {portrait && <div className="home-portrait"><Photo image={portrait} priority /></div>}
     </section>
@@ -47,16 +47,16 @@ export function HomepageContent({ data }: { data: Homepage }) {
         <div className="home-section-heading"><h2 id="home-initiatives">Teaching and initiatives</h2><Link className="home-link" href="/initiatives">Explore initiatives →</Link></div>
         <div className="home-text-grid">{[...data.initiatives, ...data.programmes].map((item, i) => <article key={`${item.slug}-${i}`}>
           <h3>{item.title}</h3>{item.description && <p>{item.description}</p>}
-          <Link className="home-link" href={i < data.initiatives.length ? "/initiatives" : "/teaching"}>Learn more →</Link>
+          <Link className="home-link" href={i < data.initiatives.length ? "/initiatives" : "/initiatives#teaching"}>Learn more →</Link>
         </article>)}</div></section>}
       {data.milestones.length > 0 && <section className="home-section" aria-labelledby="home-milestones"><div className="home-section-heading">
-        <h2 id="home-milestones">Selected milestones</h2><Link className="home-link" href="/journey">Explore the journey →</Link></div>
+        <h2 id="home-milestones">Selected milestones</h2><Link className="home-link" href="/about#timeline">Explore the timeline →</Link></div>
         <ol className="home-milestones">{data.milestones.map((item, i) => <li key={i}>{item.year && <span>{item.year}</span>}<h3>{item.title}</h3>{item.body && <p>{item.body}</p>}</li>)}</ol>
       </section>}
       <FeatureList items={data.photos} href="/gallery" section="Selected gallery" />
       {data.philosophy && <section className="home-quote" aria-labelledby="home-philosophy"><h2 id="home-philosophy">{data.philosophy.title}</h2>
-        <blockquote>{data.philosophy.body}</blockquote><Link className="home-link" href="/philosophy">Explore philosophy →</Link></section>}
-      {enquiry && <section className="home-contact"><h2>Start a conversation</h2><a className="home-button" href={enquiry} target="_blank" rel="noopener noreferrer">Get in touch</a></section>}
+        <blockquote>{data.philosophy.body}</blockquote><Link className="home-link" href="/about#philosophy">Explore philosophy →</Link></section>}
+      <section className="home-contact"><h2>Start a conversation</h2><Link className="home-button" href="/contact">Get in touch</Link></section>
     </div>
   </main>;
 }

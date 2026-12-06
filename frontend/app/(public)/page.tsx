@@ -16,6 +16,6 @@ export default async function Home() {
   const identity = optionalPublic(await readPublicOrUnavailable(getStructuredIdentity()));
   return <><JsonLd value={{ "@context": "https://schema.org", "@type": "WebSite",
     "@id": `${canonical("/")}#website`, url: canonical("/"), name: data.name,
-    ...(identity?.name === data.name ? { author: { "@id": `${canonical("/profile")}#person` } } : {}) }} />
+    ...(identity?.name === data.name ? { author: { "@id": `${canonical("/about")}#person` } } : {}) }} />
     <HomepageContent data={data} /></>;
 }

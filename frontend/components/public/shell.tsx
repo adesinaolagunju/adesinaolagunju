@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { NAVIGATION, type PublicSite } from "@/lib/public-site";
+import { FOOTER_EXTRA_KEYS, HEADER_KEYS, NAVIGATION, type NavigationKey, type PublicSite } from "@/lib/public-site";
 import { Navigation, ThemeToggle } from "./navigation";
 import { SearchDialog } from "./search-dialog";
 import { AnalyticsBeacon } from "./analytics-beacon";
 
 export function PublicShell({ site, children }: { site: PublicSite | null; children: ReactNode }) {
-  const items = NAVIGATION.filter((item) => site?.navigation.includes(item.key));
+  const visible = (keys: NavigationKey[]) => keys.flatMap((key) => NAVIGATION.filter((item) => item.key === key && site?.navigation.includes(key)));
+  const items = visible(HEADER_KEYS);
+  const footerItems = visible([...HEADER_KEYS, ...FOOTER_EXTRA_KEYS]);
   return <>
     <AnalyticsBeacon />
     <a href="#main-content" className="skip-link">Skip to content</a>
@@ -17,7 +19,7 @@ export function PublicShell({ site, children }: { site: PublicSite | null; child
     {children}
     <footer className="public-footer"><div className="ds-container public-footer-inner">
       <div><p className="public-footer-name">{site?.display_name || "Home"}</p><p className="ds-muted text-sm">A personal website.</p></div>
-      <div className="public-footer-links"><nav aria-label="Footer navigation"><Link href="/">Home</Link>{items.map((item) => <Link key={item.key} href={item.href}>{item.label}</Link>)}<Link href="/privacy">Privacy</Link><a href="/sitemap.xml">Sitemap</a></nav>
+      <div className="public-footer-links"><nav aria-label="Footer navigation"><Link href="/">Home</Link>{footerItems.map((item) => <Link key={item.key} href={item.href}>{item.label}</Link>)}<Link href="/privacy">Privacy</Link><Link href="/feed.xml">RSS</Link></nav>
         {!!site?.social_links.length && <nav aria-label="Social links">{site.social_links.map((link) => <a key={`${link.label}-${link.url}`} href={link.url} target="_blank" rel="noopener noreferrer">{link.label}<span className="sr-only"> (opens in a new tab)</span></a>)}</nav>}
       </div>
     </div></footer>

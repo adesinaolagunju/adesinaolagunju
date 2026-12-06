@@ -1,11 +1,26 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ContactForm } from "@/components/public/contact-form";
+import { ContactForm, enquiryFromQuery } from "@/components/public/contact-form";
+
+const query = vi.hoisted(() => ({ value: "" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(query.value) }));
 
 describe("ContactForm", () => {
   beforeEach(() => {
+    query.value = "";
     vi.stubGlobal("crypto", { randomUUID: () => "fixture-submission-key" });
+  });
+
+  it("preselects the enquiry type named in ?type= and falls back to other", async () => {
+    query.value = "type=mobile_app";
+    const { unmount } = render(<ContactForm />);
+    expect(screen.getByLabelText("Enquiry type")).toHaveValue("mobile_app");
+    unmount();
+    expect(enquiryFromQuery("unknown")).toBe("other");
+    query.value = "type=<script>";
+    render(<ContactForm />);
+    expect(screen.getByLabelText("Enquiry type")).toHaveValue("other");
   });
 
   it("submits a keyed JSON payload and shows the accepted state", async () => {

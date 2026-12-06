@@ -11,7 +11,7 @@ import type { PublicPortfolio } from "@/lib/portfolio";
 import { NAVIGATION } from "@/lib/public-site";
 
 function PortfolioNav() {
-  const links = NAVIGATION.filter((item) => item.key === "work" || item.key === "experience" || item.key === "resume");
+  const links = NAVIGATION.filter((item) => item.key === "work" || item.key === "experience");
   return <nav aria-label="Portfolio pages" className="career-nav">{links.map((item) =>
     <Link key={item.key} className="ds-link text-sm" href={item.href}>{item.label}</Link>)}</nav>;
 }

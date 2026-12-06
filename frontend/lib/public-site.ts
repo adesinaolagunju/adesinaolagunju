@@ -3,26 +3,22 @@ import { cacheLife, cacheTag } from "next/cache";
 import { fetchPublic, isRecord, type Settled, isDeferred } from "@/lib/public-fetch";
 import { PUBLIC_TAGS } from "@/lib/public-tags";
 
-export type NavigationKey = "about" | "experience" | "education" | "skills" | "certifications" | "resume" |
-  "work" | "insights" | "gallery" | "contact" | "initiatives" | "teaching" | "speaking" | "media" | "influences" | "services";
+export type NavigationKey = "about" | "experience" | "initiatives" | "services" | "work" | "insights" | "gallery" | "contact";
+/** Every key the backend may send. A key is shown only when the backend marks it published. */
 export const NAVIGATION: { key: NavigationKey; label: string; href: string }[] = [
   { key: "about", label: "About", href: "/about" },
-  { key: "experience", label: "Experience", href: "/experience" },
-  { key: "education", label: "Education", href: "/education" },
-  { key: "skills", label: "Skills", href: "/skills" },
-  { key: "certifications", label: "Certifications", href: "/certifications" },
-  { key: "resume", label: "Résumé", href: "/resume" },
   { key: "work", label: "Work", href: "/work" },
+  { key: "services", label: "Services", href: "/services" },
   { key: "insights", label: "Insights", href: "/insights" },
   { key: "gallery", label: "Gallery", href: "/gallery" },
-  { key: "initiatives", label: "Initiatives", href: "/initiatives" },
-  { key: "teaching", label: "Teaching", href: "/teaching" },
-  { key: "speaking", label: "Speaking", href: "/speaking" },
-  { key: "media", label: "Media", href: "/media" },
-  { key: "influences", label: "Influences", href: "/influences" },
-  { key: "services", label: "Services", href: "/services" },
   { key: "contact", label: "Contact", href: "/contact" },
+  { key: "experience", label: "Experience", href: "/experience" },
+  { key: "initiatives", label: "Initiatives", href: "/initiatives" },
 ];
+/** Header order (phase 5b): Home is the wordmark; these follow it. */
+export const HEADER_KEYS: NavigationKey[] = ["about", "work", "services", "insights", "gallery", "contact"];
+/** Footer adds these after the header items. Privacy and the RSS feed are always listed in the footer. */
+export const FOOTER_EXTRA_KEYS: NavigationKey[] = ["experience", "initiatives"];
 
 export type PublicContact = { email: string; whatsapp: string; location: string };
 export type PublicSite = {

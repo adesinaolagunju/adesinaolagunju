@@ -1,7 +1,21 @@
 "use client";
 import { useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+
+export const ENQUIRY_TYPES: { value: string; label: string }[] = [
+  { value: "web_project", label: "Web project" }, { value: "mobile_app", label: "Mobile app" },
+  { value: "job", label: "Job" }, { value: "collaboration", label: "Collaboration" },
+  { value: "teaching_speaking", label: "Teaching or speaking" }, { value: "other", label: "Other" },
+];
+
+/** The enquiry type named in ?type= (read in the browser, so the page itself stays static). */
+export function enquiryFromQuery(value: string | null): string {
+  return ENQUIRY_TYPES.some((item) => item.value === value) ? String(value) : "other";
+}
 
 export function ContactForm() {
+  const params = useSearchParams();
+  const initialType = enquiryFromQuery(params.get("type"));
   const key = useRef<string | null>(null);
   const [state, setState] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [error, setError] = useState("");
@@ -14,7 +28,7 @@ export function ContactForm() {
     try {
       const response = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ submission_key: key.current, name: data.get("name"), email: data.get("email"),
-          subject: data.get("subject"), message: data.get("message"), consent: data.has("consent"), website: data.get("website") }) });
+          subject: data.get("subject"), enquiry_type: data.get("enquiry_type"), message: data.get("message"), consent: data.has("consent"), website: data.get("website") }) });
       if (!response.ok) {
         const result = await response.json().catch(() => null);
         throw new Error(result?.error ?? "Unable to send. Please retry.");
@@ -25,6 +39,8 @@ export function ContactForm() {
   return <form onSubmit={submit} className="contact-form">
     <label className="ds-label">Name<input className="ds-input" name="name" autoComplete="name" maxLength={120} required /></label>
     <label className="ds-label">Email<input className="ds-input" name="email" type="email" autoComplete="email" maxLength={254} required /></label>
+    <label className="ds-label">Enquiry type<select className="ds-input" name="enquiry_type" defaultValue={initialType}>
+      {ENQUIRY_TYPES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
     <label className="ds-label">Subject<input className="ds-input" name="subject" maxLength={180} required /></label>
     <label className="ds-label">Message<textarea className="ds-input" name="message" rows={7} minLength={10} maxLength={5000} required /></label>
     <div className="contact-honeypot" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>

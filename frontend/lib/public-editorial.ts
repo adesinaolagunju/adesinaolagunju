@@ -17,3 +17,26 @@ export async function getEditorial(kind: "influences" | "services"): Promise<Set
   if (!result.ok) return result as Settled<EditorialItem[]>;
   return { ok: true, data: result.data.results };
 }
+
+/** A published service (phase 5b payload). `summary` is the stored contribution. */
+export type PublicService = {
+  name: string; slug: string; summary: string; category: string; public_url: string;
+  enquiry_url: string; available: boolean; deliverables: string[]; technologies: string[];
+  related_projects: { title: string; slug: string }[];
+  enquiry_type: "web_project" | "mobile_app" | "other";
+};
+
+export async function getServices(): Promise<Settled<PublicService[]>> {
+  "use cache";
+  cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.editorial);
+  const result = await fetchPublic("/api/v1/public/services",
+    (value): value is { results: PublicService[] } => isRecord(value) && Array.isArray(value.results));
+  if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+  if (!result.ok) return result as Settled<PublicService[]>;
+  return { ok: true, data: result.data.results.map((item) => ({
+    ...item, summary: typeof item.summary === "string" ? item.summary : "",
+    deliverables: Array.isArray(item.deliverables) ? item.deliverables : [],
+    technologies: Array.isArray(item.technologies) ? item.technologies : [],
+    related_projects: Array.isArray(item.related_projects) ? item.related_projects : [],
+  })) };
+}

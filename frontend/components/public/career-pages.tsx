@@ -4,7 +4,6 @@ import { CertificateGallery } from "@/components/public/certificate-gallery";
 import { PrintButton } from "@/components/public/print-button";
 import { formatPartial, formatRange, safeExternalUrl, safeMediaUrl,
   type PublicCareer, type PublicCredential, type PublicEducation, type PublicExperience, type PublicSkillGroup } from "@/lib/career";
-import { NAVIGATION } from "@/lib/public-site";
 import { getPublicCareer } from "@/lib/public-career";
 import { readPublicOrUnavailable } from "@/lib/public-fetch";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
@@ -15,11 +14,6 @@ const labels: Record<CareerMode, string> = {
   experience: "Experience", education: "Education", skills: "Skills",
   certifications: "Certifications", resume: "Résumé",
 };
-
-function CareerNav({ career, mode }: { career: PublicCareer; mode: CareerMode }) {
-  const links = NAVIGATION.filter((item) => (["experience", "education", "skills", "certifications", "resume"] as string[]).includes(item.key) && career.navigation.includes(item.key));
-  return <nav aria-label="Career pages" className="career-nav">{links.map((item) => <Link key={item.key} className="ds-link text-sm" href={item.href} aria-current={mode === item.key ? "page" : undefined}>{item.label}</Link>)}</nav>;
-}
 
 function MediaThumb({ media }: { media: PublicExperience["media"] }) {
   const url = safeMediaUrl(media?.url);
@@ -82,7 +76,6 @@ function Empty({ label }: { label: string }) {
 export function CareerPageContent({ mode, career, preview = false }: { mode: CareerMode; career: PublicCareer; preview?: boolean }) {
   const Main = preview ? "div" : "main";
   return <Main {...(!preview ? { id: "main-content", tabIndex: -1 } : {})} className={preview ? "" : "ds-container flex-1 py-16 sm:py-24"}>
-    {!preview && <CareerNav career={career} mode={mode} />}
     <div className={preview ? "max-w-4xl" : "mt-10 max-w-4xl"}>
       <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">{labels[mode]}</p>
       <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{mode === "resume" ? career.display_name : labels[mode]}</h1>
@@ -93,7 +86,7 @@ export function CareerPageContent({ mode, career, preview = false }: { mode: Car
       {mode === "skills" && (career.skill_groups.length ? <div className="mt-12"><SkillsList groups={career.skill_groups} /></div> : <Empty label="skill groups" />)}
       {mode === "certifications" && (career.credentials.length ? <div className="mt-10"><CertificateGallery credentials={career.credentials} /></div> : <Empty label="certificates" />)}
       {mode === "resume" && <div className="resume-sheet mt-12">
-        {!preview && <div className="resume-actions no-print"><PrintButton /><a className="ds-button ds-button-secondary" href={`/api/resume/${career.slug}`}>Download PDF</a></div>}
+        {!preview && <div className="resume-actions no-print"><PrintButton />{career.navigation.includes("resume") && <a className="ds-button ds-button-secondary" href="/resume.pdf">Download résumé (PDF)</a>}</div>}
         <section className="resume-section"><h2 className="resume-heading">Experience</h2>{career.experiences.length ? <ol className="career-timeline">{career.experiences.map((item) => <ExperienceItem key={item.slug} item={item} />)}</ol> : <Empty label="roles" />}</section>
         <section className="resume-section"><h2 className="resume-heading">Education</h2>{career.education.length ? <ol className="career-timeline">{career.education.map((item) => <EducationItem key={item.slug} item={item} />)}</ol> : <Empty label="qualifications" />}</section>
         <section className="resume-section"><h2 className="resume-heading">Skills</h2>{career.skill_groups.length ? <SkillsList groups={career.skill_groups} /> : <Empty label="skill groups" />}</section>
@@ -103,11 +96,45 @@ export function CareerPageContent({ mode, career, preview = false }: { mode: Car
   </Main>;
 }
 
-export async function CareerPage({ mode }: { mode: CareerMode }) {
+/** /experience: experience, education, skills and credentials as anchored sections. Credential filters run in the browser. */
+export async function ExperiencePage() {
   const result = await readPublicOrUnavailable(getPublicCareer());
   if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/" parentLabel="Home" />;
   const career = result.data;
-  // A section that is switched off in the site navigation is not found, not an empty page.
-  if (!career.navigation.includes(mode)) return <PublicNotFound parentHref="/" parentLabel="Home" />;
-  return <CareerPageContent mode={mode} career={career} />;
+  const hasContent = career.experiences.length + career.education.length + career.skill_groups.length + career.credentials.length > 0;
+  if (!hasContent) return <PublicNotFound parentHref="/" parentLabel="Home" />;
+  const sections = [
+    { id: "experience", label: "Experience", show: career.experiences.length > 0 },
+    { id: "education", label: "Education", show: career.education.length > 0 },
+    { id: "skills", label: "Skills", show: career.skill_groups.length > 0 },
+    { id: "credentials", label: "Credentials", show: career.credentials.length > 0 },
+  ].filter((item) => item.show);
+  return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
+    <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">Experience</p>
+    <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{career.display_name}</h1>
+    {career.headline && <p className="editorial ds-muted mt-4 text-xl">{career.headline}</p>}
+    <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <nav aria-label="Contents" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        {sections.map((item) => <Link key={item.id} className="ds-link" href={`#${item.id}`}>{item.label}</Link>)}
+      </nav>
+      {career.navigation.includes("resume") && <a className="ds-button ds-button-secondary" href="/resume.pdf">Download résumé (PDF)</a>}
+    </div>
+
+    {career.experiences.length > 0 && <section id="experience" className="scroll-mt-28 mt-14">
+      <h2 className="text-3xl font-semibold">Experience</h2>
+      <ol className="career-timeline mt-8">{career.experiences.map((item) => <ExperienceItem key={item.slug} item={item} />)}</ol>
+    </section>}
+    {career.education.length > 0 && <section id="education" className="scroll-mt-28 mt-14">
+      <h2 className="text-3xl font-semibold">Education</h2>
+      <ol className="career-timeline mt-8">{career.education.map((item) => <EducationItem key={item.slug} item={item} />)}</ol>
+    </section>}
+    {career.skill_groups.length > 0 && <section id="skills" className="scroll-mt-28 mt-14">
+      <h2 className="text-3xl font-semibold">Skills</h2>
+      <div className="mt-8"><SkillsList groups={career.skill_groups} /></div>
+    </section>}
+    {career.credentials.length > 0 && <section id="credentials" className="scroll-mt-28 mt-14">
+      <h2 className="text-3xl font-semibold">Credentials</h2>
+      <div className="mt-8"><CertificateGallery credentials={career.credentials} /></div>
+    </section>}
+  </main>;
 }

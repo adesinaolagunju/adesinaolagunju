@@ -8,7 +8,7 @@ export type ProfessionalItem = {
   public_url: string; image: { url: string; alt: string; width: number; height: number } | null;
   video_id: string; attachment_url: string | null; metric: { label: string; value: string } | null;
   launch_date?: string | null; duration_weeks?: number | null; areas?: string[]; certificates?: string[];
-  location?: string; outlet?: string;
+  location?: string; outlet?: string; stage?: "active" | "experiment" | "future";
 };
 
 export async function getProfessional(kind: "initiatives" | "programmes" | "teaching" | "speaking" | "media"): Promise<Settled<ProfessionalItem[]>> {

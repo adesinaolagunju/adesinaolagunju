@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { ContactForm } from "@/components/public/contact-form";
 import { getPublicSite } from "@/lib/public-site";
 import { readPublicOrUnavailable } from "@/lib/public-fetch";
@@ -6,6 +7,10 @@ import { pageMetadata } from "@/lib/seo";
 export const instant = false;
 
 export function generateMetadata() { return pageMetadata("Contact", "/contact"); }
+
+function ContactFormFallback() {
+  return <p className="ds-muted">Loading the form…</p>;
+}
 
 export default async function Page() {
   const result = await readPublicOrUnavailable(getPublicSite());
@@ -17,7 +22,7 @@ export default async function Page() {
   const location = contact?.location?.trim() || "";
   return <main id="main-content" tabIndex={-1} className="ds-container contact-page">
     <h1 className="text-4xl font-semibold">Contact</h1><p className="ds-muted mt-3">Send a message using the form below.</p>
-    <div className="contact-layout"><section><h2 className="text-xl font-semibold">Send a message</h2><ContactForm /></section>
+    <div className="contact-layout"><section><h2 className="text-xl font-semibold">Send a message</h2><Suspense fallback={<ContactFormFallback />}><ContactForm /></Suspense></section>
       <aside><h2 className="text-xl font-semibold">Other ways to connect</h2>
         {safeEmail && <p className="mt-4"><a className="ds-link" href={`mailto:${safeEmail}`}>{safeEmail}</a></p>}
         {whatsapp && <p className="mt-4"><a className="ds-link" href={whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp</a></p>}

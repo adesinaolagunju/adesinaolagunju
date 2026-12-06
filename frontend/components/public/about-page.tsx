@@ -1,0 +1,114 @@
+import Image from "next/image";
+import Link from "next/link";
+import { JsonLd } from "@/components/public/json-ld";
+import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
+import { safeMediaUrl } from "@/lib/career";
+import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
+import { getPublicIdentity, type IdentitySection } from "@/lib/public-identity";
+import { getEditorial } from "@/lib/public-editorial";
+import { canonical, getStructuredIdentity, personSchema } from "@/lib/seo";
+
+const DATE_FORMAT = (item: IdentitySection): string | null => {
+  if (!item.date_precision || item.year === null) return null;
+  const year = String(item.year).padStart(4, "0");
+  if (item.date_precision === "year") return year;
+  if (item.month === null) return null;
+  const month = String(item.month).padStart(2, "0");
+  if (item.date_precision === "month") return `${year}-${month}`;
+  return item.day === null ? null : `${year}-${month}-${String(item.day).padStart(2, "0")}`;
+};
+
+/** Contents list entries are rendered only for sections that have content. */
+type Anchor = { id: string; label: string };
+
+export async function AboutPage() {
+  const [identityResult, influenceResult, identityData] = await Promise.all([
+    readPublicOrUnavailable(getPublicIdentity()),
+    readPublicOrUnavailable(getEditorial("influences")),
+    readPublicOrUnavailable(getStructuredIdentity()),
+  ]);
+  if (!identityResult.ok) return "unavailable" in identityResult ? <PublicUnavailable /> : <PublicNotFound parentHref="/" parentLabel="Home" />;
+  if (!influenceResult.ok && "unavailable" in influenceResult) return <PublicUnavailable />;
+  const identity = identityResult.data;
+  const sections = identity.sections;
+  const chapters = sections.filter((item) => item.kind === "chapter");
+  const milestones = sections.filter((item) => item.kind === "milestone");
+  const philosophy = sections.filter((item) => ["philosophy", "value", "mission", "vision"].includes(item.kind));
+  const acknowledgements = sections.filter((item) => item.kind === "acknowledgement");
+  const influences = influenceResult.ok ? influenceResult.data : [];
+  // Identity pillars are not part of the public identity payload, so there is no #pillars section.
+  const anchors: Anchor[] = [
+    { id: "introduction", label: "Introduction" },
+    ...(chapters.length ? [{ id: "story", label: "Story" }] : []),
+    ...(milestones.length ? [{ id: "timeline", label: "Timeline" }] : []),
+    ...(philosophy.length ? [{ id: "philosophy", label: "Philosophy" }] : []),
+    ...(influences.length ? [{ id: "influences", label: "Influences" }] : []),
+  ];
+  const portrait = safeMediaUrl(identity.portrait?.url);
+  const structured = optionalPublic(identityData);
+  return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
+    {structured && <JsonLd value={{ "@context": "https://schema.org", "@type": "ProfilePage", "@id": canonical("/about"), mainEntity: personSchema(structured) }} />}
+    <nav aria-label="Contents" className="mb-10 flex flex-wrap gap-x-5 gap-y-3 text-sm">
+      {anchors.map((anchor) => <Link key={anchor.id} className="ds-link" href={`#${anchor.id}`}>{anchor.label}</Link>)}
+    </nav>
+
+    <section id="introduction" className="scroll-mt-28 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+      <div>
+        <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">About</p>
+        <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{identity.display_name}</h1>
+        {identity.headline && <p className="editorial ds-muted mt-4 text-xl">{identity.headline}</p>}
+        {identity.bio && <p className="ds-prose mt-8 whitespace-pre-wrap">{identity.bio}</p>}
+      </div>
+      {portrait && identity.portrait && <div className="relative aspect-[4/5] overflow-hidden rounded-xl">
+        <Image src={portrait} alt={identity.portrait.alt} fill sizes="(min-width: 1024px) 320px, 100vw" className="object-cover" />
+      </div>}
+    </section>
+
+    {chapters.length > 0 && <section id="story" className="scroll-mt-28 mt-16">
+      <h2 className="text-3xl font-semibold">Story</h2>
+      {chapters.map((item) => <article key={item.slug} className="border-t py-7" style={{ borderColor: "var(--border)" }}>
+        <h3 id={`chapter-${item.slug}`} className="scroll-mt-28 text-2xl font-semibold">{item.title}</h3>
+        {item.body && <p className="ds-prose mt-4 whitespace-pre-wrap">{item.body}</p>}
+      </article>)}
+    </section>}
+
+    {milestones.length > 0 && <section id="timeline" className="scroll-mt-28 mt-16">
+      <h2 className="text-3xl font-semibold">Timeline</h2>
+      <ol aria-label="Milestones" className="mt-6">{milestones.map((item) => {
+        const date = DATE_FORMAT(item);
+        return <li key={item.slug} id={`milestone-${item.slug}`} className="border-t py-6" style={{ borderColor: "var(--border)" }}>
+          {date && <time dateTime={date} className="ds-muted text-sm">{date}</time>}
+          <h3 className="mt-2 text-xl font-semibold">{item.title}</h3>
+          {item.body && <p className="ds-prose mt-3 whitespace-pre-wrap">{item.body}</p>}
+        </li>;
+      })}</ol>
+    </section>}
+
+    {philosophy.length > 0 && <section id="philosophy" className="scroll-mt-28 mt-16">
+      <h2 className="text-3xl font-semibold">Philosophy</h2>
+      {philosophy.map((item) => <article key={item.slug} id={`${item.kind}-${item.slug}`} className="border-t py-7" style={{ borderColor: "var(--border)" }}>
+        <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">{item.kind}</p>
+        <h3 className="mt-2 text-2xl font-semibold">{item.title}</h3>
+        {item.body && <p className="ds-prose mt-4 whitespace-pre-wrap">{item.body}</p>}
+      </article>)}
+    </section>}
+
+    {influences.length > 0 && <section id="influences" className="scroll-mt-28 mt-16">
+      <h2 className="text-3xl font-semibold">Influences</h2>
+      <p className="ds-muted mt-3">Influence does not imply endorsement.</p>
+      <ul className="mt-6 grid gap-4">{influences.map((item) => <li key={item.slug} className="ds-card">
+        <h3 className="text-xl font-semibold">{item.name}</h3>
+        {item.category && <p className="ds-muted text-sm">{item.category}</p>}
+        {item.contribution && <p className="mt-2">{item.contribution}</p>}
+      </li>)}</ul>
+    </section>}
+
+    {acknowledgements.length > 0 && <section id="acknowledgements" className="scroll-mt-28 mt-16">
+      <h2 className="text-3xl font-semibold">Acknowledgements</h2>
+      {acknowledgements.map((item) => <article key={item.slug} className="border-t py-6" style={{ borderColor: "var(--border)" }}>
+        <h3 className="text-xl font-semibold">{item.title}</h3>
+        {item.body && <p className="ds-prose mt-3 whitespace-pre-wrap">{item.body}</p>}
+      </article>)}
+    </section>}
+  </main>;
+}
