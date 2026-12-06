@@ -13,11 +13,11 @@ const fixtureEnv = {
 
 export default defineConfig({
   testDir: "./tests/e2e/specs",
-  outputDir: "../report/assets/phase-29/playwright-results",
+  outputDir: "./test-results",
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  reporter: [["list"], ["html", { outputFolder: "../report/assets/phase-29/playwright-report", open: "never" }]],
+  reporter: [["list"], ["html", { outputFolder: "./playwright-report", open: "never" }]],
   use: {
     baseURL: origin,
     trace: "retain-on-failure",
