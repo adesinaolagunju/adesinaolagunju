@@ -77,8 +77,9 @@ function MediaLibraryPage() {
     setUploading(true); setError("");
     let uploaded = 0;
     try {
-      const token = await csrf();
       for (const entry of batch) {
+        // A fresh token per upload: the server rejects a reused one.
+        const token = await csrf();
         const body = new FormData();
         body.set("file", entry.file);
         body.set("alt", entry.alt.trim());

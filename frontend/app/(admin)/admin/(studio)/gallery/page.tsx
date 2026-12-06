@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
-import { GalleryEditor } from "@/components/admin/gallery-editor";
+import { GalleryPage } from "@/components/admin/gallery/gallery-page";
+
 export const metadata: Metadata = { title: "Gallery · Studio" };
-export default function Page() { return <GalleryEditor />; }
+
+export default function GalleryRoute() {
+  return <GalleryPage />;
+}

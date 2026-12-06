@@ -1,0 +1,290 @@
+"use client";
+
+import Image from "next/image";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
+import { ConflictDialog } from "@/components/admin/ui/conflict-dialog";
+import { DateWithPrecision, Select, TextArea, TextField, type DateValue } from "@/components/admin/ui/fields";
+import { MoreOptions } from "@/components/admin/ui/more-options";
+import { useStudioToast } from "@/components/admin/studio-shell";
+import { loadMediaIndex } from "@/components/admin/media/media-index";
+import { DropZone, PeopleNotice, ReviewCard, acceptFiles } from "@/components/admin/photos/upload-parts";
+import { safeImageUrl, type MediaAsset } from "@/components/admin/media-library";
+import { StudioError, studioRequest } from "@/lib/studio-client";
+import { slugify } from "@/lib/slug";
+
+export type Entry = {
+  id: number; profile: number; asset: number; album: number | null; title: string; slug: string; alt: string; caption: string;
+  story: string; location: string; credit: string; status: string; revision: number;
+  date_precision: string; date_year: number | null; date_month: number | null; date_day: number | null;
+};
+export type Album = { id: number; name: string; slug: string; status: string; revision: number; description: string };
+
+type Draft = { key: string; file: File; alt: string; altError?: string; caption: string; location: string; album: number | null; date: DateValue; story: string; error?: string };
+
+const EMPTY_DATE: DateValue = { precision: "", year: null, month: null, day: null };
+
+function dateFields(value: DateValue) {
+  return { date_precision: value.precision, date_year: value.year, date_month: value.month, date_day: value.day };
+}
+function dateFrom(entry: Entry): DateValue {
+  return { precision: (entry.date_precision || "") as DateValue["precision"], year: entry.date_year, month: entry.date_month, day: entry.date_day };
+}
+
+export function PhotosTab() {
+  return <ConfirmProvider><PhotosBody /></ConfirmProvider>;
+}
+
+function PhotosBody() {
+  const confirm = useConfirm();
+  const toast = useStudioToast();
+  const [profile, setProfile] = useState<number | null>(null);
+  const [entries, setEntries] = useState<Entry[] | null>(null);
+  const [albums, setAlbums] = useState<Album[]>([]);
+  const [media, setMedia] = useState<Map<number, MediaAsset>>(new Map());
+  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [open, setOpen] = useState<Entry | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [conflict, setConflict] = useState<unknown>(null);
+  const [moveTo, setMoveTo] = useState("");
+  const [newAlbum, setNewAlbum] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const [profiles, list, albumList, index] = await Promise.all([
+        studioRequest<{ results: { id: number }[] }>("/api/studio/profiles"),
+        studioRequest<{ results: Entry[] }>("/api/studio/gallery-entries"),
+        studioRequest<{ results: Album[] }>("/api/studio/gallery-albums"),
+        loadMediaIndex(),
+      ]);
+      setProfile(profiles.results[0]?.id ?? null);
+      setEntries(list.results);
+      setAlbums(albumList.results);
+      setMedia(index);
+      setError("");
+    } catch { setError("Unable to load photos. Check your connection and retry."); }
+  }, []);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
+
+  const albumName = useMemo(() => new Map(albums.map((album) => [album.id, album.name])), [albums]);
+
+  function addFiles(files: File[]) {
+    const { accepted, rejected } = acceptFiles(files);
+    if (rejected.length) setError(rejected.join(" "));
+    setDrafts((current) => [...current, ...accepted.map((file) => ({
+      key: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`, file, alt: "", caption: "", location: "", album: null, date: EMPTY_DATE, story: "",
+    }))]);
+  }
+  function patch(key: string, change: Partial<Draft>) {
+    setDrafts((current) => current.map((item) => (item.key === key ? { ...item, ...change } : item)));
+  }
+
+  async function csrf(): Promise<string> {
+    const response = await fetch("/api/admin/csrf", { cache: "no-store" });
+    return (await response.json()).token as string;
+  }
+
+  /** Creates one gallery entry per photo, each with its own fields. "Publish all" then publishes the batch. */
+  async function saveAll(publish: boolean) {
+    const missing = drafts.filter((draft) => !draft.alt.trim());
+    if (missing.length) {
+      setDrafts((current) => current.map((draft) => (missing.some((item) => item.key === draft.key) ? { ...draft, altError: "Alt text is required. Describe what is in the photo." } : draft)));
+      setError(`${missing.length} photo${missing.length === 1 ? " is" : "s are"} missing alt text.`);
+      return;
+    }
+    if (!profile) { setError("Create your profile first."); return; }
+    if (publish && !(await confirm({ title: `Publish ${drafts.length} photo${drafts.length === 1 ? "" : "s"}?`, description: "Public photos become visible on your gallery straight away.", confirmLabel: "Publish all" }))) return;
+    setBusy(true); setError("");
+    const created: Entry[] = [];
+    for (const draft of drafts) {
+      try {
+        // A fresh token per upload: the server rejects a reused one.
+        const token = await csrf();
+        const body = new FormData();
+        body.set("file", draft.file);
+        body.set("alt", draft.alt.trim());
+        body.set("caption", draft.caption);
+        body.set("visibility", "public");
+        const uploaded = await fetch("/api/media", { method: "POST", headers: { "X-CSRF-Token": token }, body });
+        if (!uploaded.ok) throw new Error((await uploaded.json().catch(() => ({}))).error ?? "Upload failed. Retry this photo.");
+        const asset = (await uploaded.json()) as MediaAsset;
+        const title = draft.alt.trim().slice(0, 120);
+        const entry = await studioRequest<Entry>("/api/studio/gallery-entries", "POST", {
+          profile, asset: asset.id, title, slug: `${slugify(title).slice(0, 100) || "photo"}-${Math.random().toString(36).slice(2, 7)}`,
+          alt: draft.alt.trim(), caption: draft.caption, story: draft.story, location: draft.location, album: draft.album, status: "draft",
+          ...dateFields(draft.date),
+        });
+        created.push(entry);
+        setDrafts((current) => current.filter((item) => item.key !== draft.key));
+      } catch (reason) {
+        patch(draft.key, { error: reason instanceof Error ? reason.message : "This photo could not be saved." });
+      }
+    }
+    try {
+      if (publish && created.length) {
+        await studioRequest("/api/studio/gallery-publish", "POST", { confirm: true, items: created.map((entry) => ({ id: entry.id, expected_revision: entry.revision })) });
+      }
+      toast(publish ? `${created.length} photo${created.length === 1 ? "" : "s"} published.` : `${created.length} saved as draft${created.length === 1 ? "" : "s"}.`);
+    } catch { setError("Saved, but the publish step failed. Select the photos and publish them from the grid."); }
+    setBusy(false);
+    await load();
+  }
+
+  async function createAlbum(draftKey: string | null) {
+    const name = newAlbum.trim();
+    if (!name || !profile) return;
+    try {
+      const album = await studioRequest<Album>("/api/studio/gallery-albums", "POST", { profile, name, slug: slugify(name), description: "", status: "published", position: albums.length });
+      setAlbums((current) => [...current, album]);
+      setNewAlbum("");
+      if (draftKey) patch(draftKey, { album: album.id });
+      else setMoveTo(String(album.id));
+    } catch (reason) {
+      setError(reason instanceof StudioError && reason.fields?.slug ? "An album with a similar name exists. Choose another name." : "Unable to create this album.");
+    }
+  }
+
+  async function bulk(change: "publish" | "unpublish" | "delete" | "move") {
+    const ids = selected;
+    if (!ids.length) return;
+    const items = (entries ?? []).filter((entry) => ids.includes(entry.id));
+    if (change === "publish" && !(await confirm({ title: `Publish ${ids.length} photo${ids.length === 1 ? "" : "s"}?`, confirmLabel: "Publish" }))) return;
+    if (change === "unpublish" && !(await confirm({ title: `Unpublish ${ids.length} photo${ids.length === 1 ? "" : "s"}?`, description: "They are removed from the public gallery and kept as drafts.", confirmLabel: "Unpublish", destructive: true }))) return;
+    if (change === "delete" && !(await confirm({ title: `Delete ${ids.length} photo${ids.length === 1 ? "" : "s"}?`, description: "The photo entries are removed. The images stay in the media library.", confirmLabel: "Delete photos", destructive: true }))) return;
+    setBusy(true); setError("");
+    try {
+      if (change === "publish") await studioRequest("/api/studio/gallery-publish", "POST", { confirm: true, items: items.map((entry) => ({ id: entry.id, expected_revision: entry.revision })) });
+      for (const entry of items) {
+        if (change === "unpublish") await studioRequest(`/api/studio/gallery-entries/${entry.id}`, "PATCH", { expected_revision: entry.revision, status: "draft" });
+        if (change === "move") await studioRequest(`/api/studio/gallery-entries/${entry.id}`, "PATCH", { expected_revision: entry.revision, album: moveTo ? Number(moveTo) : null });
+        if (change === "delete") await studioRequest(`/api/studio/gallery-entries/${entry.id}`, "DELETE", { expected_revision: entry.revision });
+      }
+      setSelected([]);
+      toast("Done.");
+    } catch (reason) {
+      if (reason instanceof StudioError && reason.status === 409) setConflict(items);
+      else setError("Some photos could not be changed. Reload and try again.");
+    }
+    setBusy(false);
+    await load();
+  }
+
+  async function saveOpen(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!open) return;
+    const data = new FormData(event.currentTarget);
+    const alt = String(data.get("alt") ?? "").trim();
+    if (!alt) { setError("Alt text is required. Describe what is in the photo."); return; }
+    setBusy(true);
+    try {
+      const updated = await studioRequest<Entry>(`/api/studio/gallery-entries/${open.id}`, "PATCH", {
+        expected_revision: open.revision, alt, caption: String(data.get("caption") ?? ""), location: String(data.get("location") ?? ""),
+        story: String(data.get("story") ?? ""), album: data.get("album") ? Number(data.get("album")) : null,
+        ...dateFields(dateFrom(open)),
+      });
+      setOpen(updated);
+      setError("");
+      toast("Photo saved.");
+      await load();
+    } catch (reason) {
+      if (reason instanceof StudioError && reason.status === 409) setConflict(open);
+      else setError(reason instanceof Error ? reason.message : "Unable to save this photo.");
+    }
+    setBusy(false);
+  }
+
+  async function removeOpen() {
+    if (!open) return;
+    if (!(await confirm({ title: "Delete this photo?", description: "The entry is removed. The image stays in the media library.", confirmLabel: "Delete photo", destructive: true }))) return;
+    await studioRequest(`/api/studio/gallery-entries/${open.id}`, "DELETE", { expected_revision: open.revision });
+    setOpen(null);
+    await load();
+  }
+
+  if (entries === null) return <p role="status" className="ds-muted">{error || "Loading photos…"}</p>;
+  return <div className="grid gap-8">
+    {error && <p role="alert" className="ds-card text-sm">{error}</p>}
+
+    <section aria-labelledby="gallery-upload" className="grid gap-4">
+      <h2 id="gallery-upload" className="text-xl font-semibold">Add photos</h2>
+      <DropZone disabled={busy} onFiles={addFiles} />
+      <PeopleNotice />
+      {drafts.length > 0 && <div className="grid gap-4">
+        <p className="text-sm">{drafts.length} photo{drafts.length === 1 ? "" : "s"} to review. Each one needs its own alt text.</p>
+        {drafts.map((draft, index) => <ReviewCard key={draft.key} index={index} file={draft.file} error={draft.error} onRemove={() => setDrafts((current) => current.filter((item) => item.key !== draft.key))}
+          more={<>
+            <TextArea label="Story" hint="Optional. The longer story behind the photo." value={draft.story} onChange={(event) => patch(draft.key, { story: event.target.value })} />
+          </>}>
+          <TextField label="Alt text" required maxLength={250} value={draft.alt} error={draft.altError}
+            hint="Describe what is in the photo. This helps Google Images and screen readers."
+            onChange={(event) => patch(draft.key, { alt: event.target.value, altError: undefined })} />
+          <TextField label="Caption" maxLength={500} value={draft.caption} onChange={(event) => patch(draft.key, { caption: event.target.value })} />
+          <DateWithPrecision label="Date taken" value={draft.date} onChange={(value) => patch(draft.key, { date: value })} />
+          <TextField label="Location" maxLength={250} value={draft.location} onChange={(event) => patch(draft.key, { location: event.target.value })} />
+          <div className="grid gap-2">
+            <Select label="Album" value={draft.album ?? ""} onChange={(event) => patch(draft.key, { album: event.target.value ? Number(event.target.value) : null })}>
+              <option value="">No album</option>{albums.map((album) => <option key={album.id} value={album.id}>{album.name}</option>)}</Select>
+            <details><summary className="ds-link cursor-pointer text-sm">+ New album</summary>
+              <div className="mt-2 flex flex-wrap items-end gap-2"><TextField label="New album name" value={newAlbum} onChange={(event) => setNewAlbum(event.target.value)} />
+                <button type="button" className="ds-button ds-button-secondary" onClick={() => void createAlbum(draft.key)}>Create and select</button></div></details>
+          </div>
+        </ReviewCard>)}
+        <div className="flex flex-wrap gap-3">
+          <button type="button" className="ds-button ds-button-primary" disabled={busy} onClick={() => void saveAll(true)}>Publish all</button>
+          <button type="button" className="ds-button ds-button-secondary" disabled={busy} onClick={() => void saveAll(false)}>Save all as drafts</button>
+        </div>
+      </div>}
+    </section>
+
+    <section aria-labelledby="gallery-grid" className="grid gap-4">
+      <h2 id="gallery-grid" className="text-xl font-semibold">Photos</h2>
+      {entries.length === 0 && <p className="ds-muted">No photos yet. Add some above.</p>}
+      {selected.length > 0 && <div role="group" aria-label="Bulk actions" className="flex flex-wrap items-end gap-2">
+        <span className="text-sm">{selected.length} selected</span>
+        <button type="button" className="ds-button ds-button-secondary" disabled={busy} onClick={() => void bulk("publish")}>Publish</button>
+        <button type="button" className="ds-button ds-button-secondary" disabled={busy} onClick={() => void bulk("unpublish")}>Unpublish</button>
+        <Select label="Move to album" value={moveTo} onChange={(event) => setMoveTo(event.target.value)}>
+          <option value="">No album</option>{albums.map((album) => <option key={album.id} value={album.id}>{album.name}</option>)}</Select>
+        <button type="button" className="ds-button ds-button-secondary" disabled={busy} onClick={() => void bulk("move")}>Move</button>
+        <button type="button" className="ds-button studio-danger-button" disabled={busy} onClick={() => void bulk("delete")}>Delete</button>
+      </div>}
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{entries.map((entry) => {
+        const asset = media.get(entry.asset);
+        const url = safeImageUrl(asset?.url ?? null);
+        return <li key={entry.id} className="ds-card grid gap-3">
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={selected.includes(entry.id)} aria-label={`Select ${entry.alt || entry.title}`}
+            onChange={(event) => setSelected((current) => (event.target.checked ? [...current, entry.id] : current.filter((id) => id !== entry.id)))} /> Select</label>
+          {url ? <Image src={url} alt={entry.alt} width={320} height={220} unoptimized className="h-44 w-full rounded object-cover" /> : <p className="ds-muted text-sm">No preview.</p>}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="rounded-full border px-2 py-0.5">{entry.status === "published" ? "Published" : "Draft"}</span>
+            <span className="ds-muted">{entry.album ? albumName.get(entry.album) : "No album"}</span>
+          </div>
+          <p className="text-sm break-words">{entry.alt || "No alt text yet"}</p>
+          <button type="button" className="ds-button ds-button-secondary justify-self-start" onClick={() => setOpen(entry)}>Edit<span className="sr-only"> {entry.alt || entry.title}</span></button>
+        </li>;
+      })}</ul>
+    </section>
+
+    {open && <section aria-labelledby="photo-panel" className="ds-card grid max-w-2xl gap-4">
+      <h2 id="photo-panel" className="text-xl font-semibold">Edit photo</h2>
+      <form key={open.id} onSubmit={(event) => void saveOpen(event)} className="grid gap-4">
+        <TextField name="alt" label="Alt text" required maxLength={250} defaultValue={open.alt} hint="Describe what is in the photo. This helps Google Images and screen readers." />
+        <TextField name="caption" label="Caption" maxLength={500} defaultValue={open.caption} />
+        <DateWithPrecision label="Date taken" value={dateFrom(open)} onChange={(value) => setOpen({ ...open, ...dateFields(value) })} />
+        <TextField name="location" label="Location" maxLength={250} defaultValue={open.location} />
+        <Select name="album" label="Album" defaultValue={open.album ?? ""}>
+          <option value="">No album</option>{albums.map((album) => <option key={album.id} value={album.id}>{album.name}</option>)}</Select>
+        <MoreOptions><TextArea name="story" label="Story" defaultValue={open.story} /></MoreOptions>
+        <div className="flex flex-wrap gap-3">
+          <button type="submit" className="ds-button ds-button-primary" disabled={busy}>Save photo</button>
+          <button type="button" className="ds-button ds-button-secondary" onClick={() => setOpen(null)}>Close</button>
+          <button type="button" className="ds-button studio-danger-button" onClick={() => void removeOpen()}>Delete photo</button>
+        </div>
+      </form>
+    </section>}
+
+    <ConflictDialog open={conflict !== null} unsaved={conflict} onReload={() => { setConflict(null); void load(); }} onClose={() => setConflict(null)} />
+  </div>;
+}
