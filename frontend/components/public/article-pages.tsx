@@ -4,7 +4,8 @@ import hljs from "highlight.js";
 import { CopyLink, ReadingProgress } from "./article-interactions";
 import { safeMediaUrl } from "@/lib/career";
 import { articleCanonical, getArticlePage, getReadingArticle, type Summary } from "@/lib/public-articles";
-import { requirePublic, readPublic } from "@/lib/public-fetch";
+import { readPublicOrUnavailable } from "@/lib/public-fetch";
+import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 
 type Query = { page?: string | string[]; search?: string | string[]; category?: string | string[]; tag?: string | string[] };
 function first(value: string | string[] | undefined) { return (Array.isArray(value) ? value[0] : value ?? "").trim().slice(0, 150); }
@@ -29,7 +30,9 @@ export async function ArticleListing({ query, kind, slug }: { query: Query; kind
   }
   const path = kind && slug ? `/${kind}/${encodeURIComponent(slug)}` : "";
   // Unknown category, tag or page -> 404. An empty list is a normal state, not an error.
-  const data = requirePublic(await readPublic(getArticlePage(path, params.toString())));
+  const result = await readPublicOrUnavailable(getArticlePage(path, params.toString()));
+  if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/articles" parentLabel="Articles" />;
+  const data = result.data;
   const archive = kind === "category" ? data.categories.find((x) => x.slug === slug)?.name :
     kind === "tag" ? data.tags.find((x) => x.slug === slug)?.name : undefined;
   const route = kind && slug ? `/articles/${kind}/${encodeURIComponent(slug)}` : "/articles";
@@ -62,7 +65,9 @@ function highlighted(html: string): string {
 }
 
 export async function ArticleDetail({ slug }: { slug: string }) {
-  const article = requirePublic(await readPublic(getReadingArticle(slug)));
+  const result = await readPublicOrUnavailable(getReadingArticle(slug));
+  if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/articles" parentLabel="Articles" />;
+  const article = result.data;
   const headings = article.headings as { level: number; text: string; id: string }[];
   const cover = safeMediaUrl(article.cover?.url);
   const canonical = typeof article.seo.canonical_url === "string" && article.seo.canonical_url

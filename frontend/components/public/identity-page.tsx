@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getPublicIdentity, type IdentitySection, type PublicIdentity } from "@/lib/public-identity";
-import { requirePublic, readPublic } from "@/lib/public-fetch";
+import { readPublicOrUnavailable } from "@/lib/public-fetch";
+import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 
 type Mode = "about" | "my-story" | "journey" | "philosophy" | "vision" | "profile";
 const labels: Record<Mode, string> = {
@@ -61,6 +62,8 @@ export function IdentityPageContent({ mode, identity, preview = false }: { mode:
 
 export async function IdentityPage({ mode }: { mode: Mode }) {
   // Unknown profile -> 404. Backend trouble -> error page (never an empty 200).
-  const identity = requirePublic(await readPublic(getPublicIdentity()));
+  const result = await readPublicOrUnavailable(getPublicIdentity());
+  if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/" parentLabel="Home" />;
+  const identity = result.data;
   return <IdentityPageContent mode={mode} identity={identity} />;
 }

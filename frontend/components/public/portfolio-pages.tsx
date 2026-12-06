@@ -5,7 +5,8 @@ import { formatRange } from "@/lib/career";
 import { portfolioExternalUrl, portfolioMediaUrl,
   type PublicLink, type PublicMetric, type PublicProjectDetail, type PublicSection } from "@/lib/portfolio";
 import { getPublicPortfolio, getPublicProject } from "@/lib/public-portfolio";
-import { requirePublic, readPublic } from "@/lib/public-fetch";
+import { readPublicOrUnavailable } from "@/lib/public-fetch";
+import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 import type { PublicPortfolio } from "@/lib/portfolio";
 import { NAVIGATION } from "@/lib/public-site";
 
@@ -75,12 +76,16 @@ export function PortfolioPageContent({ portfolio, preview = false }: { portfolio
 
 export async function PortfolioPage() {
   // Section switched off (not in navigation) or unknown -> 404. Backend trouble -> error page.
-  const portfolio = requirePublic(await readPublic(getPublicPortfolio()));
+  const result = await readPublicOrUnavailable(getPublicPortfolio());
+  if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/" parentLabel="Home" />;
+  const portfolio = result.data;
   return <PortfolioPageContent portfolio={portfolio} />;
 }
 
 export async function CaseStudyPage({ slug }: { slug: string }) {
-  const project = requirePublic(await readPublic(getPublicProject(slug)));
+  const result = await readPublicOrUnavailable(getPublicProject(slug));
+  if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/portfolio" parentLabel="Portfolio" />;
+  const project = result.data;
   const coverUrl = portfolioMediaUrl(project.cover?.url);
 
   return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">

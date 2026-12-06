@@ -1,13 +1,16 @@
 import { ContactForm } from "@/components/public/contact-form";
 import { getPublicSite } from "@/lib/public-site";
-import { requirePublic, readPublic } from "@/lib/public-fetch";
+import { readPublicOrUnavailable } from "@/lib/public-fetch";
+import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 import { pageMetadata } from "@/lib/seo";
 export const instant = false;
 
 export function generateMetadata() { return pageMetadata("Contact", "/contact"); }
 
 export default async function Page() {
-  const site = requirePublic(await readPublic(getPublicSite()));
+  const result = await readPublicOrUnavailable(getPublicSite());
+  if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/" parentLabel="Home" />;
+  const site = result.data;
   const contact = site.contact;
   const safeEmail = contact?.email && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(contact.email) ? contact.email : "";
   const whatsapp = contact?.whatsapp && /^\d{8,15}$/.test(contact.whatsapp) ? `https://wa.me/${contact.whatsapp}` : "";

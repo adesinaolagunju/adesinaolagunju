@@ -1,13 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { CertificateGallery } from "@/components/public/certificate-gallery";
 import { PrintButton } from "@/components/public/print-button";
 import { formatPartial, formatRange, safeExternalUrl, safeMediaUrl,
   type PublicCareer, type PublicCredential, type PublicEducation, type PublicExperience, type PublicSkillGroup } from "@/lib/career";
 import { NAVIGATION } from "@/lib/public-site";
 import { getPublicCareer } from "@/lib/public-career";
-import { requirePublic, readPublic } from "@/lib/public-fetch";
+import { readPublicOrUnavailable } from "@/lib/public-fetch";
+import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 
 export type CareerMode = "experience" | "education" | "skills" | "certifications" | "resume";
 
@@ -104,8 +104,10 @@ export function CareerPageContent({ mode, career, preview = false }: { mode: Car
 }
 
 export async function CareerPage({ mode }: { mode: CareerMode }) {
-  const career = requirePublic(await readPublic(getPublicCareer()));
-  // A section that is switched off in the site navigation is a 404, not an empty page.
-  if (!career.navigation.includes(mode)) notFound();
+  const result = await readPublicOrUnavailable(getPublicCareer());
+  if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/" parentLabel="Home" />;
+  const career = result.data;
+  // A section that is switched off in the site navigation is not found, not an empty page.
+  if (!career.navigation.includes(mode)) return <PublicNotFound parentHref="/" parentLabel="Home" />;
   return <CareerPageContent mode={mode} career={career} />;
 }

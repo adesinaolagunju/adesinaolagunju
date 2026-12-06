@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { discovery } from "@/lib/discovery";
-import { requirePublic, readPublic } from "@/lib/public-fetch";
+import { readPublicOrUnavailable } from "@/lib/public-fetch";
+import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 import { pageMetadata } from "@/lib/seo";
 
 export const instant = false;
@@ -8,7 +9,9 @@ export const instant = false;
 export function generateMetadata() { return pageMetadata("Knowledge", "/knowledge"); }
 
 export default async function KnowledgePage() {
-  const data = requirePublic(await readPublic(discovery()));
+  const result = await readPublicOrUnavailable(discovery());
+  if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/" parentLabel="Home" />;
+  const data = result.data;
   return <main id="main-content" tabIndex={-1} className="ds-container py-16">
     <h1 className="text-4xl font-semibold">Knowledge</h1>
     <>

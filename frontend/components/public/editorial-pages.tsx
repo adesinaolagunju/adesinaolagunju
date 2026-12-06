@@ -1,9 +1,12 @@
 import { safeExternalUrl } from "@/lib/career";
 import { getEditorial } from "@/lib/public-editorial";
-import { requirePublic, readPublic } from "@/lib/public-fetch";
+import { readPublicOrUnavailable } from "@/lib/public-fetch";
+import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 
 export async function EditorialPage({ kind }: { kind: "influences" | "services" }) {
-  const items = requirePublic(await readPublic(getEditorial(kind)));
+  const result = await readPublicOrUnavailable(getEditorial(kind));
+  if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/" parentLabel="Home" />;
+  const items = result.data;
   const title = kind === "influences" ? "Influences" : "Professional services";
   return <main id="main-content" tabIndex={-1} className="ds-container editorial-page">
     <header><p className="editorial-kicker">{kind === "influences" ? "Ideas and learning" : "Work together"}</p>

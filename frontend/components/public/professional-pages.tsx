@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { safeExternalUrl, safeMediaUrl } from "@/lib/career";
 import { getProfessional, type ProfessionalItem } from "@/lib/public-professional";
-import { readPublic } from "@/lib/public-fetch";
+import { readPublicOrUnavailable } from "@/lib/public-fetch";
+import { PublicUnavailable } from "@/components/public/public-states";
 import { ConsentVideo } from "./consent-video";
 
 function Card({ item }: { item: ProfessionalItem }) {
@@ -29,7 +30,8 @@ export async function ProfessionalPage({ section }: { section: "initiatives" | "
   const kinds = section === "initiatives" ? ["initiatives", "programmes"] as const :
     section === "teaching" ? ["programmes", "teaching"] as const : [section] as const;
   // Backend trouble on any list throws (error page). A list the backend does not have counts as empty.
-  const results = await Promise.all(kinds.map((kind) => readPublic(getProfessional(kind))));
+  const results = await Promise.all(kinds.map((kind) => readPublicOrUnavailable(getProfessional(kind))));
+  if (results.some((result) => !result.ok && "unavailable" in result)) return <PublicUnavailable />;
   const data: ProfessionalItem[][] = results.map((result) => (result.ok ? result.data : []));
   const titles = { initiatives: "Initiatives", teaching: "Teaching", speaking: "Speaking", media: "Media appearances" };
   return <main id="main-content" tabIndex={-1} className="ds-container py-16 sm:py-24">

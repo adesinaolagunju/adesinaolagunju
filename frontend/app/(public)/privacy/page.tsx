@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import { Card } from "@/components/design-system/primitives";
 import { getPrivacySnapshot } from "@/lib/public-privacy";
-import { requirePublic, readPublic } from "@/lib/public-fetch";
+import { readPublicOrUnavailable } from "@/lib/public-fetch";
+import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 
 export const instant = false;
 
 export const metadata: Metadata = { title: "Privacy", robots: { index: true, follow: true } };
 
 export default async function PrivacyPage() {
-  const policy = requirePublic(await readPublic(getPrivacySnapshot()));
+  const result = await readPublicOrUnavailable(getPrivacySnapshot());
+  if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/" parentLabel="Home" />;
+  const policy = result.data;
   return <main id="main-content" className="ds-container py-16">
     <header className="max-w-3xl"><p className="ds-muted text-xs font-bold uppercase tracking-widest">Transparency</p>
       <h1 className="mt-2 text-4xl font-semibold">Privacy policy</h1>
