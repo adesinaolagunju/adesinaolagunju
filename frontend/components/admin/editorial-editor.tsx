@@ -18,11 +18,11 @@ type Profile = { id: number; display_name: string };
 const KINDS: Kind[] = ["influences", "services"];
 function parseKind(v: string | null): Kind { return KINDS.includes(v as Kind) ? (v as Kind) : "influences"; }
 
-export function EditorialEditor() {
+export function EditorialEditor({ fixedKind }: { fixedKind?: Kind } = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const kind = parseKind(searchParams.get("tab"));
+  const kind = fixedKind ?? parseKind(searchParams.get("tab"));
   function setKind(next: Kind) {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", next);
@@ -92,8 +92,8 @@ export function EditorialEditor() {
   return <div className="space-y-7"><h1 className="text-3xl font-semibold">Influences and services</h1>
     <p className="ds-muted">Publish only confirmed details and offerings. Influence does not imply endorsement.</p>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
-    <label className="ds-label">Content type<select className="ds-input" value={kind} onChange={(e) => { setEditing(null); setKind(e.target.value as Kind); }}>
-      <option value="influences">Influences</option><option value="services">Services</option></select></label>
+    {!fixedKind && <label className="ds-label">Content type<select className="ds-input" value={kind} onChange={(e) => { setEditing(null); setKind(e.target.value as Kind); }}>
+      <option value="influences">Influences</option><option value="services">Services</option></select></label>}
     <section className="ds-card"><h2 className="text-xl font-semibold">Entries</h2><ul className="grid gap-3 mt-4">{items.map((item) =>
       <li key={item.id} className="flex flex-wrap gap-3">{item.name} <StatusChip status={item.status} publishAt={item.publish_at} />
         <button type="button" className="ds-link" onClick={() => { setProfile(item.profile); setEditing(item); }}>Edit</button>

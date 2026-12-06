@@ -296,8 +296,8 @@ export function CareerEditor() {
   const activeFields = fields(resource, organizations, skillGroups, skills);
   const hasMedia = ["education", "experiences", "credentials"].includes(resource);
   return <div className="space-y-7">
-    <Breadcrumbs items={[{ label: "Studio", href: "/admin/dashboard" }, { label: "Profiles", href: "/admin/profiles" },
-      { label: "Profile", href: `/admin/profiles/${id}` }, { label: "Career" }]} />
+    <Breadcrumbs items={[{ label: "Studio", href: "/admin/dashboard" }, { label: "Profile", href: "/admin/profile" },
+      { label: "Profile", href: "/admin/profile" }, { label: "Career" }]} />
     <header><h1 className="text-3xl font-semibold">Career, education and skills</h1>
       <p className="ds-muted mt-2">Content is private by default. Public visibility requires explicit approval, publication and a due time.</p></header>
     <div className="ds-tabs" role="tablist" aria-label="Career content types">

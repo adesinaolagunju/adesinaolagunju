@@ -210,7 +210,7 @@ export function WritingEditor({ id }: { id?: number }) {
       setSaveStatus("dirty");
     }
     setPreview(null);
-    if (created) window.history.replaceState(null, "", `/admin/writing/${result.id}`);
+    if (created) window.history.replaceState(null, "", `/admin/insights/${result.id}`);
   }
 
   function handleFailure(reason: unknown, action: SaveAction) {
@@ -293,7 +293,7 @@ export function WritingEditor({ id }: { id?: number }) {
         expected_revision: selected.revision,
       });
       toast("Article archived.");
-      router.push("/admin/writing");
+      router.push("/admin/insights");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to archive this article.");
     }
@@ -306,7 +306,7 @@ export function WritingEditor({ id }: { id?: number }) {
         expected_revision: selected.revision, permanent: true, confirm: true,
       });
       toast("Article permanently deleted.");
-      router.push("/admin/writing");
+      router.push("/admin/insights");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete this article permanently.");
       throw reason;
@@ -417,7 +417,7 @@ export function WritingEditor({ id }: { id?: number }) {
     <p role="status">Loading article…</p>
   </div>;
   return <div className="space-y-7">
-    <Breadcrumbs items={[{ label: "Studio", href: "/admin/dashboard" }, { label: "Writing", href: "/admin/writing" },
+    <Breadcrumbs items={[{ label: "Studio", href: "/admin/dashboard" }, { label: "Insights", href: "/admin/insights" },
       { label: selected ? selected.title : "New article" }]} />
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div><h1 className="text-3xl font-semibold">{selected ? "Edit article" : "New draft article"}</h1>
@@ -430,7 +430,7 @@ export function WritingEditor({ id }: { id?: number }) {
           onClick={() => void previewArticle("unsaved")}>Preview unsaved</button>
         <button type="button" className="ds-button ds-button-secondary" onClick={() => void archive()}>Archive</button>
         <PermanentDeleteButton itemName={selected.title} onDelete={removePermanently} label="Delete permanently" />
-      </>}<Link className="ds-button ds-button-secondary" href="/admin/writing" data-studio-navigation>Back to list</Link></div>
+      </>}<Link className="ds-button ds-button-secondary" href="/admin/insights" data-studio-navigation>Back to list</Link></div>
     </header>
 
     {conflict && <div role="alert" className="ds-card studio-writing-conflict" data-testid="conflict-banner">

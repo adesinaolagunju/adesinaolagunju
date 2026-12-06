@@ -307,8 +307,8 @@ export function PortfolioEditor() {
   </div>;
 
   return <div className="space-y-7">
-    <Breadcrumbs items={[{ label: "Studio", href: "/admin/dashboard" }, { label: "Profiles", href: "/admin/profiles" },
-      { label: "Profile", href: `/admin/profiles/${id}` }, { label: "Portfolio" }]} />
+    <Breadcrumbs items={[{ label: "Studio", href: "/admin/dashboard" }, { label: "Profile", href: "/admin/profile" },
+      { label: "Profile", href: "/admin/profile" }, { label: "Portfolio" }]} />
     <header><h1 className="text-3xl font-semibold">Portfolio case studies</h1>
       <p className="ds-muted mt-2">Private by default. Public claims, links and screenshots require explicit approval and ready public media.</p></header>
     <div className="ds-tabs" role="tablist" aria-label="Portfolio content types">

@@ -91,7 +91,7 @@ export function WritingList() {
     <Breadcrumbs items={[{ label: "Studio", href: "/admin/dashboard" }, { label: "Writing" }]} />
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div><h1 className="text-3xl font-semibold">Writing</h1><p className="ds-muted mt-2">Manage editorial metadata, taxonomy and article content.</p></div>
-      <Link className="ds-button ds-button-primary" href="/admin/writing/new">New article</Link>
+      <Link className="ds-button ds-button-primary" href="/admin/insights/new">New article</Link>
     </header>
     {error && <div role="alert" className="ds-card"><p>{error}</p><button type="button" className="ds-link mt-2" onClick={() => void load()}>Retry loading</button></div>}
     <Card>
@@ -104,12 +104,12 @@ export function WritingList() {
       </div>
       {!data ? <p role="status" className="mt-5">Loading articles…</p> : <div className="mt-5">
         <CrudList items={data.results} empty="No articles match these filters." columns={[
-          { label: "Title", cell: (item) => <Link className="ds-link" href={`/admin/writing/${item.id}`}>{item.title}</Link> },
+          { label: "Title", cell: (item) => <Link className="ds-link" href={`/admin/insights/${item.id}`}>{item.title}</Link> },
           { label: "Slug", cell: (item) => item.slug },
           { label: "Status", cell: (item) => <StatusChip status={item.status as WritingStatus} /> },
           { label: "Published", cell: (item) => item.publish_at ? new Date(item.publish_at).toLocaleDateString() : "Not scheduled" },
           { label: "Revision", cell: (item) => item.revision },
-          { label: "Actions", cell: (item) => <div className="flex gap-3"><Link className="ds-link" href={`/admin/writing/${item.id}`}>Edit</Link><button type="button" className="ds-link" onClick={() => void archive(item)}>Archive</button><PermanentDeleteButton itemName={item.title} onDelete={() => removePermanently(item)} /></div> },
+          { label: "Actions", cell: (item) => <div className="flex gap-3"><Link className="ds-link" href={`/admin/insights/${item.id}`}>Edit</Link><button type="button" className="ds-link" onClick={() => void archive(item)}>Archive</button><PermanentDeleteButton itemName={item.title} onDelete={() => removePermanently(item)} /></div> },
         ]} />
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button type="button" className="ds-button ds-button-secondary" disabled={page <= 1} onClick={() => setPage((n) => n - 1)}>Previous</button>

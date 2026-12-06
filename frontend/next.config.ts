@@ -144,6 +144,21 @@ const nextConfig: NextConfig = {
       { source: "/media", destination: "/initiatives#media", permanent: true },
       { source: "/knowledge", destination: "/", permanent: true },
       { source: "/api/resume/:slug", destination: "/resume.pdf", permanent: true },
+      // Phase 6a: the Studio map. Permanent (308) redirects from every old admin URL.
+      { source: "/admin/profiles", destination: "/admin/profile", permanent: true },
+      { source: "/admin/profiles/:id", destination: "/admin/profile", permanent: true },
+      { source: "/admin/profiles/:id/identity", destination: "/admin/profile#story", permanent: true },
+      { source: "/admin/profiles/:id/career", destination: "/admin/experience", permanent: true },
+      { source: "/admin/profiles/:id/portfolio", destination: "/admin/work", permanent: true },
+      { source: "/admin/profiles/:id/social-links", destination: "/admin/profile#social", permanent: true },
+      { source: "/admin/writing", destination: "/admin/insights", permanent: true },
+      { source: "/admin/writing/new", destination: "/admin/insights/new", permanent: true },
+      { source: "/admin/writing/:id", destination: "/admin/insights/:id", permanent: true },
+      { source: "/admin/professional", destination: "/admin/initiatives", permanent: true },
+      { source: "/admin/editorial", destination: "/admin/services", permanent: true },
+      { source: "/admin/analytics", destination: "/admin/settings?tab=stats", permanent: true },
+      { source: "/admin/privacy", destination: "/admin/settings?tab=privacy", permanent: true },
+      { source: "/admin/security", destination: "/admin/settings?tab=security", permanent: true },
     ];
   },
   experimental: {

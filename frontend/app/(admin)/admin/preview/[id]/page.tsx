@@ -60,7 +60,7 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
       {data.identity_sections.some((s) => ["vision","mission"].includes(s.kind)) && <section aria-labelledby="preview-vision" className="border-t pt-10"><h2 id="preview-vision" className="text-2xl font-semibold mb-6">Vision preview</h2><IdentityPageContent mode="vision" identity={identityData(data)} preview /></section>}
       {data.career && <section aria-labelledby="preview-career" className="border-t pt-10 space-y-10"><h2 id="preview-career" className="text-2xl font-semibold">Career preview</h2>{data.career.experiences.length > 0 && <CareerPageContent mode="experience" career={data.career} preview />}{data.career.education.length > 0 && <CareerPageContent mode="education" career={data.career} preview />}{data.career.skill_groups.length > 0 && <CareerPageContent mode="skills" career={data.career} preview />}{data.career.credentials.length > 0 && <CareerPageContent mode="certifications" career={data.career} preview />}</section>}
       {data.portfolio && <section aria-labelledby="preview-portfolio" className="border-t pt-10"><h2 id="preview-portfolio" className="text-2xl font-semibold mb-6">Portfolio preview</h2><PortfolioPageContent portfolio={data.portfolio} preview /></section>}
-      <p><Link className="ds-link" href={`/admin/profiles/${id}`}>Back to profile</Link></p>
+      <p><Link className="ds-link" href={"/admin/profile"}>Back to profile</Link></p>
     </article>
   );
 }

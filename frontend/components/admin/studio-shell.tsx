@@ -2,28 +2,55 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { MediaLibrary } from "@/components/admin/media-library";
-import { adminMutation } from "@/lib/studio-client";
+import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
+import { adminMutation, studioRequest } from "@/lib/studio-client";
 
 const Toast = createContext<(message: string) => void>(() => {});
 export const useStudioToast = () => useContext(Toast);
-const links = [
-  { label: "Overview", href: "/admin/dashboard" },
-  { label: "Profiles", href: "/admin/profiles" },
-  { label: "Writing", href: "/admin/writing" },
-  { label: "Gallery", href: "/admin/gallery" },
-  { label: "Initiatives", href: "/admin/professional" },
-  { label: "Influences and services", href: "/admin/editorial" },
-  { label: "Inbox", href: "/admin/inbox" },
-  { label: "Analytics and audit", href: "/admin/analytics" },
-  { label: "Privacy", href: "/admin/privacy" },
-  { label: "Security and recovery", href: "/admin/security" },
+
+type NavItem = { label: string; href: string; badge?: "inbox" };
+type NavGroup = { group?: string; items: NavItem[] };
+
+/** The Studio map (phase 6a). Sidebar order: Dashboard, the content group, Inbox, Media, Settings. */
+export const STUDIO_NAV: NavGroup[] = [
+  { items: [{ label: "Dashboard", href: "/admin/dashboard" }] },
+  { group: "Content", items: [
+    { label: "Profile", href: "/admin/profile" },
+    { label: "Experience", href: "/admin/experience" },
+    { label: "Work", href: "/admin/work" },
+    { label: "Insights", href: "/admin/insights" },
+    { label: "Gallery", href: "/admin/gallery" },
+    { label: "Initiatives", href: "/admin/initiatives" },
+    { label: "Services", href: "/admin/services" },
+  ] },
+  { items: [{ label: "Inbox", href: "/admin/inbox", badge: "inbox" }] },
+  { items: [{ label: "Media", href: "/admin/media" }] },
+  { items: [{ label: "Settings", href: "/admin/settings" }] },
 ];
 
-export function StudioShell({ children }: { children: ReactNode }) {
+function isActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Unread inbox messages, for the badge. A failed read shows no badge rather than a wrong count. */
+function useUnreadCount(enabled: boolean) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    studioRequest<{ results: { status: string }[] }>("/api/studio/contact-messages")
+      .then((data) => { if (active) setCount(data.results.filter((item) => item.status === "unread").length); })
+      .catch(() => { if (active) setCount(0); });
+    return () => { active = false; };
+  }, [enabled]);
+  return count;
+}
+
+function StudioChrome({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const confirm = useConfirm();
   const [username, setUsername] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -31,6 +58,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState("");
   const menu = useRef<HTMLDetailsElement>(null);
+  const unread = useUnreadCount(Boolean(username));
 
   useEffect(() => {
     let active = true;
@@ -54,25 +82,36 @@ export function StudioShell({ children }: { children: ReactNode }) {
   }, [attempt, router]);
 
   async function signOut(all = false) {
-    if (all && !window.confirm("Revoke all administrator sessions?")) return;
+    if (all && !(await confirm({ title: "Revoke all administrator sessions?", description: "Every signed-in browser and device is signed out, including this one.", confirmLabel: "Revoke all sessions", destructive: true }))) return;
     try {
       const response = await adminMutation(all ? "revoke-all" : "logout");
       if (!response.ok) throw new Error();
       router.replace("/admin");
     } catch { setToast("Unable to sign out. Please retry."); }
   }
-  const filtered = links.filter((link) => link.label.toLowerCase().includes(query.toLowerCase().trim()));
-  function command(event: React.KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Enter" && filtered[0]) {
+
+  const needle = query.toLowerCase().trim();
+  const groups = STUDIO_NAV.map((group) => ({ ...group, items: group.items.filter((item) => item.label.toLowerCase().includes(needle)) }))
+    .filter((group) => group.items.length > 0);
+  const flat = groups.flatMap((group) => group.items);
+  function command(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter" && flat[0]) {
       event.preventDefault();
-      const link = document.querySelector<HTMLAnchorElement>(`.studio-nav a[href="${filtered[0].href}"]`);
-      link?.click();
+      document.querySelector<HTMLAnchorElement>(`.studio-nav a[href="${flat[0].href}"]`)?.click();
     }
   }
   const nav = (mobile = false) => <nav aria-label={mobile ? "Mobile studio navigation" : "Studio navigation"} className="studio-nav">
-    {filtered.map((link) => <Link key={link.href} href={link.href} aria-current={pathname === link.href || pathname.startsWith(`${link.href}/`) ? "page" : undefined} onClick={mobile ? () => { if (menu.current) menu.current.open = false; } : undefined}>{link.label}</Link>)}
-    {!filtered.length && <p className="ds-muted text-sm">No matching navigation.</p>}
+    {groups.map((group, index) => <div key={group.group ?? `group-${index}`} className="grid gap-1">
+      {group.group && <p className="ds-muted mt-3 text-xs font-bold uppercase tracking-[.14em]">{group.group}</p>}
+      {group.items.map((item) => <Link key={item.href} href={item.href} aria-current={isActive(pathname, item.href) ? "page" : undefined}
+        onClick={mobile ? () => { if (menu.current) menu.current.open = false; } : undefined} className="studio-nav-link flex items-center justify-between gap-2">
+        <span>{item.label}</span>
+        {item.badge === "inbox" && unread > 0 && <span className="rounded-full bg-sky-700 px-2 py-0.5 text-xs font-semibold text-white" aria-label={`${unread} unread`}>{unread}</span>}
+      </Link>)}
+    </div>)}
+    {flat.length === 0 && <p className="ds-muted text-sm">No matching navigation.</p>}
   </nav>;
+
   if (error) return <main className="ds-container py-20"><p role="alert">{error}</p><button className="ds-button ds-button-secondary mt-4" onClick={() => { setError(""); setAttempt((n) => n + 1); }}>Retry</button></main>;
   if (!username) return <main id="studio-content" tabIndex={-1} className="ds-container py-20">
     <h1 className="sr-only">Studio</h1>
@@ -82,20 +121,30 @@ export function StudioShell({ children }: { children: ReactNode }) {
     <a href="#studio-content" className="skip-link">Skip to studio content</a>
     <div className="studio-wrap">
       <aside className={`studio-sidebar ${collapsed ? "studio-collapsed" : ""}`}>
-        <div className="studio-sidebar-top"><Link href="/admin/dashboard" className="studio-brand">Studio</Link><button type="button" className="studio-plain-button" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>{collapsed ? "→" : "←"}</button></div>
-        {!collapsed && <><label className="studio-search">Search navigation<input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={command} className="ds-input" placeholder="Find a section" /></label>{nav()}<div className="studio-media"><MediaLibrary /></div></>}
+        <div className="studio-sidebar-top"><Link href="/admin/dashboard" className="studio-brand">Studio</Link>
+          <button type="button" className="studio-plain-button" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed}>{collapsed ? "Expand" : "Collapse"} navigation</button></div>
+        {!collapsed && <>
+          <label className="studio-search">Find a section<input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={command} className="ds-input" placeholder="Find a section" /></label>
+          {nav()}
+        </>}
       </aside>
       <div className="studio-main">
         <header className="studio-topbar">
           <details ref={menu} className="studio-mobile" onKeyDown={(event) => { if (event.key === "Escape" && menu.current?.open) { event.preventDefault(); menu.current.open = false; menu.current.querySelector("summary")?.focus(); } }}>
-            <summary>Menu</summary><div className="studio-mobile-panel"><label className="studio-search">Search navigation<input className="ds-input" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={command} /></label>{nav(true)}<MediaLibrary /></div>
+            <summary>Menu</summary><div className="studio-mobile-panel">{nav(true)}</div>
           </details>
           <span className="studio-topbar-title">Admin Studio</span>
-          <div className="studio-account"><span>{username}</span><button type="button" data-studio-navigation onClick={() => void signOut()} className="studio-plain-button">Sign out</button><button type="button" data-studio-navigation onClick={() => void signOut(true)} className="studio-plain-button">Sign out all</button></div>
+          <div className="studio-account"><span>{username}</span>
+            <button type="button" onClick={() => void signOut()} className="studio-plain-button">Sign out</button>
+            <button type="button" onClick={() => void signOut(true)} className="studio-plain-button">Sign out everywhere</button></div>
         </header>
         <main id="studio-content" tabIndex={-1} className="studio-content">{children}</main>
       </div>
     </div>
     <div role="status" aria-live="polite" className="studio-toast">{toast && <p><span>{toast}</span> <button type="button" onClick={() => setToast("")}>Dismiss</button></p>}</div>
   </Toast.Provider>;
+}
+
+export function StudioShell({ children }: { children: ReactNode }) {
+  return <ConfirmProvider><StudioChrome>{children}</StudioChrome></ConfirmProvider>;
 }

@@ -233,7 +233,7 @@ export function MediaLibrary({ onSelect, label = "Media library", dialogId }: {
                 <label className="text-sm">Focal point horizontal<input className="block w-full" type="range" min="0" max="100" value={edit.focal_x} onChange={(e) => setEdit({ ...edit, focal_x: Number(e.target.value) })} /></label>
                 <label className="text-sm">Focal point vertical<input className="block w-full" type="range" min="0" max="100" value={edit.focal_y} onChange={(e) => setEdit({ ...edit, focal_y: Number(e.target.value) })} /></label>
                 <div className="text-sm"><p className="font-medium">{editing.usage_count} references</p>{editing.references?.length ? <ul className="mt-1 list-disc pl-5">{editing.references.map((ref, i) => {
-                  const href = ref.content_type === 'core.siteprofile' ? `/admin/profiles/${ref.object_id}` : ref.content_type === 'core.sociallink' ? null : ref.content_type === 'core.identitysection' ? null : null;
+                  const href = ref.content_type === 'core.siteprofile' ? "/admin/profile" : ref.content_type === 'core.sociallink' ? null : ref.content_type === 'core.identitysection' ? null : null;
                   return <li key={`${ref.content_type}-${ref.object_id}-${ref.role}-${i}`} className="break-words">{href ? <a className="underline" href={href}>{ref.label}</a> : ref.label}</li>;
                 })}</ul> : <p className="mt-1">No references reported.</p>}</div>
                 <div className="flex gap-2"><button type="submit" disabled={saving} className="rounded bg-black px-3 py-2 text-white disabled:opacity-50">{saving ? "Saving…" : "Save details"}</button><button type="button" className="rounded border px-3 py-2" onClick={() => setEditing(null)}>Cancel</button></div>
