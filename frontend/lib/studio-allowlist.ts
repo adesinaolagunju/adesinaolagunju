@@ -3,7 +3,7 @@ import "server-only";
 // Single source of truth for BFF proxy targets. A resource is accepted only
 // when it appears here; no client-supplied path fragment reaches `new URL`.
 const COLLECTIONS: Record<string, string> = {
-  "overview": "overview", "profiles": "profiles", "identity": "identity",
+  "overview": "overview", "profiles": "profiles", "identity": "identity", "attention": "attention",
   "analytics": "analytics", "audit": "audit", "privacy": "privacy",
   "contact-messages": "contact/messages",
   "career-organizations": "career/organizations",
@@ -19,8 +19,6 @@ const COLLECTIONS: Record<string, string> = {
   "writing-tags": "writing/tags",
   "gallery-entries": "gallery/entries",
   "gallery-albums": "gallery/albums",
-  "gallery-categories": "gallery/categories",
-  "gallery-tags": "gallery/tags",
   "gallery-create": "gallery/batch/create",
   "gallery-reorder": "gallery/batch/reorder",
   "gallery-publish": "gallery/batch/publish",
@@ -50,8 +48,6 @@ const DETAILS: Record<string, string> = {
   "writing-tags": "writing/tags",
   "gallery-entries": "gallery/entries",
   "gallery-albums": "gallery/albums",
-  "gallery-categories": "gallery/categories",
-  "gallery-tags": "gallery/tags",
   "professional-initiatives": "professional/initiatives",
   "professional-programmes": "professional/programmes",
   "professional-teaching": "professional/teaching",
