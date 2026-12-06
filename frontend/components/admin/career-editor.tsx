@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useConfirm } from "@/components/admin/ui/confirm";
-import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Breadcrumbs } from "@/components/design-system/primitives";
 import { useUnsavedChanges } from "@/components/admin/crud";
 import { PermanentDeleteButton } from "@/components/admin/permanent-delete";
@@ -156,9 +156,8 @@ function parseCareerTab(value: string | null): CareerTab {
   return CAREER_TABS.includes(value as CareerTab) ? (value as CareerTab) : "organizations";
 }
 
-export function CareerEditor() {
+export function CareerEditor({ id }: { id: string }) {
   const confirm = useConfirm();
-  const { id } = useParams<{ id: string }>();
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();

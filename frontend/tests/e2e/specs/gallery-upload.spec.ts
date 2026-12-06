@@ -34,8 +34,8 @@ test("a synthetic image upload becomes a published gallery entry", async ({ page
 
   const entry = page.locator("li").filter({ hasText: title });
   await entry.getByRole("checkbox").check();
-  page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Publish selected" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByText("Published.")).toBeVisible();
 
   await page.goto("/gallery");

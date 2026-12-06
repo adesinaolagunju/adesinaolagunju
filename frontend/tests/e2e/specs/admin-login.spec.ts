@@ -10,7 +10,7 @@ test("admin sign in reaches the studio and rejected credentials stay on login", 
   await expect(page).toHaveURL(/\/admin$/);
 
   await signIn(page);
-  await expect(page.getByText("Overview").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 });
 
 test("a slow first sign in still reaches the studio", async ({ page }) => {
@@ -19,5 +19,5 @@ test("a slow first sign in still reaches the studio", async ({ page }) => {
   await page.getByLabel("Password").fill("fixture-passphrase");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/admin\/dashboard$/, { timeout: 25_000 });
-  await expect(page.getByText("Overview").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 });

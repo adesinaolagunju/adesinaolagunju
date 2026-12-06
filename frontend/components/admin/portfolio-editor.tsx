@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useConfirm } from "@/components/admin/ui/confirm";
-import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/design-system/primitives";
 import { useUnsavedChanges } from "@/components/admin/crud";
@@ -155,9 +155,8 @@ function parsePortfolioTab(value: string | null): PortfolioTab {
   return PORTFOLIO_TABS.includes(value as PortfolioTab) ? (value as PortfolioTab) : "projects";
 }
 
-export function PortfolioEditor() {
+export function PortfolioEditor({ id }: { id: string }) {
   const confirm = useConfirm();
-  const { id } = useParams<{ id: string }>();
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();

@@ -68,7 +68,7 @@ test.describe("/about", () => {
     expect(html).toContain('href="#story"');
     expect(html).toContain("Fixture chapter");
     expect(html).toContain("Influence does not imply endorsement.");
-    expect(html).not.toContain('id="pillars"');
+    expect(html).toContain('id="pillars"');
   });
 
   test("ProfilePage and Person JSON-LD use the new @id, and the article author points to it", async ({ request }) => {
