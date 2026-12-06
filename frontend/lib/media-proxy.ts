@@ -1,5 +1,4 @@
 import "server-only";
-import { publicBackendUrl } from "@/lib/upstream-timeout";
 import { cookies } from "next/headers";
 import { revalidatePublicAfterWrite } from "@/lib/public-revalidation";
 
@@ -8,7 +7,8 @@ export async function mediaProxy(method: "GET" | "POST" | "PATCH" | "DELETE", pa
   const secret = process.env.INTERNAL_AUTH_SECRET;
   if (!access || !secret) return null;
   try {
-    const response = await fetch(new URL(path, publicBackendUrl), {
+    // Admin traffic: the private origin only, exactly as studioProxy. The internal secret never goes to the public origin.
+    const response = await fetch(new URL(path, process.env.BACKEND_URL ?? "http://localhost:8001"), {
       method,
       headers: {
         "X-Internal-Auth": secret,
