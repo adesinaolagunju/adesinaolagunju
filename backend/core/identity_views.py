@@ -260,8 +260,9 @@ import re
 
 class SettingsInputSerializer(serializers.Serializer):
     expected_revision = serializers.IntegerField(min_value=1, allow_null=True)
-    status = serializers.ChoiceField(choices=SiteSettings.Status.choices)
-    publish_at = serializers.DateTimeField(allow_null=True)
+    # Phase 3: site settings are configuration. Publication fields are optional and, when omitted, left unchanged.
+    status = serializers.ChoiceField(choices=SiteSettings.Status.choices, required=False)
+    publish_at = serializers.DateTimeField(allow_null=True, required=False)
     show_social_links = serializers.BooleanField()
     show_resume = serializers.BooleanField(required=False, default=False)
     contact_email = serializers.EmailField(max_length=254, required=False, allow_blank=True, default='')
