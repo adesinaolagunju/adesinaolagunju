@@ -11,6 +11,7 @@ import { RichTextEditor, type AutosaveState } from "@/components/admin/rich-text
 import { useStudioToast } from "@/components/admin/studio-shell";
 import type { MediaAsset } from "@/components/admin/media-library";
 import { useUnsavedChanges } from "@/components/admin/crud";
+import { loadMediaIndex } from "@/components/admin/media/media-index";
 import { StudioError, studioRequest } from "@/lib/studio-client";
 import { toLocalDateTime, toUtcDateTime } from "@/lib/dates";
 import { emptyDocument, parseDocument, sanitizeDocument, type AdminArticle, type AdminArticleRevision, type AdminTaxonomy, type TiptapDocument } from "@/lib/writing";
@@ -66,6 +67,10 @@ function InsightsEditorBody({ id }: { id?: number }) {
   const [loaded, setLoaded] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [newTag, setNewTag] = useState("");
+  const [cover, setCover] = useState<MediaAsset | null>(null);
+  const [topicOpen, setTopicOpen] = useState(false);
+  const [topicName, setTopicName] = useState("");
+  const [topicError, setTopicError] = useState("");
   const dirty = loaded && JSON.stringify(form) !== initial;
   useUnsavedChanges(dirty && !conflict);
 
@@ -89,6 +94,9 @@ function InsightsEditorBody({ id }: { id?: number }) {
       setArticle(current);
       setForm(next);
       setInitial(JSON.stringify(next));
+      // The cover shows its thumbnail and alt text (looked up in the media library).
+      const coverId = current?.attached_cover_asset_id ?? null;
+      setCover(coverId ? (await loadMediaIndex().catch(() => new Map())).get(coverId) ?? null : null);
       setManualSlug(Boolean(current) && current!.slug !== "");
       setResetKey((value) => value + 1);
       setConflict(false);
@@ -188,6 +196,21 @@ function InsightsEditorBody({ id }: { id?: number }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form, dirty, article, busy, conflict]);
 
+  async function addTopic() {
+    if (!profileId) return;
+    const name = topicName.trim();
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    try {
+      const created = await studioRequest<AdminTaxonomy>("/api/studio/writing-categories", "POST", { profile: profileId, name, slug, description: "", status: "draft", publish_at: null });
+      setTopics((current) => [...current, created]);
+      set("category", created.id);
+      setTopicOpen(false); setTopicName(""); setTopicError("");
+      toast("Topic created as a draft and selected.");
+    } catch (reason) {
+      setTopicError(reason instanceof StudioError && reason.fields?.name?.[0] ? reason.fields.name[0] : "Unable to create this topic. Check the name and try again.");
+    }
+  }
+
   async function addTag() {
     const name = newTag.trim();
     if (!name || !profileId) return;
@@ -230,6 +253,7 @@ function InsightsEditorBody({ id }: { id?: number }) {
     publish: () => void save("published", form.publish_local, "save"),
     unpublish: async () => { if (await confirm({ title: "Unpublish this article?", description: "It will be removed from the public site and kept as a draft.", confirmLabel: "Unpublish", destructive: true })) void save("draft", "", "save"); },
     schedule: (local) => void save("published", local, "save"),
+    preview: article ? () => window.open(`/admin/insights/${article.id}/preview`, "_blank", "noopener,noreferrer") : undefined,
     viewOnSite: article && article.status === "published" ? `/insights/${article.slug}` : null,
   };
   const metaCount = form.meta_description.length;
@@ -246,13 +270,24 @@ function InsightsEditorBody({ id }: { id?: number }) {
           onChange={(event) => { set("title", event.target.value); }} />
         <TextArea label="Excerpt" hint="Shown on the Insights list and in link previews." maxLength={400} value={form.excerpt} error={errors.excerpt?.[0]}
           onChange={(event) => set("excerpt", event.target.value)} />
-        <ImageField id="insight-cover" label="Cover image" value={null} hint={form.cover_asset_id ? `Cover chosen (media #${form.cover_asset_id}). Choose again to change it.` : "Optional. Used for social and search previews."}
-          error={errors.cover_asset_id?.[0]} onChange={(asset: MediaAsset | null) => set("cover_asset_id", asset?.id ?? null)} />
-        <Select label="Topic" value={form.category ?? ""} error={errors.category?.[0]} required={false}
-          onChange={(event) => set("category", event.target.value ? Number(event.target.value) : null)}>
-          <option value="">No topic yet</option>
-          {topicOptions.map((topic) => <option key={topic.id} value={topic.id}>{topic.name}</option>)}
-        </Select>
+        <ImageField id="insight-cover" label="Cover image" value={cover} hint={form.cover_asset_id ? "Choose again to change it." : "Optional. Used for social and search previews."}
+          error={errors.cover_asset_id?.[0]} onChange={(asset: MediaAsset | null) => { setCover(asset); set("cover_asset_id", asset?.id ?? null); }} />
+        <div className="grid gap-2">
+          <Select label="Topic" value={form.category ?? ""} error={errors.category?.[0]} required={false}
+            onChange={(event) => set("category", event.target.value ? Number(event.target.value) : null)}>
+            <option value="">No topic yet</option>
+            {topicOptions.map((topic) => <option key={topic.id} value={topic.id}>{topic.name}</option>)}
+          </Select>
+          {!topicOpen && <div><button type="button" className="ds-link text-sm" onClick={() => setTopicOpen(true)}>+ New topic</button></div>}
+          {topicOpen && <div className="ds-card grid gap-3">
+            <TextField label="New topic name" required maxLength={160} value={topicName} error={topicError || undefined} onChange={(event) => setTopicName(event.target.value)} />
+            <p className="ds-muted text-xs">New topics start as drafts. Publish them on the Topics &amp; tags tab.</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="ds-button ds-button-primary" disabled={!topicName.trim()} onClick={() => void addTopic()}>Add topic and select it</button>
+              <button type="button" className="ds-button ds-button-secondary" onClick={() => { setTopicOpen(false); setTopicError(""); }}>Cancel</button>
+            </div>
+          </div>}
+        </div>
         <fieldset className="grid gap-2">
           <legend className="ds-label">Tags</legend>
           <div className="flex flex-wrap gap-2">{tagOptions.map((tag) => <label key={tag.id} className="ds-check flex items-center gap-2 rounded-full border px-3 py-1">
