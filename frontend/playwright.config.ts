@@ -5,6 +5,9 @@ const backendPort = 14201;
 const origin = `http://127.0.0.1:${port}`;
 const fixtureEnv = {
   BACKEND_URL: `http://127.0.0.1:${backendPort}`,
+  // Pin public reads to the fixture: a developer .env.local may point PUBLIC_BACKEND_URL at a remote API.
+  PUBLIC_BACKEND_URL: `http://127.0.0.1:${backendPort}`,
+  PUBLIC_UPSTREAM_TIMEOUT_MS: "3000",
   INTERNAL_AUTH_SECRET: "phase29-isolated-only-secret-name",
   NEXT_PUBLIC_SITE_URL: origin,
   SITE_PROFILE_SLUG: "fixture",
