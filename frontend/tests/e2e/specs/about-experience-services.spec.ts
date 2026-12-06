@@ -8,6 +8,12 @@ import { signIn, studioFetch } from "../helpers/studio";
 const fixture = "http://127.0.0.1:14201";
 const origin = "http://127.0.0.1:14200";
 
+// This file changes fixture state (resume toggle, media revision, submissions). Restore the pristine state
+// afterwards so the specs that run later see the same data as a fresh run.
+test.afterAll(async ({ request }) => {
+  await request.post(`${fixture}/__fixture/reset`);
+});
+
 async function setResume(request: APIRequestContext, enabled: boolean) {
   const response = await request.post(`${fixture}/__fixture/resume`, { data: { enabled } });
   expect(response.ok()).toBe(true);
@@ -116,6 +122,8 @@ test.describe("/experience and /resume.pdf", () => {
     } finally {
       await setResume(request, true);
       await expirePublicCache(page, request);
+      // Regenerate the cached PDF in this process, so the on-disk route cache holds the PDF again for later runs.
+      await expect.poll(async () => (await request.get("/resume.pdf")).status(), { timeout: 30_000 }).toBe(200);
     }
   });
 });
