@@ -31,7 +31,7 @@ export async function ArticleListing({ query, kind, slug }: { query: Query; kind
   const data = await getArticlePage(path, params);
   if (!data) {
     if (kind || params.has("page")) notFound();
-    return <main id="main-content" className="ds-container py-20"><h1>Articles</h1><p>No approved articles are available right now.</p></main>;
+    return <main id="main-content" className="ds-container py-20"><h1>Articles</h1><p>No published articles are available right now.</p></main>;
   }
   const archive = kind === "category" ? data.categories.find((x) => x.slug === slug)?.name :
     kind === "tag" ? data.tags.find((x) => x.slug === slug)?.name : undefined;

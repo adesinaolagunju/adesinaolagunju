@@ -74,7 +74,7 @@ function CredentialRow({ item }: { item: PublicCredential }) {
 }
 
 function Empty({ label }: { label: string }) {
-  return <p className="ds-muted mt-8">No approved {label} have been published yet.</p>;
+  return <p className="ds-muted mt-8">No {label} have been published yet.</p>;
 }
 
 export function CareerPageContent({ mode, career, preview = false }: { mode: CareerMode; career: PublicCareer; preview?: boolean }) {
@@ -91,7 +91,7 @@ export function CareerPageContent({ mode, career, preview = false }: { mode: Car
       {mode === "skills" && (career.skill_groups.length ? <div className="mt-12"><SkillsList groups={career.skill_groups} /></div> : <Empty label="skill groups" />)}
       {mode === "certifications" && (career.credentials.length ? <div className="mt-10"><CertificateGallery credentials={career.credentials} /></div> : <Empty label="certificates" />)}
       {mode === "resume" && <div className="resume-sheet mt-12">
-        {!preview && <div className="resume-actions no-print"><PrintButton /><a className="ds-button ds-button-secondary" href={`/api/resume/${career.slug}`}>Download approved PDF</a></div>}
+        {!preview && <div className="resume-actions no-print"><PrintButton /><a className="ds-button ds-button-secondary" href={`/api/resume/${career.slug}`}>Download PDF</a></div>}
         <section className="resume-section"><h2 className="resume-heading">Experience</h2>{career.experiences.length ? <ol className="career-timeline">{career.experiences.map((item) => <ExperienceItem key={item.slug} item={item} />)}</ol> : <Empty label="roles" />}</section>
         <section className="resume-section"><h2 className="resume-heading">Education</h2>{career.education.length ? <ol className="career-timeline">{career.education.map((item) => <EducationItem key={item.slug} item={item} />)}</ol> : <Empty label="qualifications" />}</section>
         <section className="resume-section"><h2 className="resume-heading">Skills</h2>{career.skill_groups.length ? <SkillsList groups={career.skill_groups} /> : <Empty label="skill groups" />}</section>

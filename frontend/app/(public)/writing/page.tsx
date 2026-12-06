@@ -20,7 +20,7 @@ export default async function WritingRoute({ searchParams }: {
   return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
     {data ? <WritingContent data={data} query={query} /> : <>
       <h1 className="text-3xl font-semibold">Writing</h1>
-      <p className="ds-muted mt-4">No approved articles are available right now.</p>
+      <p className="ds-muted mt-4">No published articles are available right now.</p>
     </>}
   </main>;
 }

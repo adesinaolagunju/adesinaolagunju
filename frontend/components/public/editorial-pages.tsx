@@ -10,7 +10,7 @@ export async function EditorialPage({ kind }: { kind: "influences" | "services" 
       <p className="editorial-intro">{kind === "influences" ? "Books and contributions that inform my work." :
         "Explore the services currently shared here."}</p></header>
     {!items && <p className="ds-muted mt-8">This section is unavailable right now.</p>}
-    {items?.length === 0 && <p className="ds-muted mt-8">No approved {kind} are published yet.</p>}
+    {items?.length === 0 && <p className="ds-muted mt-8">No {kind} are published yet.</p>}
     {!!items?.length && <div className="editorial-grid">{items.map((item) => {
       const link = safeExternalUrl(item.public_url);
       const book = safeExternalUrl(item.book_url);

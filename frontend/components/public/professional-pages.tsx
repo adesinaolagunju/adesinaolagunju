@@ -19,7 +19,7 @@ function Card({ item }: { item: ProfessionalItem }) {
     {!!item.certificates?.length && <section><h3 className="font-semibold">Certificates</h3><ul>{item.certificates.map((value, i) => <li key={i}>{value}</li>)}</ul></section>}
     {item.metric && <p>{item.metric.label}: {item.metric.value}</p>}
     {link && <a className="ds-link" href={link} target="_blank" rel="noopener noreferrer">Visit public link</a>}
-    {attachment && <a className="ds-link" href={attachment} target="_blank" rel="noopener noreferrer">View approved attachment</a>}
+    {attachment && <a className="ds-link" href={attachment} target="_blank" rel="noopener noreferrer">View attachment</a>}
     {item.video_id && <ConsentVideo id={item.video_id} />}
   </article>;
 }
@@ -31,7 +31,7 @@ export async function ProfessionalPage({ section }: { section: "initiatives" | "
   const titles = { initiatives: "Initiatives", teaching: "Teaching", speaking: "Speaking", media: "Media appearances" };
   return <main id="main-content" tabIndex={-1} className="ds-container py-16 sm:py-24">
     <h1 className="text-4xl font-semibold">{titles[section]}</h1>
-    {data.every((items) => !items.length) && <p className="ds-muted mt-6">No approved public content is available yet.</p>}
+    {data.every((items) => !items.length) && <p className="ds-muted mt-6">No public content is available yet.</p>}
     {data.map((items, index) => items.length > 0 && <section key={kinds[index]} className="mt-10">
       <h2 className="text-2xl font-semibold">{kinds[index] === "programmes" ? "Programmes" : titles[section]}</h2>
       <div className="professional-grid">{items.map((item) => <Card key={item.slug} item={item} />)}</div>

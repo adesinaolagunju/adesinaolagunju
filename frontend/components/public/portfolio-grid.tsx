@@ -64,7 +64,7 @@ export function PortfolioGrid({ portfolio }: { portfolio: PublicPortfolio }) {
       </div>
       <p className="ds-muted text-sm" role="status">{countLabel}</p>
     </div>
-    {visible.length === 0 ? <p className="ds-muted mt-8">No approved case studies match these filters.</p> :
+    {visible.length === 0 ? <p className="ds-muted mt-8">No case studies match these filters.</p> :
       <div className="portfolio-grid">
         {featured && <ProjectCard key={featured.slug} project={featured} featured priority />}
         {rest.map((project) => <ProjectCard key={project.slug} project={project} />)}

@@ -67,7 +67,7 @@ export function PortfolioPageContent({ portfolio, preview = false }: { portfolio
       <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">Engineering portfolio</p>
       <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Selected case studies</h1>
       {portfolio.headline && <p className="editorial ds-muted mt-4 text-xl">{portfolio.headline}</p>}
-      {!preview && <p className="ds-muted mt-3 text-sm">Approved public work only. Private and confidential material is never rendered here.</p>}
+      {!preview && <p className="ds-muted mt-3 text-sm">Public work only. Private and confidential material is never rendered here.</p>}
     </header>
     <div className="mt-12"><PortfolioGrid portfolio={portfolio} /></div>
   </Main>;
@@ -77,7 +77,7 @@ export async function PortfolioPage() {
   const portfolio = await getPublicPortfolio();
   if (!portfolio) return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-20">
     <h1 className="text-3xl font-semibold">Portfolio</h1>
-    <p className="ds-muted mt-4">No approved case studies are available right now.</p>
+    <p className="ds-muted mt-4">No case studies are published right now.</p>
     <Link className="ds-link mt-4 inline-block" href="/">Return home</Link>
   </main>;
   return <PortfolioPageContent portfolio={portfolio} />;
@@ -130,7 +130,7 @@ export async function CaseStudyPage({ slug }: { slug: string }) {
           <section className="ds-card">
             <h2 className="text-lg font-semibold">Outcomes and evidence</h2>
             {project.metrics.length ? <div className="mt-3"><MetricList metrics={project.metrics} /></div>
-              : <p className="ds-muted mt-2 text-sm">No approved public metrics.</p>}
+              : <p className="ds-muted mt-2 text-sm">No public metrics.</p>}
           </section>
           {project.links.length > 0 && <section className="ds-card">
             <h2 className="text-lg font-semibold">External links</h2>
