@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useConfirm } from "@/components/admin/ui/confirm";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MediaLibrary } from "@/components/admin/media-library";
 import { StatusChip } from "@/components/admin/status-chip";
@@ -21,6 +22,7 @@ const KINDS: Kind[] = ["initiatives", "programmes", "teaching", "speaking", "med
 function parseKind(v: string | null): Kind { return KINDS.includes(v as Kind) ? (v as Kind) : "initiatives"; }
 
 export function ProfessionalEditor() {
+  const confirm = useConfirm();
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -70,7 +72,7 @@ export function ProfessionalEditor() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to save."); }
   }
   async function archive(item: Item) {
-    if (!window.confirm(`Archive ${item.title}?`)) return;
+    if (!await confirm({ title: `Archive ${item.title}?`, confirmLabel: "Archive", destructive: true })) return;
     try { await studioRequest(`/api/studio/professional-${kind}/${item.id}`, "DELETE", { expected_revision: item.revision }); await load(); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to archive."); }
   }

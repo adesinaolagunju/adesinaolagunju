@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useConfirm } from "@/components/admin/ui/confirm";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { adminMutation, StudioError, studioRequest } from "@/lib/studio-client";
@@ -15,6 +16,7 @@ type SecurityState = {
 type Provision = { secret?: string; otpauth_uri?: string; recovery_codes: string[] };
 
 export function SecurityPanel() {
+  const confirm = useConfirm();
   const router = useRouter();
   const [state, setState] = useState<SecurityState | null>(null);
   const [provision, setProvision] = useState<Provision | null>(null);
@@ -68,7 +70,7 @@ export function SecurityPanel() {
   }
 
   async function signOutAll() {
-    if (!window.confirm("Revoke every active administrator session, including this one?")) return;
+    if (!await confirm({ title: "Revoke every active administrator session, including this one?", confirmLabel: "Revoke", destructive: true })) return;
     const response = await adminMutation("revoke-all");
     if (response.ok) router.replace("/admin");
     else setError("Unable to revoke all sessions. Please retry.");

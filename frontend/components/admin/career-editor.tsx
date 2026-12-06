@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useConfirm } from "@/components/admin/ui/confirm";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Breadcrumbs } from "@/components/design-system/primitives";
 import { useUnsavedChanges } from "@/components/admin/crud";
@@ -156,6 +157,7 @@ function parseCareerTab(value: string | null): CareerTab {
 }
 
 export function CareerEditor() {
+  const confirm = useConfirm();
   const { id } = useParams<{ id: string }>();
   const pathname = usePathname();
   const router = useRouter();
@@ -179,9 +181,9 @@ export function CareerEditor() {
   useUnsavedChanges(dirty);
   const endpoint = `/api/studio/career-${resource}`;
 
-  function setTab(next: CareerTab) {
+  async function setTab(next: CareerTab) {
     if (next === activeTab) return;
-    if (dirty && !window.confirm("Discard unsaved changes?")) return;
+    if (dirty && !await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true })) return;
     const nextResource: Resource = next === "import" ? "credentials" : next;
     const blank = emptyForm(nextResource);
     setSelected(null); setForm(blank); setInitial(blank); setError(""); setMessage("");
@@ -235,8 +237,8 @@ export function CareerEditor() {
     return () => { active = false; };
   }, [endpoint, id]);
 
-  function select(item: Item | null) {
-    if (dirty && !window.confirm("Discard unsaved changes?")) return;
+  async function select(item: Item | null) {
+    if (dirty && !await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true })) return;
     const next = item ? asForm(item) : emptyForm(resource);
     setSelected(item); setForm(next); setInitial(next); setError(""); setMessage("");
   }
@@ -259,7 +261,7 @@ export function CareerEditor() {
     } finally { setSaving(false); }
   }
   async function archive(item: Item) {
-    if (!window.confirm("Archive this item? It will no longer appear publicly. You can still delete it permanently later.")) return;
+    if (!await confirm({ title: "Archive this item? It will no longer appear publicly. You can still delete it permanently later.", confirmLabel: "Archive", destructive: true })) return;
     try {
       await studioRequest(`${endpoint}/${item.id}`, "DELETE", { expected_revision: item.revision });
       if (selected?.id === item.id) { const blank = emptyForm(resource); setSelected(null); setForm(blank); setInitial(blank); }
@@ -283,8 +285,8 @@ export function CareerEditor() {
     let credentials: unknown;
     try { credentials = JSON.parse(importText); }
     catch { setError("The import box must contain valid JSON."); return; }
-    if (!window.confirm(dryRun ? "Validate these credentials without creating records?" :
-      "Import these credentials as private drafts? Nothing will be published automatically.")) return;
+    if (!await confirm({ title: dryRun ? "Validate these credentials without creating records?" :
+      "Import these credentials as private drafts? Nothing will be published automatically.", confirmLabel: "Publish", destructive: true })) return;
     try {
       const result = await studioRequest<{ created: number; skipped: number; dry_run: boolean }>(
         "/api/studio/career/import", "POST", { profile: Number(id), credentials, dry_run: dryRun });

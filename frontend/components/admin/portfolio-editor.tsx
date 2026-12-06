@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useConfirm } from "@/components/admin/ui/confirm";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/design-system/primitives";
@@ -155,6 +156,7 @@ function parsePortfolioTab(value: string | null): PortfolioTab {
 }
 
 export function PortfolioEditor() {
+  const confirm = useConfirm();
   const { id } = useParams<{ id: string }>();
   const pathname = usePathname();
   const router = useRouter();
@@ -177,9 +179,9 @@ export function PortfolioEditor() {
   const dirty = JSON.stringify(form) !== initial;
   useUnsavedChanges(dirty);
 
-  function setTab(next: PortfolioTab) {
+  async function setTab(next: PortfolioTab) {
     if (next === tab) return;
-    if (dirty && !window.confirm("Discard unsaved changes?")) return;
+    if (dirty && !await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true })) return;
     setError(""); setMessage("");
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", next);
@@ -211,8 +213,8 @@ export function PortfolioEditor() {
     return () => { active = false; };
   }, [loadData]);
 
-  function selectProject(item: ProjectItem | null) {
-    if (dirty && !window.confirm("Discard unsaved changes?")) return;
+  async function selectProject(item: ProjectItem | null) {
+    if (dirty && !await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true })) return;
     const next = item ? asProject(item) : emptyProject();
     setSelected(item); setForm(next); setInitial(JSON.stringify(next)); setPreview(null);
     setError(""); setMessage("");
@@ -250,7 +252,7 @@ export function PortfolioEditor() {
   }
 
   async function archive(item: ProjectItem) {
-    if (!window.confirm("Archive this case study? It will no longer appear publicly. You can still delete it permanently later.")) return;
+    if (!await confirm({ title: "Archive this case study? It will no longer appear publicly. You can still delete it permanently later.", confirmLabel: "Archive", destructive: true })) return;
     try {
       await studioRequest(`/api/studio/portfolio-projects/${item.id}`, "DELETE", { expected_revision: item.revision });
       if (selected?.id === item.id) { const blank = emptyProject(); setSelected(null); setForm(blank); setInitial(JSON.stringify(blank)); }
@@ -329,7 +331,7 @@ export function PortfolioEditor() {
               <StatusChip status={item.status as PublicationStatus} publishAt={item.publish_at} />
             </div>
             <div className="mt-2"><button type="button" className="ds-link text-sm" aria-label={`Archive ${item.name}`} onClick={async () => {
-              if (!window.confirm(`Archive technology "${item.name}"? It will no longer appear publicly.`)) return;
+              if (!await confirm({ title: `Archive technology "${item.name}"? It will no longer appear publicly.`, confirmLabel: "Archive", destructive: true })) return;
               try {
                 await studioRequest(`/api/studio/portfolio-technologies/${item.id}`, "DELETE", { expected_revision: item.revision });
                 if (techSelected?.id === item.id) { setTechSelected(null); setTechForm(emptyTechnology()); }

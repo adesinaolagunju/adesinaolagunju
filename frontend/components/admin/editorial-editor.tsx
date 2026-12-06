@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useConfirm } from "@/components/admin/ui/confirm";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { nowLocalDateTime, toLocalDateTime } from "@/lib/dates";
 import { StatusChip } from "@/components/admin/status-chip";
@@ -19,6 +20,7 @@ const KINDS: Kind[] = ["influences", "services"];
 function parseKind(v: string | null): Kind { return KINDS.includes(v as Kind) ? (v as Kind) : "influences"; }
 
 export function EditorialEditor({ fixedKind }: { fixedKind?: Kind } = {}) {
+  const confirm = useConfirm();
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -73,7 +75,7 @@ export function EditorialEditor({ fixedKind }: { fixedKind?: Kind } = {}) {
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to save."); }
   }
   async function archive(item: Item) {
-    if (!window.confirm(`Archive ${item.name}?`)) return;
+    if (!await confirm({ title: `Archive ${item.name}?`, confirmLabel: "Archive", destructive: true })) return;
     try { await studioRequest(`/api/studio/editorial-${kind}/${item.id}`, "DELETE", { expected_revision: item.revision }); await load(); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to archive."); }
   }

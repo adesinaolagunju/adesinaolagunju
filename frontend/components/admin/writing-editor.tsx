@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useConfirm } from "@/components/admin/ui/confirm";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Breadcrumbs, Card } from "@/components/design-system/primitives";
@@ -77,6 +78,7 @@ const ACTION_MESSAGES: Record<SaveAction, string> = {
 };
 
 export function WritingEditor({ id }: { id?: number }) {
+  const confirm = useConfirm();
   const [form, setForm] = useState<Form>(emptyForm(null));
   const [initial, setInitial] = useState("");
   const [selected, setSelected] = useState<AdminArticle | null>(null);
@@ -287,7 +289,7 @@ export function WritingEditor({ id }: { id?: number }) {
   }
 
   async function archive() {
-    if (!selected || !window.confirm(`Archive “${selected.title}”? It will no longer be public.`)) return;
+    if (!selected || !await confirm({ title: `Archive “${selected.title}”? It will no longer be public.`, confirmLabel: "Archive", destructive: true })) return;
     try {
       await studioRequest(`/api/studio/writing-articles/${selected.id}`, "DELETE", {
         expected_revision: selected.revision,

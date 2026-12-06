@@ -6,7 +6,7 @@ import { Breadcrumbs, Card, Field } from "@/components/design-system/primitives"
 import { studioRequest } from "@/lib/studio-client";
 import type { PrivacySnapshot } from "@/lib/analytics";
 
-export default function PrivacyPage() {
+export function PrivacyPanel() {
   useDocumentTitle("Privacy");
   const [settings, setSettings] = useState<PrivacySnapshot | null>(null);
   const [error, setError] = useState("");

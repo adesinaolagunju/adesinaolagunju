@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useConfirm } from "@/components/admin/ui/confirm";
 import { useCallback, useEffect, useState } from "react";
 import { Breadcrumbs, Card } from "@/components/design-system/primitives";
 import { CrudList } from "@/components/admin/crud";
@@ -19,6 +20,7 @@ const sorts = [
 type TaxonomyResponse = { results: AdminTaxonomy[] };
 
 export function WritingList() {
+  const confirm = useConfirm();
   const [data, setData] = useState<ArticlePage | null>(null);
   const [categories, setCategories] = useState<AdminTaxonomy[]>([]);
   const [tags, setTags] = useState<AdminTaxonomy[]>([]);
@@ -62,7 +64,7 @@ export function WritingList() {
   }, [page, query, status, category, tag, sort]);
 
   async function archive(item: AdminArticle) {
-    if (!window.confirm(`Archive “${item.title}”? It will no longer be public.`)) return;
+    if (!await confirm({ title: `Archive “${item.title}”? It will no longer be public.`, confirmLabel: "Archive", destructive: true })) return;
     try {
       await studioRequest(`/api/studio/writing-articles/${item.id}`, "DELETE", { expected_revision: item.revision });
       await load();

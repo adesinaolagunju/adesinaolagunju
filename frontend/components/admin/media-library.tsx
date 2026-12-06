@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useConfirm } from "@/components/admin/ui/confirm";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 
@@ -45,6 +46,7 @@ export function MediaLibrary({ onSelect, label = "Media library", dialogId }: {
   label?: string;
   dialogId?: string;
 }) {
+  const confirm = useConfirm();
   const dialog = useRef<HTMLDialogElement>(null);
   const [mounted] = useState(() => typeof document !== "undefined");
   const [open, setOpen] = useState(false);
@@ -124,7 +126,7 @@ export function MediaLibrary({ onSelect, label = "Media library", dialogId }: {
   }
 
   async function remove(item: MediaAsset) {
-    if (!window.confirm("Delete this unreferenced asset? This also removes it from Cloudinary.")) return;
+    if (!await confirm({ title: "Delete this unreferenced asset? This also removes it from Cloudinary.", confirmLabel: "Delete", destructive: true })) return;
     try {
       const token = await csrfToken();
       const response = await fetch(`/api/media/${item.id}`, { method: "DELETE", headers: { "X-CSRF-Token": token } });
@@ -138,7 +140,7 @@ export function MediaLibrary({ onSelect, label = "Media library", dialogId }: {
     const warning = next === "private"
       ? `Make this image private?\n\nEvery page that uses it (${item.usage_count} reference${item.usage_count === 1 ? "" : "s"}) will stop showing it until it is public again.`
       : "Make this image public?\n\nAnyone who has its URL will be able to see it.";
-    if (!window.confirm(warning)) return;
+    if (!await confirm({ title: warning, confirmLabel: "Continue" })) return;
     try {
       const token = await csrfToken();
       const response = await fetch(`/api/media/${item.id}/visibility`, {

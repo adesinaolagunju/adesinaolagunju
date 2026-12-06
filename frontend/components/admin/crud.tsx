@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { useConfirm } from "@/components/admin/ui/confirm";
 import { Card } from "@/components/design-system/primitives";
 
 export function CrudList<T extends { id: number }>({ items, columns, empty }: {
@@ -17,6 +18,7 @@ export function CrudDetail({ children, onSubmit }: { children: ReactNode; onSubm
 }
 
 export function useUnsavedChanges(dirty: boolean) {
+  const confirm = useConfirm();
   useEffect(() => {
     if (!dirty) return;
     const unload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
@@ -26,10 +28,15 @@ export function useUnsavedChanges(dirty: boolean) {
       const internalLink = element instanceof HTMLAnchorElement && element.origin === window.location.origin &&
         element.href !== window.location.href;
       if ((!internalLink && !navigationButton) || event.defaultPrevented) return;
-      if (!window.confirm("You have unsaved changes. Leave without saving?")) { event.preventDefault(); event.stopPropagation(); }
+      // Block synchronously, ask in the dialog, and only then leave (a late preventDefault has no effect).
+      event.preventDefault();
+      event.stopPropagation();
+      const target = element instanceof HTMLAnchorElement ? element.href : null;
+      void confirm({ title: "Leave without saving?", description: "You have unsaved changes. They will be lost.", confirmLabel: "Leave without saving", destructive: true })
+        .then((leave) => { if (leave && target) window.location.assign(target); });
     };
     window.addEventListener("beforeunload", unload);
     document.addEventListener("click", click, true);
     return () => { window.removeEventListener("beforeunload", unload); document.removeEventListener("click", click, true); };
-  }, [dirty]);
+  }, [dirty, confirm]);
 }

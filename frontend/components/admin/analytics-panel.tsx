@@ -28,7 +28,7 @@ function ViewsChart({ series }: { series: { day: string; views: number }[] }) {
   </svg>;
 }
 
-export default function AnalyticsPage() {
+export function AnalyticsPanel() {
   useDocumentTitle("Analytics");
   const [range, setRange] = useState<(typeof RANGES)[number]>(30);
   const [overview, setOverview] = useState<AnalyticsOverview | null>(null);

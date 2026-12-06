@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { useConfirm } from "@/components/admin/ui/confirm";
 import { studioRequest } from "@/lib/studio-client";
 
 const ENQUIRY_LABELS: Record<string, string> = {
@@ -10,6 +11,7 @@ const ENQUIRY_LABELS: Record<string, string> = {
 type Message = { id: number; name: string; email: string; subject: string; enquiry_type: string; message: string; status: string;
   delivery_state: string; created_at: string };
 export function ContactInbox() {
+  const confirm = useConfirm();
   const [items, setItems] = useState<Message[]>([]);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -19,7 +21,7 @@ export function ContactInbox() {
   }, []);
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
   async function action(item: Message, operation: "read" | "archived" | "delete" | "retry") {
-    if (operation === "delete" && !window.confirm("Permanently delete this message? This cannot be undone.")) return;
+    if (operation === "delete" && !await confirm({ title: "Permanently delete this message? This cannot be undone.", confirmLabel: "Delete", destructive: true })) return;
     try {
       const path = `/api/studio/contact-messages/${item.id}`;
       if (operation === "retry") await studioRequest(`${path}?operation=retry`, "POST", {});

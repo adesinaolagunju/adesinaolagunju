@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useConfirm } from "@/components/admin/ui/confirm";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MediaLibrary } from "@/components/admin/media-library";
 import { PermanentDeleteButton } from "@/components/admin/permanent-delete";
@@ -31,6 +32,7 @@ function takenOnValue(item: { date_precision?: string; date_year?: number | null
 }
 
 export function GalleryEditor() {
+  const confirm = useConfirm();
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -75,7 +77,7 @@ export function GalleryEditor() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to save."); }
   }
   async function batch(action: "reorder" | "publish", ids: number[]) {
-    if (!ids.length || (action === "publish" && !window.confirm(`Publish ${ids.length} selected images? Public assets become visible.`))) return;
+    if (!ids.length || (action === "publish" && !await confirm({ title: `Publish ${ids.length} selected images? Public assets become visible.`, confirmLabel: "Publish" }))) return;
     try {
       await studioRequest(`/api/studio/gallery-${action}`, "POST", { confirm: action === "publish",
         items: ids.map((id) => ({ id, expected_revision: entries.find((entry) => entry.id === id)?.revision })) });
@@ -90,7 +92,7 @@ export function GalleryEditor() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to save taxonomy."); }
   }
   async function publishTerm(term: Taxonomy) {
-    if (!window.confirm(`Publish ${term.name}?`)) return;
+    if (!await confirm({ title: `Publish ${term.name}?`, confirmLabel: "Publish" })) return;
     try {
       await studioRequest(`/api/studio/gallery-${kind}/${term.id}`, "PATCH", { expected_revision: term.revision,
         status: "published", publish_at: new Date().toISOString() });

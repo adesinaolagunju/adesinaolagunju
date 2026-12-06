@@ -3,10 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { closeDialog } from "@/components/admin/ui/dialog-utils";
 
-/** Replaces every window.confirm in the Studio. Resolves true when confirmed, false when cancelled or Escape. */
+/** The Studio dialog for confirmations (in place of the browser prompt). Resolves true when confirmed, false when cancelled or Escape. */
 export type ConfirmOptions = {
   title: string;
-  description: string;
+  /** Optional detail, shown under the title. */
+  description?: string;
   /** The button that confirms, saying what will happen (e.g. "Archive article"). */
   confirmLabel?: string;
   cancelLabel?: string;
@@ -53,10 +54,10 @@ function ConfirmDialog({ pending, onSettle }: { pending: Pending; onSettle: (val
     cancel.current?.focus();
     return () => { closeDialog(element); returnTo?.focus(); };
   }, []);
-  return <dialog ref={dialog} aria-labelledby={titleId} aria-describedby={descriptionId} className="ds-dialog"
+  return <dialog ref={dialog} aria-labelledby={titleId} aria-describedby={pending.description ? descriptionId : undefined} className="ds-dialog"
     onCancel={(event) => { event.preventDefault(); onSettle(false); }}>
     <h2 id={titleId} className="text-lg font-semibold">{pending.title}</h2>
-    <p id={descriptionId} className="ds-muted mt-3 whitespace-pre-line">{pending.description}</p>
+    {pending.description && <p id={descriptionId} className="ds-muted mt-3 whitespace-pre-line">{pending.description}</p>}
     <div className="mt-6 flex flex-wrap justify-end gap-3">
       <button ref={cancel} type="button" className="ds-button ds-button-secondary" onClick={() => onSettle(false)}>{pending.cancelLabel ?? "Cancel"}</button>
       <button type="button" className={pending.destructive ? "ds-button studio-danger-button" : "ds-button ds-button-primary"}
