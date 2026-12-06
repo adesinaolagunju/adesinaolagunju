@@ -309,6 +309,7 @@ class IdentitySection(Publication):
         VISION = 'vision', 'Vision'
         PHILOSOPHY = 'philosophy', 'Philosophy'
         MILESTONE = 'milestone', 'Timeline milestone'
+        PILLAR = 'pillar', 'Identity pillar'
 
     profile = models.ForeignKey(SiteProfile, on_delete=models.CASCADE, related_name='identity_sections')
     kind = models.CharField(max_length=20, choices=Kind.choices)
