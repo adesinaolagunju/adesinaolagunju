@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { WritingList } from "@/components/admin/writing-list";
+import { InsightsList } from "@/components/admin/insights/insights-list";
 
 export const metadata: Metadata = { title: "Insights · Studio" };
 
 export default function InsightsRoute() {
-  return <WritingList />;
+  return <InsightsList />;
 }

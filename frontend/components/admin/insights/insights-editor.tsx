@@ -1,0 +1,311 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
+import { ConflictDialog } from "@/components/admin/ui/conflict-dialog";
+import { EditorShell, type EditorActions } from "@/components/admin/ui/editor-shell";
+import { ImageField, MoreOptions, Select, SlugField, TextArea, TextField, Toggle } from "@/components/admin/ui/index";
+import { RichTextEditor, type AutosaveState } from "@/components/admin/rich-text-editor";
+import { useStudioToast } from "@/components/admin/studio-shell";
+import type { MediaAsset } from "@/components/admin/media-library";
+import { useUnsavedChanges } from "@/components/admin/crud";
+import { StudioError, studioRequest } from "@/lib/studio-client";
+import { toLocalDateTime, toUtcDateTime } from "@/lib/dates";
+import { emptyDocument, parseDocument, sanitizeDocument, type AdminArticle, type AdminArticleRevision, type AdminTaxonomy, type TiptapDocument } from "@/lib/writing";
+
+type Status = "draft" | "published" | "archived";
+type Reference = { label: string; url: string };
+type Form = {
+  title: string; excerpt: string; slug: string; category: number | null; tags: number[];
+  cover_asset_id: number | null; body: string; meta_title: string; meta_description: string;
+  canonical_url: string; noindex: boolean; featured: boolean; private_note: string;
+  publish_local: string; references: Reference[];
+};
+
+const META_TARGET = 155;
+
+function emptyForm(): Form {
+  return { title: "", excerpt: "", slug: "", category: null, tags: [], cover_asset_id: null, body: JSON.stringify(emptyDocument()),
+    meta_title: "", meta_description: "", canonical_url: "", noindex: false, featured: false, private_note: "", publish_local: "", references: [] };
+}
+
+function formFrom(item: AdminArticle): Form {
+  const references = ((item as unknown as { references?: { label: string; url: string }[] }).references ?? []).map((ref) => ({ label: ref.label, url: ref.url }));
+  return { title: item.title, excerpt: item.excerpt, slug: item.slug, category: item.category, tags: item.tags,
+    cover_asset_id: item.attached_cover_asset_id, body: JSON.stringify(item.body ?? emptyDocument()), meta_title: item.meta_title,
+    meta_description: item.meta_description, canonical_url: item.canonical_url, noindex: item.noindex, featured: item.featured,
+    private_note: item.private_note, publish_local: toLocalDateTime(item.publish_at), references };
+}
+
+/** Field errors from the envelope, keyed by the form field names. */
+type Errors = Record<string, string[]>;
+
+export function InsightsEditor({ id }: { id?: number }) {
+  return <ConfirmProvider><InsightsEditorBody id={id} /></ConfirmProvider>;
+}
+
+function InsightsEditorBody({ id }: { id?: number }) {
+  const confirm = useConfirm();
+  const toast = useStudioToast();
+  const router = useRouter();
+  const [form, setForm] = useState<Form>(emptyForm());
+  const [initial, setInitial] = useState("");
+  const [article, setArticle] = useState<AdminArticle | null>(null);
+  const [profileId, setProfileId] = useState<number | null>(null);
+  const [topics, setTopics] = useState<AdminTaxonomy[]>([]);
+  const [tagOptions, setTagOptions] = useState<AdminTaxonomy[]>([]);
+  const [revisions, setRevisions] = useState<AdminArticleRevision[]>([]);
+  const [manualSlug, setManualSlug] = useState(false);
+  const [errors, setErrors] = useState<Errors>({});
+  const [formError, setFormError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [autosave, setAutosave] = useState<AutosaveState>("saved");
+  const [conflict, setConflict] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [resetKey, setResetKey] = useState(0);
+  const [newTag, setNewTag] = useState("");
+  const dirty = loaded && JSON.stringify(form) !== initial;
+  useUnsavedChanges(dirty && !conflict);
+
+  const body = useMemo<TiptapDocument>(() => {
+    try { return parseDocument(form.body); } catch { return emptyDocument(); }
+  }, [form.body]);
+
+  const load = useCallback(async () => {
+    setFormError("");
+    try {
+      const profiles = await studioRequest<{ results: { id: number }[] }>("/api/studio/profiles");
+      const [categories, tags] = await Promise.all([
+        studioRequest<{ results: AdminTaxonomy[] }>("/api/studio/writing-categories"),
+        studioRequest<{ results: AdminTaxonomy[] }>("/api/studio/writing-tags"),
+      ]);
+      const current = id ? await studioRequest<AdminArticle>(`/api/studio/writing-articles/${id}`) : null;
+      const next = current ? formFrom(current) : emptyForm();
+      setProfileId(profiles.results[0]?.id ?? null);
+      setTopics(categories.results);
+      setTagOptions(tags.results);
+      setArticle(current);
+      setForm(next);
+      setInitial(JSON.stringify(next));
+      setManualSlug(Boolean(current) && current!.slug !== "");
+      setResetKey((value) => value + 1);
+      setConflict(false);
+      setLoaded(true);
+      if (current) {
+        const history = await studioRequest<{ results: AdminArticleRevision[] }>(`/api/studio/writing/articles/${current.id}/revisions`).catch(() => ({ results: [] }));
+        setRevisions(history.results);
+      }
+    } catch (reason) {
+      setFormError(reason instanceof Error ? reason.message : "Unable to load this article. Check your connection and retry.");
+    }
+  }, [id]);
+
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
+
+  function set<K extends keyof Form>(key: K, value: Form[K]) {
+    setForm((current) => ({ ...current, [key]: value }));
+    setErrors((current) => ({ ...current, [key]: [] }));
+  }
+
+  function payloadFor(status: Status, publishLocal: string): Record<string, unknown> {
+    let document: TiptapDocument;
+    try { document = sanitizeDocument(parseDocument(form.body)); } catch { throw new Error("The article body could not be read. Reload and try again."); }
+    return {
+      title: form.title, excerpt: form.excerpt, slug: form.slug, category: form.category, tags: form.tags,
+      body: document, body_schema_version: 1, cover_asset_id: form.cover_asset_id, meta_title: form.meta_title,
+      meta_description: form.meta_description, canonical_url: form.canonical_url, noindex: form.noindex,
+      featured: form.featured, private_note: form.private_note, status,
+      publish_at: status === "draft" ? null : toUtcDateTime(publishLocal, article?.publish_at ?? null),
+      references: form.references.map((ref, index) => ({ label: ref.label, url: ref.url, position: index, kind: "link", note: "", is_public: true })),
+      ...(article ? { expected_revision: article.revision } : { profile: profileId }),
+    };
+  }
+
+  async function save(status: Status, publishLocal = form.publish_local, mode: "save" | "autosave" = "save") {
+    if (busy) return;
+    let payload: Record<string, unknown>;
+    try { payload = payloadFor(status, publishLocal); }
+    catch (reason) { setFormError(reason instanceof Error ? reason.message : "Unable to save."); return; }
+    setBusy(mode === "save");
+    setAutosave("saving");
+    setFormError("");
+    setErrors({});
+    const snapshot = JSON.stringify(form);
+    try {
+      // The backend publishes through its workflow endpoint, so a publish saves the draft first (creating the
+      // article when needed) and then publishes the saved revision. Owners see one action.
+      let result: AdminArticle;
+      if (mode === "autosave") {
+        result = await studioRequest<AdminArticle>(`/api/studio/writing/articles/${article!.id}/autosave`, "POST", payload);
+      } else if (status === "published") {
+        const draft = { ...payload, status: "draft", publish_at: null };
+        const saved = article
+          ? await studioRequest<AdminArticle>(`/api/studio/writing-articles/${article.id}`, "PATCH", draft)
+          : await studioRequest<AdminArticle>("/api/studio/writing-articles", "POST", { ...draft, profile: profileId });
+        setArticle(saved);
+        result = await studioRequest<AdminArticle>(`/api/studio/writing/articles/${saved.id}/publish`, "POST",
+          { ...payload, expected_revision: saved.revision });
+      } else if (article) {
+        result = await studioRequest<AdminArticle>(`/api/studio/writing-articles/${article.id}`, "PATCH", payload);
+      } else {
+        result = await studioRequest<AdminArticle>("/api/studio/writing-articles", "POST", payload);
+      }
+      setArticle(result);
+      if (!article) window.history.replaceState(null, "", `/admin/insights/${result.id}`);
+      const next = formFrom(result);
+      setInitial(JSON.stringify(next));
+      if (JSON.stringify(form) === snapshot) { setForm(next); setResetKey((value) => value + 1); }
+      setAutosave("saved");
+      setConflict(false);
+      if (mode === "save") {
+        const message = status === "published" ? (result.publish_at && new Date(result.publish_at) > new Date() ? "Scheduled." : "Published.") : status === "draft" ? "Draft saved." : "Saved.";
+        toast(message);
+      }
+    } catch (reason) {
+      if (reason instanceof StudioError && reason.status === 409) {
+        setConflict(true);
+        setAutosave("conflict");
+      } else if (reason instanceof StudioError && reason.fields) {
+        setErrors(reason.fields);
+        setFormError("Please correct the highlighted fields.");
+        setAutosave("dirty");
+      } else {
+        setAutosave("offline");
+        setFormError(reason instanceof Error ? reason.message : "Unable to save. Your changes are still here; retry.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Autosave an existing article a moment after the last change (the existing autosave endpoint).
+  useEffect(() => {
+    if (!article || !dirty || busy || conflict) return;
+    const timer = window.setTimeout(() => { void save(article.status as Status, form.publish_local, "autosave"); }, 1800);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form, dirty, article, busy, conflict]);
+
+  async function addTag() {
+    const name = newTag.trim();
+    if (!name || !profileId) return;
+    try {
+      const created = await studioRequest<AdminTaxonomy>("/api/studio/writing-tags", "POST", { profile: profileId, name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""), status: "published", publish_at: null });
+      setTagOptions((current) => [...current, created]);
+      set("tags", [...form.tags, created.id]);
+      setNewTag("");
+    } catch (reason) {
+      setFormError(reason instanceof Error ? reason.message : "Unable to create this tag.");
+    }
+  }
+
+  async function restore(entry: AdminArticleRevision) {
+    if (!article || !(await confirm({ title: `Restore revision ${entry.revision}?`, description: "Your current version stays in the history, so nothing is lost.", confirmLabel: "Restore revision" }))) return;
+    try {
+      const result = await studioRequest<AdminArticle>(`/api/studio/writing/articles/${article.id}/restore`, "POST", { expected_revision: article.revision, revision_id: entry.id });
+      setArticle(result);
+      const next = formFrom(result);
+      setForm(next); setInitial(JSON.stringify(next)); setResetKey((value) => value + 1);
+      toast("Revision restored.");
+    } catch (reason) {
+      setFormError(reason instanceof Error ? reason.message : "Unable to restore this revision.");
+    }
+  }
+
+  async function archive() {
+    if (!article || !(await confirm({ title: `Archive “${article.title}”?`, description: "It will no longer be public. You can restore it from the archive later.", confirmLabel: "Archive article", destructive: true }))) return;
+    try {
+      await studioRequest(`/api/studio/writing-articles/${article.id}`, "DELETE", { expected_revision: article.revision });
+      router.push("/admin/insights");
+    } catch (reason) {
+      setFormError(reason instanceof Error ? reason.message : "Unable to archive this article.");
+    }
+  }
+
+  const live = article?.status === "published" && (!article.publish_at || new Date(article.publish_at) <= new Date());
+  const actions: EditorActions = {
+    saveDraft: () => void save("draft", "", "save"),
+    publish: () => void save("published", form.publish_local, "save"),
+    unpublish: async () => { if (await confirm({ title: "Unpublish this article?", description: "It will be removed from the public site and kept as a draft.", confirmLabel: "Unpublish", destructive: true })) void save("draft", "", "save"); },
+    schedule: (local) => void save("published", local, "save"),
+    viewOnSite: article && article.status === "published" ? `/insights/${article.slug}` : null,
+  };
+  const metaCount = form.meta_description.length;
+  const topicOptions = topics.filter((topic) => topic.status === "published" || topic.id === form.category);
+  if (!loaded) return <p role="status" className="ds-muted">{formError || "Loading the article…"}</p>;
+
+  return <>
+    <nav aria-label="Breadcrumb" className="mb-4 text-sm"><Link className="ds-link" href="/admin/insights">← Insights</Link></nav>
+    <EditorShell title={article ? form.title || "Untitled article" : "New article"} status={article ? article.status : "draft"}
+      publishAt={article?.publish_at ?? null} live={live} dirty={dirty} busy={busy} actions={actions}>
+      {formError && <p role="alert" className="ds-card text-sm">{formError}</p>}
+      <form className="grid gap-6" onSubmit={(event: FormEvent<HTMLFormElement>) => event.preventDefault()} aria-label="Article">
+        <TextField label="Title" required maxLength={200} value={form.title} error={errors.title?.[0]}
+          onChange={(event) => { set("title", event.target.value); }} />
+        <TextArea label="Excerpt" hint="Shown on the Insights list and in link previews." maxLength={400} value={form.excerpt} error={errors.excerpt?.[0]}
+          onChange={(event) => set("excerpt", event.target.value)} />
+        <ImageField id="insight-cover" label="Cover image" value={null} hint={form.cover_asset_id ? `Cover chosen (media #${form.cover_asset_id}). Choose again to change it.` : "Optional. Used for social and search previews."}
+          error={errors.cover_asset_id?.[0]} onChange={(asset: MediaAsset | null) => set("cover_asset_id", asset?.id ?? null)} />
+        <Select label="Topic" value={form.category ?? ""} error={errors.category?.[0]} required={false}
+          onChange={(event) => set("category", event.target.value ? Number(event.target.value) : null)}>
+          <option value="">No topic yet</option>
+          {topicOptions.map((topic) => <option key={topic.id} value={topic.id}>{topic.name}</option>)}
+        </Select>
+        <fieldset className="grid gap-2">
+          <legend className="ds-label">Tags</legend>
+          <div className="flex flex-wrap gap-2">{tagOptions.map((tag) => <label key={tag.id} className="ds-check flex items-center gap-2 rounded-full border px-3 py-1">
+            <input type="checkbox" checked={form.tags.includes(tag.id)} onChange={(event) => set("tags", event.target.checked ? [...form.tags, tag.id] : form.tags.filter((value) => value !== tag.id))} />
+            {tag.name}</label>)}</div>
+          <div className="flex flex-wrap items-end gap-2">
+            <TextField label="New tag" value={newTag} onChange={(event) => setNewTag(event.target.value)} maxLength={60} />
+            <button type="button" className="ds-button ds-button-secondary" onClick={() => void addTag()} disabled={!newTag.trim()}>Add tag</button>
+          </div>
+        </fieldset>
+        <div className="grid gap-2">
+          <span className="ds-label">Body</span>
+          <RichTextEditor value={body} resetKey={resetKey} autosave={autosave} onChange={(document) => { setForm((current) => ({ ...current, body: JSON.stringify(document) })); }}
+            onError={(message) => setFormError(message)} />
+          {errors.body?.[0] && <p role="alert" className="text-sm text-red-700">{errors.body[0]}</p>}
+        </div>
+        <Toggle label="Schedule for later" hint="Set a time below and use Schedule in the action bar, or leave empty to publish now." checked={form.publish_local !== ""} onChange={(value) => { if (!value) set("publish_local", ""); }} />
+        <TextField label="Publish at (local time)" type="datetime-local" value={form.publish_local} onChange={(event) => set("publish_local", event.target.value)} error={errors.publish_at?.[0]} />
+
+        <MoreOptions>
+          <SlugField title={form.title} value={form.slug} manual={manualSlug} error={errors.slug?.[0]}
+            onChange={(value, manual) => { set("slug", value); setManualSlug(manual); }} />
+          <TextField label="SEO title" hint="Leave empty to use the title." maxLength={200} value={form.meta_title} error={errors.meta_title?.[0]} onChange={(event) => set("meta_title", event.target.value)} />
+          <TextArea label="Meta description" hint={`Target about ${META_TARGET} characters. ${metaCount}/${META_TARGET}.`} maxLength={300} value={form.meta_description} error={errors.meta_description?.[0]}
+            onChange={(event) => set("meta_description", event.target.value)} />
+          <TextField label="Canonical URL" type="url" hint="Only if this article first appeared elsewhere." value={form.canonical_url} error={errors.canonical_url?.[0]} onChange={(event) => set("canonical_url", event.target.value)} />
+          <Toggle label="Hide from search engines (noindex)" checked={form.noindex} onChange={(value) => set("noindex", value)} />
+          <Toggle label="Featured on the homepage" checked={form.featured} onChange={(value) => set("featured", value)} />
+          <TextArea label="Private note" hint="Never shown publicly." value={form.private_note} onChange={(event) => set("private_note", event.target.value)} />
+          <fieldset className="grid gap-2">
+            <legend className="ds-label">References</legend>
+            {form.references.map((ref, index) => <div key={index} className="flex flex-wrap items-end gap-2">
+              <TextField label={`Reference ${index + 1} label`} value={ref.label} onChange={(event) => set("references", form.references.map((item, at) => at === index ? { ...item, label: event.target.value } : item))} />
+              <TextField label={`Reference ${index + 1} link`} type="url" value={ref.url} onChange={(event) => set("references", form.references.map((item, at) => at === index ? { ...item, url: event.target.value } : item))} />
+              <button type="button" className="ds-button ds-button-secondary" onClick={() => set("references", form.references.filter((_, at) => at !== index))}>Remove<span className="sr-only"> reference {index + 1}</span></button>
+            </div>)}
+            <div><button type="button" className="ds-button ds-button-secondary" onClick={() => set("references", [...form.references, { label: "", url: "" }])}>Add reference</button></div>
+          </fieldset>
+        </MoreOptions>
+
+        {article && <section aria-labelledby="history-heading" className="grid gap-3">
+          <h2 id="history-heading" className="text-lg font-semibold">History</h2>
+          {revisions.length === 0 ? <p className="ds-muted text-sm">No earlier versions yet.</p> : <ol className="grid gap-2 text-sm">
+            {revisions.map((entry) => <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2">
+              <span>Version {entry.revision} · {entry.created_at.slice(0, 16).replace("T", " ")} · {entry.event}</span>
+              <button type="button" className="ds-link" onClick={() => void restore(entry)}>Restore<span className="sr-only"> version {entry.revision}</span></button>
+            </li>)}
+          </ol>}
+        </section>}
+
+        {article && <div><button type="button" className="ds-button studio-danger-button" onClick={() => void archive()}>Archive article</button></div>}
+      </form>
+    </EditorShell>
+    <ConflictDialog open={conflict} unsaved={form} onReload={() => void load()} onClose={() => setConflict(false)} />
+  </>;
+}
