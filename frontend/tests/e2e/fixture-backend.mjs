@@ -58,6 +58,13 @@ const state = {
   }],
 };
 
+/** Plain text of a Tiptap document (the backend derives this from the body on save). */
+function docText(node) {
+  if (!node) return "";
+  if (typeof node.text === "string") return node.text;
+  return (node.content ?? []).map((child) => docText(child)).join(" ");
+}
+
 function escapeHtml(value) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -469,7 +476,8 @@ const backend = createServer(async (req, res) => {
       excerpt: body.excerpt ?? "", slug: body.slug ?? `article-${state.nextArticleId}`, category: Number(body.category ?? 1),
       tags: body.tags ?? [], author: 1, attached_cover_asset_id: body.attached_cover_asset_id ?? null,
       body: body.body ?? { type: "doc", content: [] }, body_schema_version: 1,
-      plain_text: body.plain_text ?? "Fixture body.", safe_html: body.safe_html ?? `<p>${escapeHtml(body.plain_text ?? "Fixture body.")}</p>`,
+      plain_text: body.plain_text ?? (body.body ? docText(body.body) : "Fixture body."),
+      safe_html: body.safe_html ?? `<p>${escapeHtml(body.plain_text ?? (body.body ? docText(body.body) : "Fixture body."))}</p>`,
       reading_time: 1, headings: [], meta_title: body.meta_title ?? "", meta_description: body.meta_description ?? "",
       canonical_url: body.canonical_url ?? "", noindex: false, featured: false, featured_order: 0,
       private_note: body.private_note ?? "PRIVATE FIXTURE NOTE", status: "draft",
@@ -491,6 +499,10 @@ const backend = createServer(async (req, res) => {
       const body = await readBody(req);
       if (body.expected_revision && body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
       Object.assign(item, body, { revision: item.revision + 1 });
+      if (body.body) {
+        item.plain_text = docText(item.body);
+        item.safe_html = `<p>${escapeHtml(item.plain_text)}</p>`;
+      }
     }
     if (req.method === "DELETE") {
       const body = await readBody(req);
