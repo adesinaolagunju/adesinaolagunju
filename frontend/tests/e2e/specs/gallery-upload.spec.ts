@@ -29,7 +29,6 @@ test("a synthetic image upload becomes a published gallery entry", async ({ page
   await draft.locator('input[name="slug"]').fill(slug);
   await draft.locator('input[name="alt"]').fill("E2E uploaded fixture");
   await draft.locator('input[name="caption"]').fill("Isolated fixture caption.");
-  await draft.locator('input[name="consent"]').check();
   await draft.getByRole("button", { name: "Create draft" }).click();
   await expect(page.getByText("Draft created.")).toBeVisible();
 

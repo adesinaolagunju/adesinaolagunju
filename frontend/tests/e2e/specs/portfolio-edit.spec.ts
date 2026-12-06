@@ -10,7 +10,7 @@ test("a published case study edit is reflected on its public detail page", async
   const title = `E2E project ${suffix}`;
   const created = await studioFetch<Project>(page, "/api/studio/portfolio-projects", "POST", {
     profile: 1, title, slug, category: "Platform", summary: "Isolated fixture summary.",
-    role: "Engineer", technologies: [1], status: "published", approved: true,
+    role: "Engineer", technologies: [1], status: "published",
   });
   expect(created.status).toBe(201);
   const project = created.data as Project;

@@ -3,7 +3,7 @@
 import { createServer } from "node:http";
 
 const port = Number(process.env.E2E_BACKEND_PORT ?? 14201);
-const published = { status: "published", approved: true, publish_at: "2020-01-01T00:00:00Z" };
+const published = { status: "published", publish_at: "2020-01-01T00:00:00Z" };
 const image = (letter) => ({
   url: `https://res.cloudinary.com/test-cloud/image/upload/personal-brand/media/${letter.repeat(32)}.png`,
   alt: "Fixture image", width: 1200, height: 800, caption: "Fixture caption",
@@ -38,11 +38,11 @@ const state = {
     links: [{ label: "Repository", url: "https://example.test/repository", kind: "repository" }],
     project_media: [], private_note: "PRIVATE FIXTURE NOTE", ...published, revision: 1,
   }],
-  media: [{ id: 1, ...image("a"), public_id: "a".repeat(32), alt: "Fixture image", visibility: "public", upload_status: "ready", resource_type: "image", usage_count: 0, mime_type: "image/png", width: 1200, height: 800, size: 1024, created_at: "2020-01-01T00:00:00Z" }],
+  media: [{ id: 1, ...image("a"), public_id: "a".repeat(32), alt: "Fixture image", revision: 1, visibility: "public", upload_status: "ready", resource_type: "image", usage_count: 0, mime_type: "image/png", width: 1200, height: 800, size: 1024, created_at: "2020-01-01T00:00:00Z" }],
   galleryEntries: [{
     id: 1, profile: 1, asset: 1, title: "Fixture photograph", slug: "fixture-photograph",
     alt: "Fixture image", caption: "Fixture caption", story: "Fixture story", location: "", credit: "",
-    consent: true, album: null, category: null, tags: [], date_precision: "", date_year: null,
+    album: null, category: null, tags: [], date_precision: "", date_year: null,
     date_month: null, date_day: null, featured: false, position: 0, ...published, revision: 1,
   }],
 };
@@ -306,7 +306,7 @@ const backend = createServer(async (req, res) => {
       plain_text: body.plain_text ?? "Fixture body.", safe_html: body.safe_html ?? `<p>${escapeHtml(body.plain_text ?? "Fixture body.")}</p>`,
       reading_time: 1, headings: [], meta_title: body.meta_title ?? "", meta_description: body.meta_description ?? "",
       canonical_url: body.canonical_url ?? "", noindex: false, featured: false, featured_order: 0,
-      private_note: body.private_note ?? "PRIVATE FIXTURE NOTE", status: "draft", approved: false,
+      private_note: body.private_note ?? "PRIVATE FIXTURE NOTE", status: "draft",
       publish_at: null, revision: 1, updated_at: "2026-01-01T00:00:00Z", references: [],
     };
     state.articles.push(item);
@@ -347,19 +347,29 @@ const backend = createServer(async (req, res) => {
     const body = await readBody(req);
     if (body.expected_revision && body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
     if (action === "publish") Object.assign(item, body, published);
-    if (action === "draft") Object.assign(item, body, { status: "draft", approved: false, publish_at: null });
+    if (action === "draft") Object.assign(item, body, { status: "draft", publish_at: null });
     item.revision += 1;
     return json(res, item);
   }
 
   if (pathname === "/api/v1/admin/media" && req.method === "POST") {
     const asset = { ...image("c"), id: state.nextMediaId++, public_id: `c${String(state.nextMediaId).padStart(31, "0")}`,
-      alt: "Uploaded fixture image", visibility: "public", upload_status: "ready", resource_type: "image",
+      alt: "Uploaded fixture image", revision: 1, visibility: "public", upload_status: "ready", resource_type: "image",
       mime_type: "image/png", size: 512, usage_count: 0, created_at: "2026-01-01T00:00:00Z" };
     state.media.push(asset);
     return json(res, asset, 201);
   }
   if (pathname === "/api/v1/admin/media") return json(res, page(state.media));
+  const mediaVisibility = pathname.match(/^\/api\/v1\/admin\/media\/(\d+)\/visibility$/);
+  if (mediaVisibility && req.method === "POST") {
+    const item = state.media.find((entry) => entry.id === Number(mediaVisibility[1]));
+    if (!item) return json(res, { detail: "Not found." }, 404);
+    const body = await readBody(req);
+    if (body.expected_revision !== undefined && body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
+    if (!["public", "private"].includes(body.visibility)) return json(res, { detail: "Invalid visibility." }, 400);
+    item.visibility = body.visibility; item.revision = (item.revision ?? 1) + 1;
+    return json(res, item);
+  }
   const mediaDetail = pathname.match(/^\/api\/v1\/admin\/media\/(\d+)$/);
   if (mediaDetail) {
     const item = state.media.find((entry) => entry.id === Number(mediaDetail[1]));
@@ -370,9 +380,9 @@ const backend = createServer(async (req, res) => {
     const item = { id: state.nextEntryId++, profile: 1, asset: Number(body.asset ?? body.asset_id ?? 1),
       title: body.title ?? "Untitled entry", slug: body.slug ?? `entry-${state.nextEntryId}`,
       alt: body.alt ?? "Fixture image", caption: body.caption ?? "", story: body.story ?? "",
-      location: body.location ?? "", credit: body.credit ?? "", consent: body.consent !== false,
+      location: body.location ?? "", credit: body.credit ?? "",
       album: null, category: null, tags: [], date_precision: "", date_year: null, date_month: null,
-      date_day: null, featured: false, position: 0, status: "draft", approved: false, publish_at: null, revision: 1 };
+      date_day: null, featured: false, position: 0, status: "draft", publish_at: null, revision: 1 };
     state.galleryEntries.push(item);
     return json(res, item, 201);
   }
@@ -406,7 +416,7 @@ const backend = createServer(async (req, res) => {
       architecture: body.architecture ?? "", outcomes: body.outcomes ?? "", lessons: body.lessons ?? "",
       sections: body.sections ?? [], metrics: body.metrics ?? [], links: body.links ?? [],
       project_media: body.project_media ?? [], private_note: "PRIVATE FIXTURE NOTE",
-      status: body.status ?? "published", approved: body.approved ?? true, publish_at: published.publish_at, revision: 1,
+      status: body.status ?? "published", publish_at: published.publish_at, revision: 1,
     };
     state.projects.push(item);
     return json(res, item, 201);
