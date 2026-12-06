@@ -183,7 +183,7 @@ def import_credentials(*, actor, profile, entries, dry_run=False):
             issued_precision=precision, issued_year=year, issued_month=month, issued_day=day,
             expires_precision=expiry_values[0], expires_year=expiry_values[1],
             expires_month=expiry_values[2], expires_day=expiry_values[3],
-            status='draft', approved=False, publish_at=None,
+            status='draft', publish_at=None,
         )
         try:
             clean_instance(credential)

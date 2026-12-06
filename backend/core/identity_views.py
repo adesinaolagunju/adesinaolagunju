@@ -29,7 +29,7 @@ class IdentityAdminSerializer(serializers.ModelSerializer):
     class Meta:
         model = IdentitySection
         fields = ('id', 'profile', 'kind', 'slug', 'title', 'body', 'position', 'is_private', 'source_note',
-                  'date_precision', 'year', 'month', 'day', 'status', 'approved', 'publish_at', 'revision')
+                  'date_precision', 'year', 'month', 'day', 'status', 'publish_at', 'revision')
         read_only_fields = ('id', 'revision')
 
 
@@ -56,12 +56,6 @@ def validate_instance(instance):
         raise ValidationError(normalize_validation_error(exc)['fields']) from None
 
 
-def validate_publish_state(instance):
-    """Reject published+approved sections with no publish time, which stay silently hidden."""
-    if instance.status == 'published' and instance.approved and instance.publish_at is None:
-        raise ValidationError({'publish_at': ['Published, approved sections need a publish time. Choose “Set publish time to now” or set a date.']})
-
-
 def audit(actor, item, event):
     ContentAudit.objects.create(actor=actor, profile=item.profile, event=event, revision=item.revision,
                                 entity_type='identitysection', entity_id=item.pk)
@@ -74,7 +68,7 @@ class PublicIdentityView(APIView):
     @extend_schema(responses=PublicIdentitySerializer)
     def get(self, request, slug):
         profile = SiteProfile.public.filter(slug=slug).first()
-        if not profile or not SiteSettings.public.filter(profile=profile).exists():
+        if not profile:
             raise Http404
         sections = IdentitySection.public.filter(profile=profile)
         other = list(sections.exclude(kind='milestone').order_by('position', 'id'))
@@ -117,7 +111,6 @@ class IdentityAdminList(ProtectedView):
         values['profile'] = SiteProfile.objects.select_for_update().get(pk=values['profile'].pk)
         item = IdentitySection(owner=request.user, **values)
         validate_instance(item)
-        validate_publish_state(item)
         try:
             item.save()
         except Exception as exc:
@@ -152,7 +145,6 @@ class IdentityAdminDetail(ProtectedView):
             setattr(item, key, value)
         item.revision += 1
         validate_instance(item)
-        validate_publish_state(item)
         try:
             item.save()
         except Exception as exc:
@@ -269,7 +261,6 @@ import re
 class SettingsInputSerializer(serializers.Serializer):
     expected_revision = serializers.IntegerField(min_value=1, allow_null=True)
     status = serializers.ChoiceField(choices=SiteSettings.Status.choices)
-    approved = serializers.BooleanField()
     publish_at = serializers.DateTimeField(allow_null=True)
     show_social_links = serializers.BooleanField()
     show_resume = serializers.BooleanField(required=False, default=False)
@@ -289,12 +280,12 @@ class SettingsInputSerializer(serializers.Serializer):
 
 def settings_data(item):
     if not item:
-        return {'exists': False, 'revision': None, 'status': 'draft', 'approved': False,
+        return {'exists': False, 'revision': None, 'status': 'draft',
                 'publish_at': None, 'show_social_links': True, 'show_resume': False,
                 'contact_email': '', 'show_contact_email': False,
                 'whatsapp_number': '', 'show_whatsapp': False,
                 'location': '', 'show_location': False}
-    return {'exists': True, 'revision': item.revision, 'status': item.status, 'approved': item.approved,
+    return {'exists': True, 'revision': item.revision, 'status': item.status,
             'publish_at': item.publish_at, 'show_social_links': item.show_social_links,
             'show_resume': item.show_resume,
             'contact_email': item.contact_email, 'show_contact_email': item.show_contact_email,

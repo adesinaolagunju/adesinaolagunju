@@ -141,7 +141,7 @@ class PublicReadingArticleSerializer(PublicArticleDetailSerializer):
 class AdminCategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
-        fields = ('id', 'profile', 'name', 'slug', 'description', 'position', 'status', 'approved', 'publish_at',
+        fields = ('id', 'profile', 'name', 'slug', 'description', 'position', 'status', 'publish_at',
                   'revision')
         read_only_fields = ('id', 'revision')
 
@@ -149,7 +149,7 @@ class AdminCategorySerializer(serializers.ModelSerializer):
 class AdminTagSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tag
-        fields = ('id', 'profile', 'name', 'slug', 'description', 'position', 'status', 'approved', 'publish_at',
+        fields = ('id', 'profile', 'name', 'slug', 'description', 'position', 'status', 'publish_at',
                   'revision')
         read_only_fields = ('id', 'revision')
 
@@ -181,7 +181,7 @@ class AdminArticleSerializer(serializers.ModelSerializer):
         fields = ('id', 'profile', 'title', 'subtitle', 'excerpt', 'slug', 'category', 'tags', 'author',
                   'cover_asset_id', 'attached_cover_asset_id', 'body', 'body_schema_version', 'plain_text',
                   'safe_html', 'reading_time', 'headings', 'meta_title', 'meta_description', 'canonical_url',
-                  'noindex', 'featured', 'featured_order', 'private_note', 'status', 'approved', 'publish_at',
+                  'noindex', 'featured', 'featured_order', 'private_note', 'status', 'publish_at',
                   'revision', 'updated_at', 'references')
         read_only_fields = ('id', 'revision', 'updated_at', 'attached_cover_asset_id', 'plain_text', 'safe_html',
                             'reading_time', 'headings')
@@ -205,7 +205,7 @@ class AdminPreviewArticleSerializer(serializers.ModelSerializer):
         fields = ('slug', 'title', 'subtitle', 'excerpt', 'category', 'tags', 'author', 'cover', 'body',
                   'body_schema_version', 'safe_html', 'plain_text', 'reading_time', 'headings', 'references',
                   'published_at', 'meta_title', 'meta_description', 'canonical_url', 'noindex', 'featured',
-                  'featured_order', 'status', 'approved')
+                  'featured_order', 'status')
         read_only_fields = fields
 
     @extend_schema_field(PublicCategorySerializer())
@@ -239,5 +239,4 @@ class PreviewArticleInputSerializer(serializers.Serializer):
     body_schema_version = serializers.IntegerField(required=False, min_value=1)
     references = AdminReferenceSerializer(many=True, required=False)
     status = serializers.ChoiceField(choices=['draft', 'published', 'archived'], required=False)
-    approved = serializers.BooleanField(required=False)
     publish_at = serializers.DateTimeField(required=False, allow_null=True)

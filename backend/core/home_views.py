@@ -64,7 +64,7 @@ class PublicHomepageView(APIView):
     @extend_schema(operation_id='public_homepage', responses=HomepageSerializer, tags=['homepage'])
     def get(self, request):
         profile = SiteProfile.public.first()
-        if not profile or not SiteSettings.public.filter(profile=profile).exists():
+        if not profile:
             raise Http404
         projects = list(Project.public.filter(profile=profile, featured=True).order_by('featured_order', 'id')[:3])
         project_covers = MediaUsage.objects.filter(content_type='core.project', object_id__in=[x.pk for x in projects],

@@ -36,7 +36,7 @@ def safe_url(value, *, required=False):
 def is_public(item):
     if not item:
         return False
-    return (item.status == 'published' and item.approved and item.publish_at
+    return (item.status == 'published' and item.publish_at
             and item.publish_at <= timezone.now())
 
 
@@ -87,7 +87,7 @@ def _entry_values(entry, allowed, label):
 
 
 def _sync_sections(project, actor, entries):
-    allowed = {'id', 'kind', 'slug', 'title', 'body', 'position', 'status', 'approved', 'publish_at'}
+    allowed = {'id', 'kind', 'slug', 'title', 'body', 'position', 'status', 'publish_at'}
     keep = []
     for index, entry in enumerate(entries, 1):
         entry = _entry_values(entry, allowed, f'Section {index}')

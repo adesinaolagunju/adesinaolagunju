@@ -19,7 +19,7 @@ def _require_editor(actor):
 
 
 def _visible(profile):
-    return (profile.status == 'published' and profile.approved
+    return (profile.status == 'published'
             and profile.publish_at is not None and profile.publish_at <= timezone.now())
 
 
@@ -57,7 +57,7 @@ def update_profile(*, profile_id, expected_revision, actor, changes):
     old_slug = profile.slug
     old_public = _visible(profile)
     for name, value in changes.items():
-        if name not in {'slug', 'display_name', 'headline', 'bio', 'status', 'approved', 'publish_at'}:
+        if name not in {'slug', 'display_name', 'headline', 'bio', 'status', 'publish_at'}:
             raise ValueError('Unsupported field.')
         setattr(profile, name, value)
     profile.revision += 1
@@ -82,10 +82,10 @@ def update_profile(*, profile_id, expected_revision, actor, changes):
 
 
 RELATED_FIELDS = {
-    SiteSettings: {'status', 'approved', 'publish_at', 'show_social_links', 'show_resume',
+    SiteSettings: {'status', 'publish_at', 'show_social_links', 'show_resume',
                    'contact_email', 'show_contact_email', 'whatsapp_number', 'show_whatsapp',
                    'location', 'show_location'},
-    SocialLink: {'status', 'approved', 'publish_at', 'slug', 'label', 'url', 'position'},
+    SocialLink: {'status', 'publish_at', 'slug', 'label', 'url', 'position'},
 }
 
 
@@ -138,19 +138,12 @@ def publish_profile_and_settings(*, profile_id, expected_profile_revision, expec
     old_slug = profile.slug
     old_public = _visible(profile)
 
+    # Phase 3: the profile is the single "site is live" switch. Site settings are
+    # configuration; publishing them is no longer required, so only the profile changes.
     profile.status = 'published'
-    profile.approved = True
     profile.publish_at = now
     profile.revision += 1
     _validate_profile(profile)
-
-    settings.status = 'published'
-    settings.approved = True
-    settings.publish_at = now
-    settings.show_resume = settings.show_resume
-    settings.show_social_links = settings.show_social_links
-    settings.revision += 1
-    settings.full_clean()
 
     try:
         previous = ProfileSlug.objects.select_for_update().get(profile=profile, slug=old_slug)
@@ -158,11 +151,8 @@ def publish_profile_and_settings(*, profile_id, expected_profile_revision, expec
             previous.ever_published = True
             previous.save(update_fields=['ever_published'])
         profile.save()
-        settings.save()
-        ContentAudit.objects.create(actor=actor, profile=profile, event='updated', revision=profile.revision,
+        ContentAudit.objects.create(actor=actor, profile=profile, event='published', revision=profile.revision,
                                     entity_type='profile', entity_id=profile.pk)
-        ContentAudit.objects.create(actor=actor, profile=profile, event='published_together', revision=settings.revision,
-                                    entity_type='sitesettings', entity_id=settings.pk)
         return profile, settings
     except IntegrityError as exc:
         raise SlugConflict from exc

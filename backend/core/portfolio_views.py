@@ -27,7 +27,7 @@ from .portfolio_services import (RevisionConflict, archive_project, save_project
 
 def visible_profile():
     profile = SiteProfile.public.first()
-    settings = SiteSettings.public.filter(profile=profile).first() if profile else None
+    settings = SiteSettings.objects.filter(profile=profile).first() if profile else None
     if not profile or not settings:
         raise Http404
     return profile
@@ -53,7 +53,7 @@ class PublicPortfolioView(APIView):
     @extend_schema(operation_id='public_portfolio_list', responses=PublicPortfolioSerializer, tags=['portfolio'])
     def get(self, request):
         profile = visible_profile()
-        settings = SiteSettings.public.filter(profile=profile).first()
+        settings = SiteSettings.objects.filter(profile=profile).first()
         projects = list(portfolio_projects(profile).order_by('-featured', 'featured_order', '-start_year', 'id'))
         category = (request.query_params.get('category') or '').strip()
         technology = (request.query_params.get('technology') or '').strip()
@@ -61,7 +61,7 @@ class PublicPortfolioView(APIView):
             projects = [item for item in projects if item.category == category]
         if technology:
             projects = [item for item in projects
-                        if item.technologies.filter(slug=technology, status='published', approved=True,
+                        if item.technologies.filter(slug=technology, status='published',
                                                     publish_at__lte=timezone.now()).exists()]
         data = {
             'slug': profile.slug,

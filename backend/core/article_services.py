@@ -85,9 +85,9 @@ def sync_body_media(article, specs):
 ARTICLE_FIELDS = {
     'title', 'subtitle', 'excerpt', 'slug', 'category', 'author', 'body', 'body_schema_version',
     'meta_title', 'meta_description', 'canonical_url', 'noindex', 'featured', 'featured_order', 'private_note',
-    'status', 'approved', 'publish_at',
+    'status', 'publish_at',
 }
-TAXONOMY_FIELDS = {'name', 'slug', 'description', 'position', 'status', 'approved', 'publish_at'}
+TAXONOMY_FIELDS = {'name', 'slug', 'description', 'position', 'status', 'publish_at'}
 DERIVED_FIELDS = {'plain_text', 'safe_html', 'reading_time', 'headings', 'revision', 'updated_at', 'created_at'}
 
 
@@ -101,7 +101,7 @@ def clean_instance(instance):
 def public_article(item):
     if not item:
         return False
-    return (item.status == 'published' and item.approved and item.publish_at
+    return (item.status == 'published' and item.publish_at
             and item.publish_at <= timezone.now())
 
 
@@ -285,27 +285,27 @@ def preview_draft(*, actor, values):
                            'note': entry.get('note', ''), 'position': entry.get('position', index)})
     return {'title': values.get('title', ''), 'subtitle': values.get('subtitle', ''),
             'excerpt': values.get('excerpt', ''), **derived, 'references': references,
-            'status': values.get('status', 'draft'), 'approved': bool(values.get('approved')),
+            'status': values.get('status', 'draft'),
             'publish_at': values.get('publish_at')}
 
 
 def save_draft(*, profile, actor, values, item=None, expected_revision=None):
     values = dict(values)
-    values.update({'status': 'draft', 'approved': False, 'publish_at': None})
+    values.update({'status': 'draft', 'publish_at': None})
     return save_article(profile=profile, actor=actor, values=values, item=item,
                         expected_revision=expected_revision, event='draft-saved')
 
 
 def publish_article(*, profile, actor, values, item, expected_revision, publish_at=None):
     values = dict(values)
-    values.update({'status': 'published', 'approved': True, 'publish_at': publish_at or timezone.now()})
+    values.update({'status': 'published', 'publish_at': publish_at or timezone.now()})
     return save_article(profile=profile, actor=actor, values=values, item=item,
                         expected_revision=expected_revision, event='published')
 
 
 def autosave_article(*, profile, actor, values, item, expected_revision):
     values = dict(values)
-    for field in ('status', 'approved', 'publish_at'):
+    for field in ('status', 'publish_at'):
         values.pop(field, None)
     return save_article(profile=profile, actor=actor, values=values, item=item,
                         expected_revision=expected_revision, event='autosaved')

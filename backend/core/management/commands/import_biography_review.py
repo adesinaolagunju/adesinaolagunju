@@ -34,7 +34,7 @@ class Command(BaseCommand):
             profile=profile, owner=actor, kind='chapter', slug=slug, title='Early internet access',
             body='', source_note=('Owner-provided story for review: mother’s Nokia 2700, 2011–2015; '
                                   'first Gmail in 2013. Confirm wording and dates before publication.'),
-            is_private=True, status='draft', approved=False, publish_at=None,
+            is_private=True, status='draft', publish_at=None,
         )
         item.full_clean()
         item.save()

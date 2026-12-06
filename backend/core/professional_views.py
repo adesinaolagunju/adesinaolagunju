@@ -20,7 +20,7 @@ RESOURCES = {'initiatives': Initiative, 'programmes': Programme, 'teaching': Tea
              'speaking': SpeakingEvent, 'media': MediaAppearance}
 COMMON = ('id', 'profile', 'title', 'slug', 'description', 'start_date', 'end_date', 'public_url', 'image',
           'video_id', 'video_rights_approved', 'attachment', 'attachment_rights_approved', 'metric_label',
-          'metric_value', 'metric_verified', 'position', 'status', 'approved', 'publish_at', 'revision')
+          'metric_value', 'metric_verified', 'position', 'status', 'publish_at', 'revision')
 EXTRA = {'initiatives': (), 'programmes': ('initiative', 'launch_date', 'duration_weeks', 'areas', 'certificates'),
          'teaching': ('programme',), 'speaking': ('location',), 'media': ('outlet',)}
 
@@ -62,7 +62,7 @@ class PublicProfessionalList(APIView):
         if kind not in RESOURCES:
             raise Http404
         profile = SiteProfile.public.first()
-        if not profile or not SiteSettings.public.filter(profile=profile).exists():
+        if not profile:
             raise Http404
         items = RESOURCES[kind].public.filter(profile=profile).select_related('image', 'attachment').order_by('position', '-start_date', 'id')[:500]
         return Response({'results': [public_item(item, kind) for item in items]}, headers={'Cache-Control': 'no-store'})

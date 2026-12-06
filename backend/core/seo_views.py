@@ -29,7 +29,7 @@ class PublicStructuredIdentityView(APIView):
     @extend_schema(exclude=True)
     def get(self, request, slug):
         profile = get_object_or_404(SiteProfile.public, slug=slug)
-        settings = get_object_or_404(SiteSettings.public, profile=profile)
+        settings = get_object_or_404(SiteSettings, profile=profile)
         links = [link.url for link in SocialLink.public.filter(profile=profile).order_by('position', 'pk')
                  if safe_url(link.url)]
         education = [{'name': name} for item in Education.public.filter(profile=profile).select_related('organization')

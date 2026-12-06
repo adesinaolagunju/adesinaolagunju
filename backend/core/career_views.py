@@ -69,7 +69,7 @@ def public_career(profile, settings):
 
 def visible_profile(slug, *, require_resume=False):
     profile = SiteProfile.public.filter(slug=slug).first()
-    settings = SiteSettings.public.filter(profile=profile).first() if profile else None
+    settings = SiteSettings.objects.filter(profile=profile).first() if profile else None
     if not profile or not settings or (require_resume and not settings.show_resume):
         raise Http404
     return profile, settings
@@ -201,7 +201,7 @@ def attached_media_id(obj, role):
 class AdminOrganizationSerializer(serializers.ModelSerializer):
     class Meta:
         model = CareerOrganization
-        fields = ('id', 'profile', 'name', 'slug', 'website', 'description', 'status', 'approved', 'publish_at', 'revision')
+        fields = ('id', 'profile', 'name', 'slug', 'website', 'description', 'status', 'publish_at', 'revision')
         read_only_fields = ('id', 'revision')
 
 
@@ -214,7 +214,7 @@ class AdminEducationSerializer(serializers.ModelSerializer):
                   'location', 'summary', 'achievements', 'is_current', 'verified_url',
                   'start_precision', 'start_year', 'start_month', 'start_day',
                   'end_precision', 'end_year', 'end_month', 'end_day',
-                  'status', 'approved', 'publish_at', 'revision', 'media_asset_id', 'attached_media_id')
+                  'status', 'publish_at', 'revision', 'media_asset_id', 'attached_media_id')
         read_only_fields = ('id', 'revision', 'attached_media_id')
     attached_media_id = serializers.SerializerMethodField()
 
@@ -234,7 +234,7 @@ class AdminExperienceSerializer(serializers.ModelSerializer):
                   'verified_url', 'skills',
                   'start_precision', 'start_year', 'start_month', 'start_day',
                   'end_precision', 'end_year', 'end_month', 'end_day',
-                  'status', 'approved', 'publish_at', 'revision', 'media_asset_id', 'attached_media_id', 'overlapping_ids')
+                  'status', 'publish_at', 'revision', 'media_asset_id', 'attached_media_id', 'overlapping_ids')
         read_only_fields = ('id', 'revision', 'attached_media_id', 'overlapping_ids')
     attached_media_id = serializers.SerializerMethodField()
 
@@ -245,7 +245,7 @@ class AdminExperienceSerializer(serializers.ModelSerializer):
 class AdminSkillGroupSerializer(serializers.ModelSerializer):
     class Meta:
         model = SkillGroup
-        fields = ('id', 'profile', 'name', 'slug', 'description', 'position', 'status', 'approved', 'publish_at', 'revision')
+        fields = ('id', 'profile', 'name', 'slug', 'description', 'position', 'status', 'publish_at', 'revision')
         read_only_fields = ('id', 'revision')
 
 
@@ -253,7 +253,7 @@ class AdminSkillSerializer(serializers.ModelSerializer):
     class Meta:
         model = Skill
         fields = ('id', 'profile', 'group', 'name', 'slug', 'description', 'position', 'is_featured',
-                  'status', 'approved', 'publish_at', 'revision')
+                  'status', 'publish_at', 'revision')
         read_only_fields = ('id', 'revision')
 
 
@@ -267,7 +267,7 @@ class AdminCredentialSerializer(serializers.ModelSerializer):
                   'credential_type', 'description', 'achievements', 'verification_status', 'verified_url',
                   'issued_precision', 'issued_year', 'issued_month', 'issued_day',
                   'expires_precision', 'expires_year', 'expires_month', 'expires_day', 'skills',
-                  'status', 'approved', 'publish_at', 'revision', 'media_asset_id', 'attached_media_id')
+                  'status', 'publish_at', 'revision', 'media_asset_id', 'attached_media_id')
         read_only_fields = ('id', 'revision', 'attached_media_id')
     attached_media_id = serializers.SerializerMethodField()
 
@@ -286,7 +286,7 @@ RESOURCES = {
 
 
 def is_public(item):
-    return item.status == 'published' and item.approved and item.publish_at and item.publish_at <= timezone.now()
+    return item.status == 'published' and item.publish_at and item.publish_at <= timezone.now()
 
 
 def validate_relations(profile, values):

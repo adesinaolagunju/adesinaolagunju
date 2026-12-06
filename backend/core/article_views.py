@@ -29,7 +29,7 @@ from .models import Article, Category, Reference, SiteProfile, SiteSettings, Tag
 
 def visible_writing_profile():
     profile = SiteProfile.public.first()
-    settings = SiteSettings.public.filter(profile=profile).first() if profile else None
+    settings = SiteSettings.objects.filter(profile=profile).first() if profile else None
     if not profile or not settings:
         raise Http404
     return profile, settings

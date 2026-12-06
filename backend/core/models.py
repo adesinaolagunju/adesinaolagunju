@@ -152,7 +152,7 @@ class Timestamped(models.Model):
 
 class PublicQuerySet(models.QuerySet):
     def visible(self):
-        return self.filter(status='published', approved=True, publish_at__lte=timezone.now())
+        return self.filter(status='published', publish_at__lte=timezone.now())
 
 
 class PublishedManager(models.Manager.from_queryset(PublicQuerySet)):
@@ -163,15 +163,15 @@ class PublishedManager(models.Manager.from_queryset(PublicQuerySet)):
 class ChildPublishedManager(PublishedManager):
     def get_queryset(self):
         return super().get_queryset().filter(
-            profile__status='published', profile__approved=True, profile__publish_at__lte=timezone.now(),
+            profile__status='published', profile__publish_at__lte=timezone.now(),
         )
 
 
 class SocialPublishedManager(ChildPublishedManager):
     def get_queryset(self):
         return super().get_queryset().filter(
-            profile__site_settings__status='published', profile__site_settings__approved=True,
-            profile__site_settings__publish_at__lte=timezone.now(), profile__site_settings__show_social_links=True,
+            profile__status='published', profile__publish_at__lte=timezone.now(),
+            profile__site_settings__show_social_links=True,
         )
 
 
@@ -181,13 +181,18 @@ class IdentityPublicManager(ChildPublishedManager):
 
 
 class Publication(Timestamped):
+    """Content lifecycle: draft, published or archived, with an optional publish time.
+
+    A published item is public once ``publish_at`` is due (and its parent profile is live).
+    Publishing without a time stamps ``publish_at`` with now, so published content is never
+    silently hidden. A future ``publish_at`` means the item is scheduled.
+    """
     class Status(models.TextChoices):
         DRAFT = 'draft', 'Draft'
         PUBLISHED = 'published', 'Published'
         ARCHIVED = 'archived', 'Archived'
 
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
-    approved = models.BooleanField(default=False)
     publish_at = models.DateTimeField(null=True, blank=True)
     revision = models.PositiveIntegerField(default=1)
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
@@ -198,62 +203,12 @@ class Publication(Timestamped):
         abstract = True
 
     def save(self, *args, **kwargs):
-        """Persist a publication and its invalidation intent in one transaction.
-
-        Bulk updates and raw SQL do not call model save and must not be treated
-        as covered by this mechanism.
-        """
-        db = kwargs.get('using') or router.db_for_write(type(self), instance=self)
-        fields = ['status', 'approved', 'publish_at', 'revision']
-        fields += [name for name in ('slug', 'is_private', 'is_confidential', 'consent') if hasattr(self, name)]
-        if self._meta.model_name == 'galleryentry':
-            fields += ['asset__visibility', 'asset__upload_status', 'asset__resource_type']
-        with transaction.atomic(using=db):
-            previous = type(self)._base_manager.using(db).filter(pk=self.pk).values(*fields).first() if self.pk else None
-            super().save(*args, **kwargs)
-            current = type(self)._base_manager.using(db).filter(pk=self.pk).values(*fields).get()
-
-            def relevant(row):
-                return bool(row and row['status'] == 'published' and row['approved'] and row['publish_at']
-                            and not row.get('is_private', False) and not row.get('is_confidential', False)
-                            and row.get('consent', True)
-                            and row.get('asset__visibility', 'public') == 'public'
-                            and row.get('asset__upload_status', 'ready') == 'ready'
-                            and row.get('asset__resource_type', 'image') == 'image')
-
-            if relevant(previous) or relevant(current):
-                PublicationInvalidationEvent.objects.using(db).create(
-                    content_type=self._meta.model_name, content_id=self.pk,
-                    event_type='updated' if previous else 'created',
-                    previous_slug=(previous.get('slug', '') if relevant(previous) else ''),
-                    current_slug=(current.get('slug', '') if relevant(current) else ''),
-                    revision=current['revision'], categories=[self._meta.model_name],
-                )
-
-
-class PublicationInvalidationEvent(models.Model):
-    """Private durable intent; never stores publication content or credentials."""
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    content_type = models.CharField(max_length=80)
-    content_id = models.PositiveBigIntegerField()
-    event_type = models.CharField(max_length=24)
-    previous_slug = models.SlugField(max_length=120, blank=True)
-    current_slug = models.SlugField(max_length=120, blank=True)
-    revision = models.PositiveIntegerField()
-    categories = models.JSONField(default=list)
-    created_at = models.DateTimeField(auto_now_add=True)
-    status = models.CharField(max_length=16, default='pending', choices=[
-        ('pending', 'Pending'), ('processing', 'Processing'), ('completed', 'Completed'), ('failed', 'Failed')])
-    attempts = models.PositiveIntegerField(default=0)
-    next_retry_at = models.DateTimeField(null=True, blank=True)
-    lease_id = models.UUIDField(null=True, blank=True)
-    lease_expires_at = models.DateTimeField(null=True, blank=True)
-    completed_at = models.DateTimeField(null=True, blank=True)
-    failure_code = models.CharField(max_length=80, blank=True)
-
-    class Meta:
-        indexes = [models.Index(fields=['status', 'next_retry_at', 'created_at'], name='pub_event_due_idx'),
-                   models.Index(fields=['status', 'lease_expires_at'], name='pub_event_lease_idx')]
+        if self.status == self.Status.PUBLISHED and self.publish_at is None:
+            self.publish_at = timezone.now()
+            update_fields = kwargs.get('update_fields')
+            if update_fields is not None and 'publish_at' not in update_fields:
+                kwargs['update_fields'] = list(update_fields) + ['publish_at']
+        super().save(*args, **kwargs)
 
 
 class Slugged(models.Model):
@@ -577,11 +532,9 @@ def visible_project_filter(prefix='project__'):
     now = timezone.now()
     return {
         f'{prefix}status': 'published',
-        f'{prefix}approved': True,
         f'{prefix}publish_at__lte': now,
         f'{prefix}is_confidential': False,
         f'{prefix}profile__status': 'published',
-        f'{prefix}profile__approved': True,
         f'{prefix}profile__publish_at__lte': now,
     }
 
@@ -841,10 +794,8 @@ def visible_article_filter(prefix='article__'):
     now = timezone.now()
     return {
         f'{prefix}status': 'published',
-        f'{prefix}approved': True,
         f'{prefix}publish_at__lte': now,
         f'{prefix}profile__status': 'published',
-        f'{prefix}profile__approved': True,
         f'{prefix}profile__publish_at__lte': now,
     }
 
@@ -998,7 +949,7 @@ class GalleryTag(GalleryTaxonomy):
 class GalleryPublicManager(ChildPublishedManager):
     def get_queryset(self):
         return super().get_queryset().filter(
-            consent=True, asset__visibility='public', asset__upload_status='ready', asset__resource_type='image')
+            asset__visibility='public', asset__upload_status='ready', asset__resource_type='image')
 
 
 class GalleryEntry(Publication):
@@ -1017,7 +968,6 @@ class GalleryEntry(Publication):
     date_day = models.PositiveSmallIntegerField(null=True, blank=True)
     location = models.CharField(max_length=250, blank=True)
     credit = models.CharField(max_length=250, blank=True)
-    consent = models.BooleanField(default=False)
     alt = models.CharField(max_length=250)
     featured = models.BooleanField(default=False)
     position = models.PositiveIntegerField(default=0)
@@ -1036,8 +986,6 @@ class GalleryEntry(Publication):
             raise ValidationError('Album must belong to the same profile.')
         if self.category_id and self.category.profile_id != self.profile_id:
             raise ValidationError('Category must belong to the same profile.')
-        if self.status == 'published' and self.approved and not self.consent:
-            raise ValidationError('Consent is required for publication.')
 
 
 class ProfessionalContent(Publication):

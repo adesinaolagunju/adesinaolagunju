@@ -37,7 +37,7 @@ class PublicDiscoveryView(APIView):
     @extend_schema(exclude=True)
     def get(self, request, slug):
         profile = get_object_or_404(SiteProfile.public, slug=slug)
-        get_object_or_404(SiteSettings.public, profile=profile)
+        get_object_or_404(SiteSettings, profile=profile)
         base = getattr(settings, 'PUBLIC_SITE_URL', '')
         try:
             parsed = urlsplit(base)

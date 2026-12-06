@@ -157,7 +157,7 @@ class AdminSectionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProjectSection
-        fields = ('id', 'kind', 'slug', 'title', 'body', 'position', 'status', 'approved', 'publish_at', 'revision')
+        fields = ('id', 'kind', 'slug', 'title', 'body', 'position', 'status', 'publish_at', 'revision')
         read_only_fields = ('revision',)
 
 
@@ -188,7 +188,7 @@ class AdminProjectMediaSerializer(serializers.ModelSerializer):
 class AdminTechnologySerializer(serializers.ModelSerializer):
     class Meta:
         model = Technology
-        fields = ('id', 'profile', 'name', 'slug', 'position', 'status', 'approved', 'publish_at', 'revision')
+        fields = ('id', 'profile', 'name', 'slug', 'position', 'status', 'publish_at', 'revision')
         read_only_fields = ('id', 'revision')
 
 
@@ -208,7 +208,7 @@ class AdminProjectSerializer(serializers.ModelSerializer):
                   'start_precision', 'start_year', 'start_month', 'start_day',
                   'end_precision', 'end_year', 'end_month', 'end_day', 'is_ongoing',
                   'is_confidential', 'private_note', 'featured', 'featured_order', 'technologies',
-                  'status', 'approved', 'publish_at', 'revision', 'updated_at',
+                  'status', 'publish_at', 'revision', 'updated_at',
                   'sections', 'metrics', 'links', 'project_media', 'cover_asset_id', 'attached_cover_asset_id')
         read_only_fields = ('id', 'revision', 'updated_at', 'attached_cover_asset_id')
 
@@ -233,7 +233,7 @@ class AdminPreviewProjectSerializer(serializers.ModelSerializer):
                   'outcomes', 'lessons', 'start_precision', 'start_year', 'start_month', 'start_day',
                   'end_precision', 'end_year', 'end_month', 'end_day', 'is_ongoing', 'featured',
                   'featured_order', 'technologies', 'cover', 'sections', 'metrics', 'links', 'media',
-                  'related_projects', 'status', 'approved')
+                  'related_projects', 'status')
         read_only_fields = fields
 
     @extend_schema_field(PublicMediaSerializer(allow_null=True))

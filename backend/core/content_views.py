@@ -33,7 +33,7 @@ class ProfileList(generics.ListAPIView):
 
     def get_queryset(self):
         queryset = SiteProfile.public.all().order_by('id').prefetch_related(
-            Prefetch('site_settings', queryset=SiteSettings.public.all(), to_attr='public_settings'),
+            Prefetch('site_settings', queryset=SiteSettings.objects.all(), to_attr='public_settings'),
             Prefetch('social_links', queryset=SocialLink.public.order_by('position', 'id'),
                      to_attr='public_social_links'),
         )
@@ -52,7 +52,7 @@ class ProfileDetail(generics.RetrieveAPIView):
 
     def get_queryset(self):
         return SiteProfile.public.all().prefetch_related(
-            Prefetch('site_settings', queryset=SiteSettings.public.all(), to_attr='public_settings'),
+            Prefetch('site_settings', queryset=SiteSettings.objects.all(), to_attr='public_settings'),
             Prefetch('social_links', queryset=SocialLink.public.order_by('position', 'id'),
                      to_attr='public_social_links'),
         )
@@ -115,7 +115,7 @@ class PublicSiteIdentityView(APIView):
     @extend_schema(responses=PublicSiteIdentitySerializer)
     def get(self, request, slug):
         profile = generics.get_object_or_404(SiteProfile.public, slug=slug)
-        settings = generics.get_object_or_404(SiteSettings.public, profile=profile)
+        settings = generics.get_object_or_404(SiteSettings, profile=profile)  # configuration, not a publication gate
         usages = MediaUsage.objects.filter(
             content_type='core.siteprofile', object_id=profile.pk, role__in=['logo', 'portrait'],
             asset__visibility='public', asset__upload_status='ready',
@@ -153,7 +153,7 @@ class PublicSiteIdentityView(APIView):
 class SocialLinkAdminSerializer(serializers.ModelSerializer):
     class Meta:
         model = SocialLink
-        fields = ('id', 'profile', 'slug', 'label', 'url', 'position', 'status', 'approved', 'publish_at', 'revision')
+        fields = ('id', 'profile', 'slug', 'label', 'url', 'position', 'status', 'publish_at', 'revision')
         read_only_fields = ('id', 'revision')
 
     def validate_url(self, value):
@@ -174,7 +174,6 @@ class SocialLinkWriteSerializer(serializers.Serializer):
     url = serializers.URLField(max_length=500)
     position = serializers.IntegerField(min_value=0, required=False, default=0)
     status = serializers.ChoiceField(choices=SocialLink.Status.choices)
-    approved = serializers.BooleanField()
     publish_at = serializers.DateTimeField(allow_null=True)
 
     def validate_url(self, value):
@@ -333,7 +332,7 @@ class StudioProfilesView(ProtectedView):
 class AdminPreviewIdentitySectionSerializer(serializers.ModelSerializer):
     class Meta:
         model = IdentitySection
-        fields = ('kind', 'slug', 'title', 'body', 'position', 'date_precision', 'year', 'month', 'day', 'status', 'approved', 'is_private', 'publish_at')
+        fields = ('kind', 'slug', 'title', 'body', 'position', 'date_precision', 'year', 'month', 'day', 'status', 'is_private', 'publish_at')
         read_only_fields = fields
 
 
@@ -429,12 +428,12 @@ class ProfileAdminView(ProtectedView):
 
 def settings_data(item):
     if not item:
-        return {'exists': False, 'revision': None, 'status': 'draft', 'approved': False,
+        return {'exists': False, 'revision': None, 'status': 'draft',
                 'publish_at': None, 'show_social_links': True, 'show_resume': False,
                 'contact_email': '', 'show_contact_email': False,
                 'whatsapp_number': '', 'show_whatsapp': False,
                 'location': '', 'show_location': False}
-    return {'exists': True, 'revision': item.revision, 'status': item.status, 'approved': item.approved,
+    return {'exists': True, 'revision': item.revision, 'status': item.status,
             'publish_at': item.publish_at, 'show_social_links': item.show_social_links,
             'show_resume': item.show_resume,
             'contact_email': item.contact_email, 'show_contact_email': item.show_contact_email,
@@ -485,13 +484,8 @@ class ProfileReadinessView(ProtectedView):
         settings = SiteSettings.objects.filter(profile=profile).first()
 
         profile_live = (
-            profile.status == 'published' and profile.approved
+            profile.status == 'published'
             and profile.publish_at is not None and profile.publish_at <= now
-        )
-        settings_exists = settings is not None
-        settings_live = bool(
-            settings_exists and settings.status == 'published' and settings.approved
-            and settings.publish_at is not None and settings.publish_at <= now
         )
 
         configured_slug = os.environ.get('SITE_PROFILE_SLUG', '').strip()
@@ -518,14 +512,8 @@ class ProfileReadinessView(ProtectedView):
             {
                 'key': 'profile_published',
                 'ok': profile_live,
-                'label': 'Profile is published, approved, and due',
-                'fix': 'Set profile status to published, turn approved on, and set a publish time that is now or in the past.',
-            },
-            {
-                'key': 'settings_published',
-                'ok': settings_live,
-                'label': 'Site settings exist and are published, approved, and due',
-                'fix': 'Create site settings if missing, then set status to published, turn approved on, and set a due publish time.',
+                'label': 'Profile is published and due',
+                'fix': 'Set profile status to published. Leave the publish time empty to publish now, or set a time that is now or in the past.',
             },
             {
                 'key': 'site_profile_slug',
@@ -538,7 +526,7 @@ class ProfileReadinessView(ProtectedView):
                 'key': 'public_identity',
                 'ok': public_identity_count > 0,
                 'label': 'At least one public identity section exists',
-                'fix': 'Create an identity section that is published, approved, due, and not private.',
+                'fix': 'Create an identity section that is published, due, and not private.',
                 'public_identity_count': public_identity_count,
             },
             {
@@ -551,7 +539,7 @@ class ProfileReadinessView(ProtectedView):
                 'key': 'public_social_links',
                 'ok': social_public > 0,
                 'label': 'Public social links are available',
-                'fix': 'Add social links and make sure they are published, approved, due, and site settings allow showing social links.',
+                'fix': 'Add social links and make sure they are published and due, and that site settings allow showing social links.',
                 'social_links_total': social_total,
                 'social_links_public': social_public,
             },

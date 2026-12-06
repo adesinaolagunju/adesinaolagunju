@@ -20,7 +20,7 @@ from .models import Album, ContentAudit, GalleryCategory, GalleryEntry, GalleryT
 class GalleryTaxonomySerializer(serializers.ModelSerializer):
     class Meta:
         model = Album
-        fields = ('id', 'profile', 'name', 'slug', 'position', 'status', 'approved', 'publish_at', 'revision')
+        fields = ('id', 'profile', 'name', 'slug', 'position', 'status', 'publish_at', 'revision')
         read_only_fields = ('id', 'revision')
 
 
@@ -38,8 +38,8 @@ class GalleryEntrySerializer(serializers.ModelSerializer):
     class Meta:
         model = GalleryEntry
         fields = ('id', 'profile', 'asset', 'album', 'category', 'tags', 'title', 'slug', 'caption', 'story',
-                  'date_precision', 'date_year', 'date_month', 'date_day', 'location', 'credit', 'consent',
-                  'alt', 'featured', 'position', 'status', 'approved', 'publish_at', 'revision')
+                  'date_precision', 'date_year', 'date_month', 'date_day', 'location', 'credit',
+                  'alt', 'featured', 'position', 'status', 'publish_at', 'revision')
         read_only_fields = ('id', 'revision')
 
 
@@ -88,7 +88,7 @@ class PublicGallerySerializer(serializers.Serializer):
 
 def public_profile():
     profile = SiteProfile.public.first()
-    if not profile or not SiteSettings.public.filter(profile=profile).exists():
+    if not profile:
         from django.http import Http404
         raise Http404
     return profile
@@ -159,8 +159,8 @@ def save_entry(actor, values, item=None):
         raise ValidationError('Tags must belong to the same profile.')
     if item.asset.upload_status != 'ready' or item.asset.resource_type != 'image':
         raise ValidationError('Choose a ready image.')
-    if item.status == 'published' and item.approved and item.asset.visibility != 'public':
-        raise ValidationError('Publishing requires a public asset.')
+    if item.status == 'published' and item.asset.visibility != 'public':
+        raise ValidationError('Make this photo public before publishing it.')
     try:
         item.full_clean()
     except DjangoValidationError as exc:
@@ -323,5 +323,6 @@ class GalleryAdminBatch(ProtectedView):
             else:
                 if request.data.get('confirm') is not True:
                     raise ValidationError('Explicit confirmation is required.')
-                save_entry(request.user, {'status': 'published', 'approved': True, 'publish_at': timezone.now()}, item)
+                # Publish now only when no time is set; a scheduled time is kept.
+                save_entry(request.user, {'status': 'published', 'publish_at': item.publish_at or timezone.now()}, item)
         return private({'results': GalleryEntrySerializer([locked[i] for i in ids], many=True).data})

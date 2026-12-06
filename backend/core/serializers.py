@@ -43,7 +43,7 @@ class PublicProfileSerializer(serializers.ModelSerializer):
     @extend_schema_field(PublicSettingsSerializer(allow_null=True))
     def get_settings(self, obj):
         settings = obj.public_settings if hasattr(obj, 'public_settings') else \
-            SiteSettings.public.filter(profile=obj).first()
+            SiteSettings.objects.filter(profile=obj).first()
         return PublicSettingsSerializer(settings).data if settings else None
 
     @extend_schema_field(PublicSocialLinkSerializer(many=True))
@@ -56,7 +56,7 @@ class PublicProfileSerializer(serializers.ModelSerializer):
 class ProfilePreviewSerializer(serializers.ModelSerializer):
     class Meta:
         model = SiteProfile
-        fields = ('id', 'slug', 'display_name', 'headline', 'bio', 'status', 'approved', 'publish_at', 'revision')
+        fields = ('id', 'slug', 'display_name', 'headline', 'bio', 'status', 'publish_at', 'revision')
         read_only_fields = fields
 
 
@@ -67,7 +67,6 @@ class ProfileUpdateSerializer(serializers.Serializer):
     headline = serializers.CharField(max_length=250, allow_blank=True, required=False)
     bio = serializers.CharField(allow_blank=True, required=False)
     status = serializers.ChoiceField(choices=SiteProfile.Status.choices, required=False)
-    approved = serializers.BooleanField(required=False)
     publish_at = serializers.DateTimeField(allow_null=True, required=False)
 
 

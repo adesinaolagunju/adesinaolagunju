@@ -47,7 +47,7 @@ class PublicSearchView(APIView):
         if not q:
             return Response(response, headers={'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow'})
         profile = SiteProfile.public.first()
-        if not profile or not SiteSettings.public.filter(profile=profile).exists():
+        if not profile:
             return Response(response, headers={'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow'})
         results = []
         for model, group, title, body, href in SOURCES:

@@ -49,7 +49,7 @@ class PublicServiceListSerializer(serializers.Serializer):
 
 def public_data(model, serializer):
     profile = SiteProfile.public.first()
-    if not profile or not SiteSettings.public.filter(profile=profile).exists():
+    if not profile:
         raise Http404
     items = model.public.filter(profile=profile).order_by('position', 'id')[:500]
     return Response({'results': serializer(items, many=True).data}, headers={'Cache-Control': 'no-store'})
@@ -78,7 +78,7 @@ def serializer_for(kind):
         class Meta:
             model = MODELS[kind]
             fields = ('id', 'profile') + PUBLIC_FIELDS[kind] + (('private_note',) if kind == 'influences' else ()) + (
-                'status', 'approved', 'publish_at', 'revision')
+                'status', 'publish_at', 'revision')
             read_only_fields = ('id', 'revision')
     return AdminSerializer
 
