@@ -27,7 +27,7 @@ test("a published case study edit is reflected on its public detail page", async
   const state = await (await request.get("http://127.0.0.1:14201/__e2e/state")).json();
   expect(state.projects.find((item: { id: number }) => item.id === project.id)?.title).toBe(editedTitle);
 
-  await page.goto(`/portfolio/${slug}`);
+  await page.goto(`/work/${slug}`);
   await expect(page.getByRole("heading", { name: editedTitle })).toBeVisible();
   await expect(page.getByText("PRIVATE FIXTURE NOTE")).toHaveCount(0);
   expect(project.revision).toBeGreaterThan(0);

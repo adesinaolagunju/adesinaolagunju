@@ -15,6 +15,7 @@ const state = {
   nextArticleId: 10, nextProjectId: 10, nextEntryId: 10, nextMediaId: 10,
   categories: [{ id: 1, slug: "essays", name: "Essays", description: "Fixture category", position: 0 }],
   tags: [{ id: 1, slug: "fixture", name: "Fixture", description: "", position: 0 }],
+  albums: [{ id: 1, slug: "fixture-album", name: "Fixture album", description: "Fixture album description.", position: 0, status: "published", publish_at: "2020-01-01T00:00:00Z", revision: 1 }],
   technologies: [{ id: 1, slug: "django", name: "Django", position: 0 }],
   profiles: [{ id: 1, slug: "fixture", display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", ...published, revision: 1 }],
   articles: [{
@@ -42,7 +43,7 @@ const state = {
   galleryEntries: [{
     id: 1, profile: 1, asset: 1, title: "Fixture photograph", slug: "fixture-photograph",
     alt: "Fixture image", caption: "Fixture caption", story: "Fixture story", location: "", credit: "",
-    album: null, category: null, tags: [], date_precision: "", date_year: null,
+    album: 1, date_precision: "", date_year: null,
     date_month: null, date_day: null, featured: false, position: 0, ...published, revision: 1,
   }],
 };
@@ -71,10 +72,10 @@ function page(results) {
 }
 
 function publicArticle(item) {
-  const category = state.categories.find((entry) => entry.id === item.category) ?? null;
+  const topic = state.categories.find((entry) => entry.id === item.category) ?? null;
   return {
     slug: item.slug, title: item.title, subtitle: item.subtitle, excerpt: item.excerpt,
-    category, tags: (item.tags ?? []).map((id) => state.tags.find((tag) => tag.id === id)).filter(Boolean),
+    topic, tags: (item.tags ?? []).map((id) => state.tags.find((tag) => tag.id === id)).filter(Boolean),
     published_at: item.publish_at, reading_time: item.reading_time, featured: item.featured,
     featured_order: item.featured_order, cover: null,
     body: item.body, body_schema_version: item.body_schema_version,
@@ -114,9 +115,11 @@ function assetIsPublic(entry) {
 
 function publicEntry(entry) {
   const asset = state.media.find((item) => item.id === entry.asset);
+  const album = state.albums.find((item) => item.id === entry.album);
   return {
     slug: entry.slug, title: entry.title, alt: entry.alt, caption: entry.caption, story: entry.story,
     url: asset?.url ?? image("b").url, width: asset?.width ?? 1200, height: asset?.height ?? 800,
+    album: album ? { name: album.name, slug: album.slug } : null,
     date_precision: entry.date_precision ?? "", date_year: entry.date_year ?? null,
     date_month: entry.date_month ?? null, date_day: entry.date_day ?? null,
     location: entry.location, credit: entry.credit,
@@ -173,8 +176,8 @@ const backend = createServer(async (req, res) => {
   if (pathname === "/api/v1/public/site-settings/fixture") {
     return json(res, {
       slug: "fixture", display_name: "Fixture author", headline: "Fixture headline",
-      navigation: ["about", "experience", "education", "skills", "certifications", "resume", "portfolio",
-        "writing", "gallery", "initiatives", "teaching", "speaking", "media", "influences", "services", "contact"],
+      navigation: ["about", "experience", "education", "skills", "certifications", "resume", "work",
+        "insights", "gallery", "initiatives", "teaching", "speaking", "media", "influences", "services", "contact"],
       social_links: [{ label: "Fixture social", url: "https://example.test/profile" }],
     });
   }
@@ -200,29 +203,17 @@ const backend = createServer(async (req, res) => {
       initiatives: [], programmes: [], milestones: [], philosophy: null, enquiry_url: "/contact",
     });
   }
-  if (pathname === "/api/v1/public/writing") {
-    return json(res, {
-      slug: "fixture", display_name: "Fixture author", headline: "Fixture writing",
-      navigation: ["writing"], categories: state.categories, tags: state.tags,
-      article_count: state.articles.length, active_category: "", active_tag: "", search: "",
-      articles: state.articles.filter((item) => item.status === "published").map(publicArticle),
-    });
-  }
-  if (pathname === "/api/v1/public/writing/taxonomy") {
-    return json(res, { slug: "fixture", display_name: "Fixture author", navigation: ["writing"], categories: state.categories, tags: state.tags, article_count: state.articles.length });
-  }
-  const writingDetail = pathname.match(/^\/api\/v1\/public\/writing\/([a-z0-9-]+)$/);
-  if (writingDetail) {
-    const item = state.articles.find((entry) => entry.slug === writingDetail[1] && entry.status === "published");
-    return item ? json(res, publicArticle(item)) : json(res, { detail: "Not found." }, 404);
-  }
-  const archive = pathname.match(/^\/api\/v1\/public\/articles\/(category|tag)\/([a-z0-9-]+)$/);
+  const archive = pathname.match(/^\/api\/v1\/public\/articles\/(topic|tag)\/([a-z0-9-]+)$/);
   if (pathname === "/api/v1/public/articles" || archive) {
     let items = state.articles.filter((item) => item.status === "published");
     if (emptyLists.enabled) items = [];
-    if (archive?.[1] === "category") items = items.filter((item) => state.categories.find((c) => c.id === item.category)?.slug === archive[2]);
+    if (archive?.[1] === "topic") items = items.filter((item) => state.categories.find((c) => c.id === item.category)?.slug === archive[2]);
     if (archive?.[1] === "tag") items = items.filter((item) => item.tags.some((id) => state.tags.find((tag) => tag.id === id)?.slug === archive[2]));
-    return json(res, { ...page(items.map(publicArticle)), categories: state.categories, tags: state.tags });
+    return json(res, { ...page(items.map(publicArticle)), topics: state.categories, tags: state.tags });
+  }
+  if (pathname === "/api/v1/public/articles/index") {
+    const published = emptyLists.enabled ? [] : state.articles.filter((item) => item.status === "published").map(publicArticle);
+    return json(res, { results: published.slice(0, 500), topics: state.categories, tags: state.tags });
   }
   const articleDetail = pathname.match(/^\/api\/v1\/public\/articles\/([a-z0-9-]+)$/);
   if (articleDetail) {
@@ -232,8 +223,19 @@ const backend = createServer(async (req, res) => {
   if (pathname === "/api/v1/public/gallery") {
     return json(res, {
       entries: emptyLists.enabled ? [] : state.galleryEntries.filter((entry) => entry.status === "published" && assetIsPublic(entry)).map(publicEntry),
-      categories: [{ slug: "places", name: "Places" }], albums: [{ slug: "fixture-album", name: "Fixture album" }],
+      albums: state.albums.filter((album) => album.status === "published").map((album) => ({ slug: album.slug, name: album.name })),
     });
+  }
+  if (pathname === "/api/v1/public/gallery/albums") {
+    return json(res, state.albums.filter((album) => album.status === "published" && state.galleryEntries.some((entry) => entry.album === album.id && entry.status === "published" && assetIsPublic(entry)))
+      .map((album) => ({ slug: album.slug, name: album.name, description: album.description, position: album.position })));
+  }
+  const albumDetail = pathname.match(/^\/api\/v1\/public\/gallery\/albums\/([a-z0-9-]+)$/);
+  if (albumDetail) {
+    const album = state.albums.find((item) => item.slug === albumDetail[1] && item.status === "published");
+    const entries = album ? state.galleryEntries.filter((entry) => entry.album === album.id && entry.status === "published" && assetIsPublic(entry)).map(publicEntry) : [];
+    if (!album || entries.length === 0) return json(res, { detail: "Not found." }, 404);
+    return json(res, { album: { slug: album.slug, name: album.name, description: album.description, position: album.position }, entries });
   }
   const galleryDetail = pathname.match(/^\/api\/v1\/public\/gallery\/([a-z0-9-]+)$/);
   if (galleryDetail) {
@@ -248,7 +250,7 @@ const backend = createServer(async (req, res) => {
     if (technology) projects = projects.filter((item) => item.technologies.includes(Number(technology)));
     return json(res, {
       slug: "fixture", display_name: "Fixture author", headline: "Fixture portfolio",
-      navigation: ["portfolio"], categories: ["Platform", "Security", "Data"], technologies: state.technologies,
+      navigation: ["work"], categories: ["Platform", "Security", "Data"], technologies: state.technologies,
       active_category: category, active_technology: technology, projects: projects.map(publicProject),
     });
   }
@@ -262,9 +264,9 @@ const backend = createServer(async (req, res) => {
     state.searches.push(query);
     const results = [
       ...state.articles.filter((item) => item.status === "published" && `${item.title} ${item.excerpt}`.toLowerCase().includes(query))
-        .map((item) => ({ group: "Writing", title: item.title, snippet: item.excerpt, url: `/articles/${item.slug}` })),
+        .map((item) => ({ group: "Writing", title: item.title, snippet: item.excerpt, url: `/insights/${item.slug}` })),
       ...state.projects.filter((item) => item.status === "published" && `${item.title} ${item.summary}`.toLowerCase().includes(query))
-        .map((item) => ({ group: "Portfolio", title: item.title, snippet: item.summary, url: `/portfolio/${item.slug}` })),
+        .map((item) => ({ group: "Portfolio", title: item.title, snippet: item.summary, url: `/work/${item.slug}` })),
     ].slice(0, 20);
     return json(res, { query, page: 1, page_size: 20, count: results.length, results });
   }
@@ -287,11 +289,17 @@ const backend = createServer(async (req, res) => {
   if (pathname === "/api/v1/public/discovery/fixture") {
     const origin = "http://127.0.0.1:14200";
     const records = [
+      ...state.albums.filter((album) => album.status === "published" && state.galleryEntries.some((entry) => entry.album === album.id && entry.status === "published")).map((album) => ({
+        id: `album-${album.id}`, kind: "album", title: album.name, summary: album.description, url: `${origin}/gallery/albums/${album.slug}`,
+        published: "2026-01-01T00:00:00Z", updated: "2026-01-01T00:00:00Z" })),
+      ...state.categories.filter((topic) => state.articles.some((item) => item.status === "published" && item.category === topic.id)).map((topic) => ({
+        id: `topic-${topic.id}`, kind: "topic", title: topic.name, summary: topic.description, url: `${origin}/topics/${topic.slug}`,
+        published: "2026-01-01T00:00:00Z", updated: "2026-01-01T00:00:00Z" })),
       ...state.articles.filter((item) => item.status === "published").map((item) => ({
-        id: `article-${item.id}`, kind: "article", title: item.title, summary: item.excerpt, url: `${origin}/articles/${item.slug}`,
+        id: `article-${item.id}`, kind: "article", title: item.title, summary: item.excerpt, url: `${origin}/insights/${item.slug}`,
         published: item.publish_at ?? item.updated_at, updated: item.updated_at })),
       ...state.projects.filter((item) => item.status === "published").map((item) => ({
-        id: `project-${item.id}`, kind: "project", title: item.title, summary: item.summary, url: `${origin}/portfolio/${item.slug}`,
+        id: `project-${item.id}`, kind: "project", title: item.title, summary: item.summary, url: `${origin}/work/${item.slug}`,
         published: item.publish_at ?? "2026-01-01T00:00:00Z", updated: "2026-01-01T00:00:00Z" })),
       ...state.galleryEntries.filter((item) => item.status === "published").map((item) => ({
         id: `gallery-${item.id}`, kind: "gallery", title: item.title, summary: item.caption, url: `${origin}/gallery/${item.slug}`,
@@ -426,7 +434,7 @@ const backend = createServer(async (req, res) => {
       title: body.title ?? "Untitled entry", slug: body.slug ?? `entry-${state.nextEntryId}`,
       alt: body.alt ?? "Fixture image", caption: body.caption ?? "", story: body.story ?? "",
       location: body.location ?? "", credit: body.credit ?? "",
-      album: null, category: null, tags: [], date_precision: "", date_year: null, date_month: null,
+      album: null, date_precision: "", date_year: null, date_month: null,
       date_day: null, featured: false, position: 0, status: "draft", publish_at: null, revision: 1 };
     state.galleryEntries.push(item);
     return json(res, item, 201);
@@ -446,7 +454,7 @@ const backend = createServer(async (req, res) => {
     for (const item of state.galleryEntries) if (ids.includes(item.id)) Object.assign(item, published, { revision: item.revision + 1 });
     return json(res, { updated: ids.length });
   }
-  if (pathname === "/api/v1/admin/gallery/albums" || pathname === "/api/v1/admin/gallery/categories" || pathname === "/api/v1/admin/gallery/tags") {
+  if (pathname === "/api/v1/admin/gallery/albums") {
     return req.method === "POST" ? json(res, { id: 2, slug: "fixture-taxonomy", name: "Fixture taxonomy" }, 201) : json(res, page([]));
   }
 

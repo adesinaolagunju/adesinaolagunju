@@ -30,9 +30,9 @@ test.describe("public responses during an outage", () => {
     const pages: [string, string][] = [
       ["/", "Fixture author"],
       ["/about", "Fixture author"],
-      ["/articles/fixture-article", "Fixture article"],
+      ["/insights/fixture-article", "Fixture article"],
       ["/gallery/fixture-photograph", "Fixture photograph"],
-      ["/portfolio/fixture-project", "Fixture project"],
+      ["/work/fixture-project", "Fixture project"],
     ];
     for (const [path, marker] of pages) {
       const started = Date.now();
@@ -53,9 +53,9 @@ test.describe("unknown items and empty states", () => {
 
   test("an unknown article, photo or case study shows visible copy with links to Home and the parent section", async ({ page }) => {
     const cases: [string, string][] = [
-      ["/articles/no-such-article-e2e", "/articles"],
+      ["/insights/no-such-article-e2e", "/insights"],
       ["/gallery/no-such-photo-e2e", "/gallery"],
-      ["/portfolio/no-such-project-e2e", "/portfolio"],
+      ["/work/no-such-project-e2e", "/work"],
     ];
     for (const [path, parent] of cases) {
       await page.goto(path);
@@ -68,12 +68,12 @@ test.describe("unknown items and empty states", () => {
     }
   });
 
-  test("with nothing published, /articles and /gallery show the empty state with HTTP 200", async ({ page, request }) => {
+  test("with nothing published, /insights and /gallery show the empty state with HTTP 200", async ({ page, request }) => {
     await signIn(page);
     await setFixture(request, "/__fixture/empty", { enabled: true });
     await touchPublicCache(page, request);
 
-    const articles = await page.request.get("/articles");
+    const articles = await page.request.get("/insights");
     expect(articles.status()).toBe(200);
     expect(await articles.text()).toContain("No public articles match these filters.");
 

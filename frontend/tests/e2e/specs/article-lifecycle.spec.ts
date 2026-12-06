@@ -17,7 +17,7 @@ test("article create, publish, edit, and archive are reflected on public pages",
   expect(created.status).toBe(201);
   const article = created.data as Article;
 
-  const draftPage = await page.request.get(`/articles/${slug}`);
+  const draftPage = await page.request.get(`/insights/${slug}`);
   expect(draftPage.status()).toBe(200);
   expect(await draftPage.text()).not.toContain(title);
 
@@ -25,7 +25,7 @@ test("article create, publish, edit, and archive are reflected on public pages",
     expected_revision: article.revision,
   });
   expect(published.status).toBe(200);
-  await page.goto(`/articles/${slug}`);
+  await page.goto(`/insights/${slug}`);
   await expect(page.getByRole("heading", { name: title }).first()).toBeVisible();
   await expect(page.getByText("PRIVATE FIXTURE NOTE")).toHaveCount(0);
 
@@ -35,14 +35,14 @@ test("article create, publish, edit, and archive are reflected on public pages",
     title: editedTitle,
   });
   expect(edited.status).toBe(200);
-  await page.goto(`/articles/${slug}`);
+  await page.goto(`/insights/${slug}`);
   await expect(page.getByRole("heading", { name: editedTitle }).first()).toBeVisible();
 
   const archived = await studioFetch<Article>(page, `/api/studio/writing-articles/${article.id}`, "DELETE", {
     expected_revision: (edited.data as Article).revision,
   });
   expect(archived.status).toBe(200);
-  const archivedPage = await page.request.get(`/articles/${slug}`);
+  const archivedPage = await page.request.get(`/insights/${slug}`);
   expect(archivedPage.status()).toBe(200);
   expect(await archivedPage.text()).not.toContain(editedTitle);
 });
