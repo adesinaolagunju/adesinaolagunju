@@ -1,0 +1,127 @@
+"""Phase 5b: initiative stage, service fields and privacy, contact enquiry type and notification subject."""
+import io
+import json
+import uuid
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.test import TestCase, override_settings
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from core.authentication import issue_token
+from core.models import AdminSession, ContactMessage, Initiative, Project, Service, SiteProfile
+from tests.helpers import publish_site_settings
+
+
+def _profile(owner, slug='fixture'):
+    now = timezone.now()
+    profile = SiteProfile.objects.create(owner=owner, slug=slug, display_name='Fixture', status='published',
+                                         publish_at=now - timedelta(days=1))
+    publish_site_settings(profile=profile, status='published', publish_at=now - timedelta(days=1))
+    return profile
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'], CLOUDINARY_CLOUD_NAME='fixture')
+class InitiativeStageTests(TestCase):
+    def setUp(self):
+        self.owner = get_user_model().objects.create_superuser(username='stage-owner', password='fixture')
+        self.profile = _profile(self.owner)
+        self.pub = {'status': 'published', 'publish_at': timezone.now() - timedelta(days=1)}
+
+    def test_stage_defaults_to_active_and_is_public(self):
+        Initiative.objects.create(owner=self.owner, profile=self.profile, title='Default', slug='default', **self.pub)
+        Initiative.objects.create(owner=self.owner, profile=self.profile, title='Lab', slug='lab',
+                                  stage='experiment', **self.pub)
+        payload = self.client.get('/api/v1/public/professional/initiatives').json()
+        stages = {item['slug']: item['stage'] for item in payload['results']}
+        self.assertEqual(stages, {'default': 'active', 'lab': 'experiment'})
+
+    def test_unknown_stage_is_rejected(self):
+        item = Initiative(owner=self.owner, profile=self.profile, title='Bad', slug='bad', stage='someday')
+        with self.assertRaises(Exception):
+            item.full_clean()
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'], CLOUDINARY_CLOUD_NAME='fixture')
+class ServicePayloadTests(TestCase):
+    def setUp(self):
+        self.owner = get_user_model().objects.create_superuser(username='service-owner', password='fixture')
+        self.profile = _profile(self.owner)
+        self.pub = {'status': 'published', 'publish_at': timezone.now() - timedelta(days=1)}
+        self.public_project = Project.objects.create(profile=self.profile, owner=self.owner, slug='public-case',
+                                                     title='Public case', category='Work', role='Dev', **self.pub)
+        self.private_project = Project.objects.create(profile=self.profile, owner=self.owner, slug='secret-case',
+                                                      title='Confidential case', category='Work', role='Dev',
+                                                      is_confidential=True, **self.pub)
+        self.service = Service.objects.create(
+            owner=self.owner, profile=self.profile, name='Web build', slug='web-build', available=True,
+            contribution='Summary of the work.', deliverables='Design\nBuild\n\nHandover',
+            technologies='Django\nNext.js', enquiry_type='web_project',
+            enquiry_url='https://example.com/enquiry', **self.pub)
+        self.service.related_projects.set([self.public_project, self.private_project])
+        Service.objects.create(owner=self.owner, profile=self.profile, name='Draft service', slug='draft-service',
+                               available=True, **{'status': 'draft'})
+
+    def test_only_published_services_with_public_related_projects(self):
+        response = self.client.get('/api/v1/public/services')
+        self.assertEqual(response.status_code, 200)
+        results = response.json()['results']
+        self.assertEqual([item['slug'] for item in results], ['web-build'])
+        item = results[0]
+        self.assertEqual(item['summary'], 'Summary of the work.')
+        self.assertEqual(item['deliverables'], ['Design', 'Build', 'Handover'])
+        self.assertEqual(item['technologies'], ['Django', 'Next.js'])
+        self.assertEqual(item['related_projects'], [{'title': 'Public case', 'slug': 'public-case'}])
+        self.assertEqual(item['enquiry_type'], 'web_project')
+        self.assertNotIn('Confidential', json.dumps(response.json()))
+
+    def test_admin_refuses_related_projects_from_another_profile(self):
+        other = _profile(self.owner, slug='other')
+        foreign = Project.objects.create(profile=other, owner=self.owner, slug='foreign', title='Foreign',
+                                         category='Work', role='Dev', **self.pub)
+        from core.authentication import issue_token as _token
+        session = AdminSession.objects.create(user=self.owner, expires_at=timezone.now() + timedelta(days=1))
+        headers = {'HTTP_X_INTERNAL_AUTH': settings.INTERNAL_AUTH_SECRET,
+                   'HTTP_AUTHORIZATION': 'Bearer ' + _token(session, 'access')}
+        payload = {'profile': self.profile.pk, 'name': 'Mixed', 'slug': 'mixed', 'available': False,
+                   'related_projects': [foreign.pk], 'enquiry_type': 'other', 'status': 'draft', 'publish_at': None}
+        response = APIClient().post('/api/v1/admin/editorial/services', payload, format='json', **headers)
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertFalse(Service.objects.filter(slug='mixed').exists())
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'], RESEND_API_KEY='fixture-key', DEFAULT_FROM_EMAIL='sender@example.com',
+                   CONTACT_RECEIVER_EMAIL='recipient@example.com')
+class ContactEnquiryTypeTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.data = {'submission_key': str(uuid.uuid4()), 'name': 'Fixture sender', 'email': 'visitor@example.com',
+                     'subject': 'Fixture subject', 'message': 'Illustrative fixture message.', 'consent': True, 'website': ''}
+
+    def submit(self, data):
+        return self.client.post('/api/v1/public/contact', data, content_type='application/json')
+
+    @patch('core.contact_views.urllib.request.urlopen')
+    def test_enquiry_type_is_stored_and_sets_the_email_subject(self, send):
+        send.return_value.__enter__.return_value = io.BytesIO(b'{"id":"fixture-delivery"}')
+        self.assertEqual(self.submit({**self.data, 'enquiry_type': 'mobile_app'}).status_code, 202)
+        self.assertEqual(ContactMessage.objects.get().enquiry_type, 'mobile_app')
+        request = send.call_args.args[0]
+        self.assertEqual(json.loads(request.data)['subject'], '[Mobile app] New enquiry from Fixture sender')
+
+    @patch('core.contact_views.urllib.request.urlopen')
+    def test_missing_enquiry_type_defaults_to_other(self, send):
+        send.return_value.__enter__.return_value = io.BytesIO(b'{"id":"fixture-delivery"}')
+        self.assertEqual(self.submit(self.data).status_code, 202)
+        self.assertEqual(ContactMessage.objects.get().enquiry_type, 'other')
+        self.assertIn('[Other] New enquiry from', json.loads(send.call_args.args[0].data)['subject'])
+
+    @patch('core.contact_views.urllib.request.urlopen')
+    def test_unknown_enquiry_type_is_rejected(self, send):
+        self.assertEqual(self.submit({**self.data, 'enquiry_type': 'spam'}).status_code, 400)
+        self.assertFalse(ContactMessage.objects.exists())
+        send.assert_not_called()
