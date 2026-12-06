@@ -269,8 +269,7 @@ function InsightsEditorBody({ id }: { id?: number }) {
             onError={(message) => setFormError(message)} />
           {errors.body?.[0] && <p role="alert" className="text-sm text-red-700">{errors.body[0]}</p>}
         </div>
-        <Toggle label="Schedule for later" hint="Set a time below and use Schedule in the action bar, or leave empty to publish now." checked={form.publish_local !== ""} onChange={(value) => { if (!value) set("publish_local", ""); }} />
-        <TextField label="Publish at (local time)" type="datetime-local" value={form.publish_local} onChange={(event) => set("publish_local", event.target.value)} error={errors.publish_at?.[0]} />
+        <TextField label="Publish at (local time)" type="datetime-local" hint="Leave empty to publish now. Set a future time and use Schedule… to go live later." value={form.publish_local} onChange={(event) => set("publish_local", event.target.value)} error={errors.publish_at?.[0]} />
 
         <MoreOptions>
           <SlugField title={form.title} value={form.slug} manual={manualSlug} error={errors.slug?.[0]}
