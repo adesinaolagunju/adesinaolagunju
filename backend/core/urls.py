@@ -11,6 +11,7 @@ from .home_views import PublicHomepageView
 from .search_views import PublicSearchView
 from .seo_views import PublicStructuredIdentityView
 from .knowledge_views import PublicDiscoveryView
+from .attention_views import AttentionView
 from .contact_views import ContactSubmitView, ContactInboxView, ContactInboxDetailView, ContactRetryView
 from .professional_views import PublicProfessionalList, ProfessionalAdminList, ProfessionalAdminDetail
 from .influences_views import PublicInfluenceView, PublicServiceView, EditorialAdminList, EditorialAdminDetail
@@ -92,6 +93,7 @@ admin_patterns = ([
     path('media', MediaListView.as_view(), name='media-list'),
     path('media/<int:pk>', MediaDetailView.as_view(), name='media-detail'),
     path('media/<int:pk>/visibility', MediaVisibilityView.as_view(), name='media-visibility'),
+    path('attention', AttentionView.as_view(), name='attention'),
     path('contact/messages', ContactInboxView.as_view(), name='contact-inbox'),
     path('contact/messages/<int:pk>', ContactInboxDetailView.as_view(), name='contact-message'),
     path('contact/messages/<int:pk>/retry', ContactRetryView.as_view(), name='contact-retry'),
