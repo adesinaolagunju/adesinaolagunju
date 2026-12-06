@@ -22,6 +22,7 @@ const state = {
     { id: 5, profile: 1, kind: "chapter", slug: "private-note", title: "PRIVATE CHAPTER", body: "SECRET IDENTITY BODY", position: 1, is_private: true, status: "published", revision: 1, date_precision: "", year: null, month: null, day: null },
   ],
   nextIdentityId: 10,
+  nextTechnologyId: 10,
   nextArticleId: 10, nextProjectId: 10, nextEntryId: 10, nextMediaId: 10,
   categories: [{ id: 1, slug: "essays", name: "Essays", description: "Fixture category", position: 0 }],
   tags: [{ id: 1, slug: "fixture", name: "Fixture", description: "", position: 0 }],
@@ -112,6 +113,8 @@ function publicProject(item) {
     featured: item.featured, featured_order: item.featured_order,
     technologies: (item.technologies ?? []).map((id) => state.technologies.find((tech) => tech.id === id)).filter(Boolean),
     cover: item.cover,
+    sections: (item.sections ?? []).filter((section) => section.status !== "draft").map((section) => ({
+      kind: section.kind, slug: section.slug, title: section.title, body: section.body, position: section.position ?? 0 })),
   };
 }
 
@@ -467,7 +470,13 @@ const backend = createServer(async (req, res) => {
     return req.method === "POST" ? json(res, { ...state.tags[0], id: state.tags.length + 1 }, 201) : json(res, page(state.tags));
   }
   if (pathname === "/api/v1/admin/portfolio/technologies") {
-    return req.method === "POST" ? json(res, { ...state.technologies[0], id: state.technologies.length + 1 }, 201) : json(res, page(state.technologies));
+    if (req.method === "POST") {
+      const body = await readBody(req);
+      const tech = { id: state.nextTechnologyId++, slug: body.slug ?? "tech", name: body.name ?? "Technology", position: body.position ?? 0, status: body.status ?? "published", revision: 1 };
+      state.technologies.push(tech);
+      return json(res, tech, 201);
+    }
+    return json(res, page(state.technologies));
   }
   if (pathname === "/api/v1/admin/writing/articles" && req.method === "POST") {
     const body = await readBody(req);

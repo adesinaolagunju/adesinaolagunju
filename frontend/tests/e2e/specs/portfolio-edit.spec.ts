@@ -15,18 +15,12 @@ test("a published case study edit is reflected on its public detail page", async
   expect(created.status).toBe(201);
   const project = created.data as Project;
 
-  await page.goto("/admin/profiles/1/portfolio");
-  await expect(page).toHaveURL(/\/admin\/work$/);
-  await expect(page.getByRole("heading", { name: "Portfolio case studies" })).toBeVisible();
-  // exact: the "Delete permanently: <title>" button also contains the title
-  await page.getByRole("button", { name: title, exact: true }).click();
-  // Selecting another case study asks before discarding edits (the Studio dialog, not a browser prompt).
-  const discard = page.getByRole("dialog").getByRole("button", { name: "Discard", exact: true });
-  if (await discard.isVisible({ timeout: 1_000 }).catch(() => false)) await discard.click();
+  await page.goto("/admin/work");
+  await page.getByRole("link", { name: title, exact: true }).click();
   const editedTitle = `${title} edited`;
-  await page.getByLabel("Title").fill(editedTitle);
-  await page.getByRole("button", { name: "Save case study" }).click();
-  await expect(page.getByText(/^Saved\./)).toBeVisible();
+  await page.getByLabel(/^Title/).fill(editedTitle);
+  await page.getByRole("button", { name: "Update", exact: true }).click();
+  await expect(page.getByText("Case study published.")).toBeVisible();
   const state = await (await request.get("http://127.0.0.1:14201/__e2e/state")).json();
   expect(state.projects.find((item: { id: number }) => item.id === project.id)?.title).toBe(editedTitle);
 
