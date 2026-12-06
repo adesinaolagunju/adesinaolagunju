@@ -4,13 +4,14 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MediaLibrary } from "@/components/admin/media-library";
 import { PermanentDeleteButton } from "@/components/admin/permanent-delete";
+import { StatusChip } from "@/components/admin/status-chip";
 import { nowLocalDateTime, toLocalDateTime } from "@/lib/dates";
 import { studioRequest } from "@/lib/studio-client";
 
 type Entry = { id: number; profile: number; asset: number; title: string; slug: string; alt: string;
-  caption: string; story: string; location: string; credit: string; consent: boolean; status: string; approved: boolean; publish_at: string | null; revision: number };
+  caption: string; story: string; location: string; credit: string; status: string; publish_at: string | null; revision: number };
 type Profile = { id: number; display_name: string };
-type Taxonomy = { id: number; name: string; slug: string; status: string; revision: number };
+type Taxonomy = { id: number; name: string; slug: string; status: string; publish_at?: string | null; revision: number };
 
 type GalleryTab = "entries" | "albums" | "categories" | "tags";
 const GALLERY_TABS: GalleryTab[] = ["entries", "albums", "categories", "tags"];
@@ -55,7 +56,7 @@ export function GalleryEditor() {
     try {
       await studioRequest("/api/studio/gallery-entries", "POST", { profile, asset, title: form.get("title"),
         slug: form.get("slug"), alt: form.get("alt"), caption: form.get("caption"), story: form.get("story"),
-        credit: form.get("credit"), location: form.get("location"), consent: form.has("consent"),
+        credit: form.get("credit"), location: form.get("location"),
         publish_at: String(form.get("publish_at") || "").trim() ? new Date(String(form.get("publish_at"))).toISOString() : null });
       element.reset(); setAsset(0); setMessage("Draft created."); await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to save."); }
@@ -79,7 +80,7 @@ export function GalleryEditor() {
     if (!window.confirm(`Publish ${term.name}?`)) return;
     try {
       await studioRequest(`/api/studio/gallery-${kind}/${term.id}`, "PATCH", { expected_revision: term.revision,
-        status: "published", approved: true, publish_at: new Date().toISOString() });
+        status: "published", publish_at: new Date().toISOString() });
       await load(); setMessage("Taxonomy published.");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to publish taxonomy."); }
   }
@@ -88,7 +89,7 @@ export function GalleryEditor() {
     try {
       await studioRequest(`/api/studio/gallery-entries/${editing.id}`, "PATCH", { expected_revision: editing.revision,
         title: form.get("title"), slug: form.get("slug"), alt: form.get("alt"), caption: form.get("caption"),
-        story: form.get("story"), location: form.get("location"), credit: form.get("credit"), consent: form.has("consent"),
+        story: form.get("story"), location: form.get("location"), credit: form.get("credit"),
         publish_at: String(form.get("publish_at") || "").trim() ? new Date(String(form.get("publish_at"))).toISOString() : null });
       setEditing(null); await load(); setMessage("Entry saved.");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to save."); }
@@ -118,7 +119,7 @@ export function GalleryEditor() {
     }
   }
   return <div className="space-y-7"><h1 className="text-3xl font-semibold">Gallery management</h1>
-    <p className="ds-muted">Upload images in the media library, then create consent-checked gallery entries. Public media URLs are accessible before publication.</p>
+    <p className="ds-muted">Upload images in the media library, then create gallery entries. Public media URLs are accessible before publication.</p>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     <label className="ds-label">Profile<select className="ds-input" value={profile} onChange={(e) => setProfile(Number(e.target.value))}>
       <option value={0}>Choose profile</option>{profiles.map((item) => <option key={item.id} value={item.id}>{item.display_name}</option>)}</select></label>
@@ -131,15 +132,14 @@ export function GalleryEditor() {
       <form onSubmit={create} className="grid gap-3 mt-4">{(["title", "slug", "alt", "caption", "location", "credit"] as const).map((name) =>
         <label key={name} className="ds-label">{name}<input name={name} className="ds-input" required={["title", "slug", "alt"].includes(name)} /></label>)}
         <label className="ds-label">Story<textarea name="story" className="ds-input" /></label>
-        <label><input type="checkbox" name="consent" /> Consent confirmed</label>
-        <label className="ds-label">Publish at (local time)<input id="gallery-create-publish-at" className="ds-input" type="datetime-local" name="publish_at" /></label>
+        <label className="ds-label">Schedule for later (optional)<input id="gallery-create-publish-at" className="ds-input" type="datetime-local" name="publish_at" /></label>
         <div><button type="button" className="ds-link" onClick={() => { const el = document.getElementById("gallery-create-publish-at") as HTMLInputElement | null; if (el) el.value = nowLocalDateTime(); }}>Set publish time to now</button><span className="ds-muted text-sm"> — fill with current local time, then save.</span></div>
         <button disabled={!asset || !profile} className="ds-button ds-button-primary">Create draft</button></form></section>
     <section className="ds-card"><h2 className="text-xl font-semibold">Gallery entries</h2>
       <div className="flex flex-wrap gap-3 my-4"><button type="button" className="ds-button ds-button-secondary" onClick={() => void batch("publish", selected)}>Publish selected</button>
         <button type="button" className="ds-button ds-button-secondary" onClick={() => void batch("reorder", entries.map((entry) => entry.id))}>Save displayed order</button></div>
       <ul className="grid gap-3">{entries.map((item, index) => <li key={item.id} className="ds-card">
-        <label><input type="checkbox" checked={selected.includes(item.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, item.id] : selected.filter((id) => id !== item.id))} /> {item.title} · {item.status}</label>
+        <label><input type="checkbox" checked={selected.includes(item.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, item.id] : selected.filter((id) => id !== item.id))} /> {item.title} <StatusChip status={item.status} publishAt={item.publish_at} /></label>
         <div className="flex flex-wrap gap-3"><button type="button" className="ds-link" onClick={() => setEditing(item)}>Edit metadata</button>
           <PermanentDeleteButton itemName={item.title} onDelete={() => removeEntryPermanently(item)} />
           <button type="button" className="ds-link" disabled={index === 0} onClick={() => setEntries((old) => { const copy = [...old]; [copy[index - 1], copy[index]] = [copy[index], copy[index - 1]]; return copy; })}>Move up</button></div>
@@ -147,14 +147,14 @@ export function GalleryEditor() {
     </section>
     {editing && <section className="ds-card"><h2 className="text-xl font-semibold">Edit {editing.title}</h2><form onSubmit={saveEdit} className="grid gap-3 mt-4">
       {(["title", "slug", "alt", "caption", "location", "credit"] as const).map((name) => <label key={name} className="ds-label">{name}<input className="ds-input" name={name} defaultValue={editing[name]} required={["title", "slug", "alt"].includes(name)} /></label>)}
-      <label className="ds-label">Story<textarea className="ds-input" name="story" defaultValue={editing.story} /></label><label><input type="checkbox" name="consent" defaultChecked={editing.consent} /> Consent confirmed</label>
-      <label className="ds-label">Publish at (local time)<input id="gallery-edit-publish-at" className="ds-input" type="datetime-local" name="publish_at" defaultValue={toLocalDateTime(editing.publish_at)} /></label>
+      <label className="ds-label">Story<textarea className="ds-input" name="story" defaultValue={editing.story} /></label>
+      <label className="ds-label">Schedule for later (optional)<input id="gallery-edit-publish-at" className="ds-input" type="datetime-local" name="publish_at" defaultValue={toLocalDateTime(editing.publish_at)} /></label>
       <div><button type="button" className="ds-link" onClick={() => { const el = document.getElementById("gallery-edit-publish-at") as HTMLInputElement | null; if (el) el.value = nowLocalDateTime(); }}>Set publish time to now</button><span className="ds-muted text-sm"> — fill with current local time, then save.</span></div>
       <button className="ds-button ds-button-primary">Save metadata</button><button type="button" className="ds-link" onClick={() => setEditing(null)}>Cancel</button></form></section>}</>
     : <section className="ds-card"><h2 className="text-xl font-semibold">{kind === "albums" ? "Albums" : kind === "categories" ? "Categories" : "Tags"}</h2><form onSubmit={taxonomy} className="grid gap-3 mt-4">
       <label className="ds-label">Name<input name="name" required className="ds-input" /></label><label className="ds-label">Slug<input name="slug" required className="ds-input" /></label>
       <button disabled={!profile} className="ds-button ds-button-secondary">Create draft term</button></form>
-      <ul>{terms.map((term) => <li key={term.id}>{term.name} · {term.status} {term.status !== "published" &&
+      <ul>{terms.map((term) => <li key={term.id}>{term.name} <StatusChip status={term.status} publishAt={term.publish_at} /> {term.status !== "published" &&
         <button type="button" className="ds-link" onClick={() => void publishTerm(term)}>Publish</button>} <PermanentDeleteButton itemName={term.name} onDelete={() => removeTermPermanently(term)} /></li>)}</ul></section>}
   </div>;
 }

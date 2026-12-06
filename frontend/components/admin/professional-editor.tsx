@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MediaLibrary } from "@/components/admin/media-library";
+import { StatusChip } from "@/components/admin/status-chip";
 import { PermanentDeleteButton } from "@/components/admin/permanent-delete";
 import { studioRequest } from "@/lib/studio-client";
 import { nowLocalDateTime, toLocalDateTime } from "@/lib/dates";
@@ -11,7 +12,7 @@ type Kind = "initiatives" | "programmes" | "teaching" | "speaking" | "media";
 type Item = { id: number; revision: number; profile: number; title: string; slug: string; description: string;
   start_date: string | null; end_date: string | null; public_url: string; video_id: string;
   video_rights_approved: boolean; attachment_rights_approved: boolean; image: number | null; attachment: number | null;
-  metric_label: string; metric_value: string; metric_verified: boolean; status: string; approved: boolean;
+  metric_label: string; metric_value: string; metric_verified: boolean; status: string;
   publish_at: string | null; launch_date?: string | null; duration_weeks?: number | null; areas?: string[];
   certificates?: string[]; location?: string; outlet?: string };
 type Profile = { id: number; display_name: string };
@@ -56,7 +57,7 @@ export function ProfessionalEditor() {
       video_id: value("video_id"), video_rights_approved: form.has("video_rights_approved"),
       attachment_rights_approved: form.has("attachment_rights_approved"), image, attachment,
       metric_label: value("metric_label"), metric_value: value("metric_value"), metric_verified: form.has("metric_verified"),
-      status: value("status"), approved: form.has("approved"), publish_at: value("publish_at") ? new Date(value("publish_at")).toISOString() : null };
+      status: value("status"), publish_at: value("publish_at") ? new Date(value("publish_at")).toISOString() : null };
     if (kind === "programmes") Object.assign(payload, { launch_date: value("launch_date") || null,
       duration_weeks: value("duration_weeks") ? Number(value("duration_weeks")) : null, areas: lines("areas"), certificates: lines("certificates") });
     if (kind === "speaking") payload.location = value("location");
@@ -85,13 +86,13 @@ export function ProfessionalEditor() {
     }
   }
   return <div className="space-y-7"><h1 className="text-3xl font-semibold">Initiatives, teaching and speaking</h1>
-    <p className="ds-muted">Only explicitly approved records are public. Do not add unverified claims or media without rights.</p>
+    <p className="ds-muted">Published records become public when due. Do not add unverified claims or media without rights.</p>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     <label className="ds-label">Content type<select className="ds-input" value={kind} onChange={(e) => { select(null); setKind(e.target.value as Kind); }}>
       <option value="initiatives">Initiatives</option><option value="programmes">Programmes</option><option value="teaching">Teaching resources</option>
       <option value="speaking">Speaking events</option><option value="media">Media appearances</option></select></label>
     <section className="ds-card"><h2 className="text-xl font-semibold">Entries</h2><ul className="mt-4 grid gap-3">{items.map((item) =>
-      <li key={item.id} className="flex flex-wrap gap-3">{item.title} · {item.status}
+      <li key={item.id} className="flex flex-wrap gap-3">{item.title} <StatusChip status={item.status} publishAt={item.publish_at} />
         <button className="ds-link" type="button" onClick={() => { setProfile(item.profile); select(item); }}>Edit</button>
         <button className="ds-link" type="button" onClick={() => void archive(item)}>Archive</button>
         <PermanentDeleteButton itemName={item.title} onDelete={() => removePermanently(item)} /></li>)}</ul></section>
@@ -118,8 +119,7 @@ export function ProfessionalEditor() {
         <label><input type="checkbox" name="attachment_rights_approved" defaultChecked={editing?.attachment_rights_approved} /> Attachment rights approved</label>
         <label><input type="checkbox" name="metric_verified" defaultChecked={editing?.metric_verified} /> Metric verified</label>
         <label className="ds-label">Status<select name="status" className="ds-input" defaultValue={editing?.status ?? "draft"}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
-        <label><input type="checkbox" name="approved" defaultChecked={editing?.approved} /> Approved for publication</label>
-        <label className="ds-label">Publish at (local time)<input id="professional-publish-at" className="ds-input" type="datetime-local" name="publish_at" defaultValue={toLocalDateTime(editing?.publish_at ?? null)} /></label>
+        <label className="ds-label">Schedule for later (optional)<input id="professional-publish-at" className="ds-input" type="datetime-local" name="publish_at" defaultValue={toLocalDateTime(editing?.publish_at ?? null)} /></label>
         <div><button type="button" className="ds-link" onClick={() => { const el = document.getElementById("professional-publish-at") as HTMLInputElement | null; if (el) el.value = nowLocalDateTime(); }}>Set publish time to now</button><span className="ds-muted text-sm"> — fill with current local time, then save.</span></div>
         <button className="ds-button ds-button-primary" disabled={!profile}>Save</button>
         {editing && <button type="button" className="ds-link" onClick={() => select(null)}>Cancel edit</button>}

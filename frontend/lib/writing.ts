@@ -17,7 +17,6 @@ export type AdminTaxonomy = {
   description: string;
   position: number;
   status: WritingStatus;
-  approved: boolean;
   publish_at: string | null;
   revision: number;
 };
@@ -57,7 +56,6 @@ export type AdminArticle = {
   featured_order: number;
   private_note: string;
   status: WritingStatus;
-  approved: boolean;
   publish_at: string | null;
   revision: number;
   updated_at: string;
@@ -93,7 +91,6 @@ export type ArticlePreview = {
   references?: AdminReference[];
   published_at?: string | null;
   status?: WritingStatus;
-  approved?: boolean;
 };
 
 export function emptyDocument(): TiptapDocument {

@@ -6,7 +6,7 @@ import type { ProfilePreview } from "@/lib/content";
 export type AdminProfilePreviewPayload = {
   profile: ProfilePreview;
   portrait: { url: string; alt: string; width: number; height: number } | null;
-  identity_sections: Array<IdentitySection & { status?: string; approved?: boolean; is_private?: boolean; publish_at?: string | null }>;
+  identity_sections: Array<IdentitySection & { status?: string; is_private?: boolean; publish_at?: string | null }>;
   career: PublicCareer | null;
   portfolio: PublicPortfolio | null;
 };
@@ -22,7 +22,6 @@ export function normalizeProfilePreview(v: unknown): AdminProfilePreviewPayload 
     headline: typeof p.headline === "string" ? p.headline : "",
     bio: typeof p.bio === "string" ? p.bio : "",
     status: (typeof p.status === "string" ? p.status : "draft") as ProfilePreview["status"],
-    approved: p.approved === true,
     publish_at: typeof p.publish_at === "string" ? p.publish_at : null,
     revision: typeof p.revision === "number" ? p.revision : 1,
   };
@@ -35,7 +34,7 @@ export function normalizeProfilePreview(v: unknown): AdminProfilePreviewPayload 
       body: typeof s.body === "string" ? s.body : "", position: typeof s.position === "number" ? s.position : 0,
       date_precision: (typeof s.date_precision === "string" ? s.date_precision : "") as IdentitySection["date_precision"],
       year: typeof s.year === "number" ? s.year : null, month: typeof s.month === "number" ? s.month : null, day: typeof s.day === "number" ? s.day : null,
-      status: typeof s.status === "string" ? s.status : undefined, approved: s.approved === true, is_private: s.is_private === true,
+      status: typeof s.status === "string" ? s.status : undefined, is_private: s.is_private === true,
       publish_at: typeof s.publish_at === "string" ? s.publish_at : null,
     }];
   }) : [];

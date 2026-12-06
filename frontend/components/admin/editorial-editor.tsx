@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { nowLocalDateTime, toLocalDateTime } from "@/lib/dates";
+import { StatusChip } from "@/components/admin/status-chip";
 import { PermanentDeleteButton } from "@/components/admin/permanent-delete";
 import { studioRequest } from "@/lib/studio-client";
 
 type Kind = "influences" | "services";
 type Item = { id: number; profile: number; revision: number; name: string; slug: string; contribution: string;
   category: string; public_url: string; book_title?: string; book_url?: string; private_note?: string;
-  enquiry_url?: string; available?: boolean; position: number; status: string; approved: boolean; publish_at: string | null };
+  enquiry_url?: string; available?: boolean; position: number; status: string; publish_at: string | null };
 type Profile = { id: number; display_name: string };
 
 const KINDS: Kind[] = ["influences", "services"];
@@ -45,7 +46,7 @@ export function EditorialEditor() {
     const value = (key: string) => String(form.get(key) ?? "").trim();
     const payload: Record<string, unknown> = { profile, name: value("name"), slug: value("slug"), contribution: value("contribution"),
       category: value("category"), public_url: value("public_url"), position: Number(value("position") || 0),
-      status: value("status"), approved: form.has("approved"),
+      status: value("status"),
       publish_at: value("publish_at") ? new Date(value("publish_at")).toISOString() : null };
     if (kind === "influences") Object.assign(payload, { book_title: value("book_title"), book_url: value("book_url"), private_note: value("private_note") });
     else Object.assign(payload, { enquiry_url: value("enquiry_url"), available: form.has("available") });
@@ -73,12 +74,12 @@ export function EditorialEditor() {
     }
   }
   return <div className="space-y-7"><h1 className="text-3xl font-semibold">Influences and services</h1>
-    <p className="ds-muted">Publish only approved details and confirmed offerings. Influence does not imply endorsement.</p>
+    <p className="ds-muted">Publish only confirmed details and offerings. Influence does not imply endorsement.</p>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     <label className="ds-label">Content type<select className="ds-input" value={kind} onChange={(e) => { setEditing(null); setKind(e.target.value as Kind); }}>
       <option value="influences">Influences</option><option value="services">Services</option></select></label>
     <section className="ds-card"><h2 className="text-xl font-semibold">Entries</h2><ul className="grid gap-3 mt-4">{items.map((item) =>
-      <li key={item.id} className="flex flex-wrap gap-3">{item.name} · {item.status}
+      <li key={item.id} className="flex flex-wrap gap-3">{item.name} <StatusChip status={item.status} publishAt={item.publish_at} />
         <button type="button" className="ds-link" onClick={() => { setProfile(item.profile); setEditing(item); }}>Edit</button>
         <button type="button" className="ds-link" onClick={() => void archive(item)}>Archive</button>
         <PermanentDeleteButton itemName={item.name} onDelete={() => removePermanently(item)} /></li>)}</ul></section>
@@ -98,8 +99,7 @@ export function EditorialEditor() {
         <label className="ds-label">Display order<input className="ds-input" type="number" min="0" name="position" defaultValue={editing?.position ?? 0} /></label>
         <label className="ds-label">Status<select className="ds-input" name="status" defaultValue={editing?.status ?? "draft"}>
           <option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
-        <label><input type="checkbox" name="approved" defaultChecked={editing?.approved} /> Approved for publication</label>
-        <label className="ds-label">Publish at (local time)<input id="editorial-publish-at" className="ds-input" type="datetime-local" name="publish_at" defaultValue={toLocalDateTime(editing?.publish_at ?? null)} /></label>
+        <label className="ds-label">Schedule for later (optional)<input id="editorial-publish-at" className="ds-input" type="datetime-local" name="publish_at" defaultValue={toLocalDateTime(editing?.publish_at ?? null)} /></label>
         <div><button type="button" className="ds-link" onClick={() => { const el = document.getElementById("editorial-publish-at") as HTMLInputElement | null; if (el) el.value = nowLocalDateTime(); }}>Set publish time to now</button><span className="ds-muted text-sm"> — fill with current local time, then save.</span></div>
         <button disabled={!profile} className="ds-button ds-button-primary">Save</button>
         {editing && <button type="button" className="ds-link" onClick={() => setEditing(null)}>Cancel edit</button>}

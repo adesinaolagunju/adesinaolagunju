@@ -15,10 +15,10 @@ import { studioRequest, StudioError } from "@/lib/studio-client";
 import { nowLocalDateTime, toLocalDateTime, toUtcDateTime } from "@/lib/dates";
 import type { ProfilePreview, PublicationStatus } from "@/lib/content";
 
-type Fields = Pick<ProfilePreview, "display_name" | "slug" | "headline" | "bio" | "status" | "approved"> & { publish_local: string };
+type Fields = Pick<ProfilePreview, "display_name" | "slug" | "headline" | "bio" | "status"> & { publish_local: string };
 function fields(profile: ProfilePreview): Fields {
   return { display_name: profile.display_name, slug: profile.slug, headline: profile.headline, bio: profile.bio,
-    status: profile.status, approved: profile.approved, publish_local: toLocalDateTime(profile.publish_at) };
+    status: profile.status, publish_local: toLocalDateTime(profile.publish_at) };
 }
 
 export default function ProfileDetailPage() {
@@ -35,7 +35,6 @@ export default function ProfileDetailPage() {
   const [publishingTogether, setPublishingTogether] = useState(false);
   const toast = useStudioToast();
   const dirty = !!profile && !!values && JSON.stringify(fields(profile)) !== JSON.stringify(values);
-  const publishMissing = !!values && values.status === "published" && values.approved && !values.publish_local;
   const configuredSlugMatches = readiness?.checks.find((check) => check.key === "site_profile_slug")?.matches_site_profile_slug ?? null;
   const slugMismatchWarning = !!profile && !!values && configuredSlugMatches === true && profile.slug !== values.slug;
   useUnsavedChanges(dirty);
@@ -66,10 +65,6 @@ export default function ProfileDetailPage() {
     if (!profile || !values) return;
     if (values.status === "archived" && profile.status !== "archived" &&
         !window.confirm("Archive this profile? It will no longer be public.")) return;
-    if (publishMissing) {
-      setError("A published, approved profile needs a publish time. Choose “Set publish time to now” or set a date and time, then save; otherwise the public site stays hidden.");
-      return;
-    }
     setSaving(true);
     try {
       const { publish_local, ...rest } = values;
@@ -105,9 +100,9 @@ export default function ProfileDetailPage() {
 
   async function publishTogether() {
     if (!profile || !settings) return;
-    if (dirty) { setError("Save or discard profile edits before publishing profile and settings together."); return; }
+    if (dirty) { setError("Save or discard profile edits before publishing the profile."); return; }
     const confirmed = window.confirm(
-      "Publish profile and site settings together?\n\nThis will immediately set both records to:\n- Status: Published\n- Approved: checked\n- Publish time: now\n\nIf the profile is already publicly visible and due, its public identity page, site navigation, social links (if enabled), and résumé visibility (if enabled and career content exists) can become public. Save any unsaved edits first."
+      "Publish this profile now?\n\nThe profile will be Published with its publish time set to now. Visible pages update immediately."
     );
     if (!confirmed) return;
     setPublishingTogether(true);
@@ -121,29 +116,28 @@ export default function ProfileDetailPage() {
       setSettings(result.settings);
       setError("");
       setReadinessKey((value) => value + 1);
-      toast("Profile and site settings published.");
+      toast("Profile published.");
     } catch (reason) {
       setError(reason instanceof StudioError && reason.status === 409
-        ? "Profile or site settings changed elsewhere. Reload before retrying."
-        : reason instanceof Error ? reason.message : "Unable to publish profile and settings together.");
+        ? "Profile changed elsewhere. Reload before retrying."
+        : reason instanceof Error ? reason.message : "Unable to publish the profile.");
     } finally { setPublishingTogether(false); }
   }
   return <div className="space-y-7">
     <Breadcrumbs items={[{ label: "Studio", href: "/admin/dashboard" }, { label: "Profiles", href: "/admin/profiles" }, { label: profile?.display_name ?? "Profile" }]} />
-    <header className="flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-3xl font-semibold">{profile?.display_name ?? "Profile"}</h1>{profile && <div className="mt-3 flex items-center gap-3"><StatusChip status={profile.status} /><span className="ds-muted text-sm">Revision {profile.revision}</span></div>}</div>{profile && <div className="flex flex-wrap gap-2"><Link className="ds-button ds-button-secondary" href={`/admin/profiles/${profile.id}/identity`}>Manage identity</Link><Link className="ds-button ds-button-secondary" href={`/admin/profiles/${profile.id}/social-links`}>Manage social links</Link><Link className="ds-button ds-button-secondary" href={`/admin/profiles/${profile.id}/career`}>Manage career</Link><Link className="ds-button ds-button-secondary" href={`/admin/profiles/${profile.id}/portfolio`}>Manage portfolio</Link><Link className="ds-button ds-button-secondary" href={`/admin/preview/${profile.id}`}>Preview</Link></div>}</header>
+    <header className="flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-3xl font-semibold">{profile?.display_name ?? "Profile"}</h1>{profile && <div className="mt-3 flex items-center gap-3"><StatusChip status={profile.status} publishAt={profile.publish_at} /><span className="ds-muted text-sm">Revision {profile.revision}</span></div>}</div>{profile && <div className="flex flex-wrap gap-2"><Link className="ds-button ds-button-secondary" href={`/admin/profiles/${profile.id}/identity`}>Manage identity</Link><Link className="ds-button ds-button-secondary" href={`/admin/profiles/${profile.id}/social-links`}>Manage social links</Link><Link className="ds-button ds-button-secondary" href={`/admin/profiles/${profile.id}/career`}>Manage career</Link><Link className="ds-button ds-button-secondary" href={`/admin/profiles/${profile.id}/portfolio`}>Manage portfolio</Link><Link className="ds-button ds-button-secondary" href={`/admin/preview/${profile.id}`}>Preview</Link></div>}</header>
     {slugMismatchWarning && <div role="status" className="ds-card border-amber-300 bg-amber-50 text-amber-950"><p className="font-medium">Slug change warning</p><p className="mt-1 text-sm">This profile currently matches the configured site profile slug. Saving a different slug will make it no longer match, which can hide public pages that depend on that configuration until the frontend environment is updated and redeployed.</p></div>}
     {error && <div role="alert" className="ds-card"><p>{error}</p><button className="ds-link mt-2" type="button" onClick={() => { if (!dirty || window.confirm("Discard unsaved edits and reload?")) void load(); }}>Reload profile</button></div>}
-    {profile && settings && <section className="ds-card space-y-3"><h2 className="text-lg font-semibold">Publish profile and settings together</h2><p className="ds-muted text-sm">Sets profile and site settings to Published, Approved, and publish time = now in one transaction. Existing separate controls remain available below.</p><div className="flex flex-wrap items-center gap-3"><button type="button" className="ds-button ds-button-primary" onClick={() => void publishTogether()} disabled={publishingTogether || dirty || saving}>{publishingTogether ? "Publishing…" : "Publish profile and settings together"}</button>{dirty && <span className="ds-muted text-sm">Save or discard unsaved edits first.</span>}</div></section>}
+    {profile && settings && <section className="ds-card space-y-3"><h2 className="text-lg font-semibold">Publish profile</h2><p className="ds-muted text-sm">Sets the profile to Published with its publish time set to now. The profile is the single switch that makes the site live; site settings are configuration only.</p><div className="flex flex-wrap items-center gap-3"><button type="button" className="ds-button ds-button-primary" disabled={publishingTogether || dirty} onClick={() => void publishTogether()}>{publishingTogether ? "Publishing…" : "Publish profile now"}</button>{dirty && <span className="ds-muted text-sm">Save or discard changes first.</span>}</div></section>}
     {!profile || !values ? !error && <p role="status">Loading profile…</p> : <CrudDetail onSubmit={save}>
       <Field id="edit-name" label="Display name" required maxLength={150} value={values.display_name} onChange={(event) => { setValues({ ...values, display_name: event.target.value }); setFieldErrors((current) => ({ ...current, display_name: [] })); }} hint={`${values.display_name.length}/150`} error={fieldErrors.display_name?.[0]} />
       <Field id="edit-slug" label="Slug" required maxLength={120} pattern="[a-zA-Z0-9_-]+" value={values.slug} onChange={(event) => { setValues({ ...values, slug: event.target.value }); setFieldErrors((current) => ({ ...current, slug: [] })); }} hint={`${values.slug.length}/120`} error={fieldErrors.slug?.[0]} />
       <Field id="edit-headline" label="Headline" maxLength={250} value={values.headline} onChange={(event) => { setValues({ ...values, headline: event.target.value }); setFieldErrors((current) => ({ ...current, headline: [] })); }} hint={`${values.headline.length}/250`} error={fieldErrors.headline?.[0]} />
       <label className="ds-label" htmlFor="edit-bio">Biography</label><textarea id="edit-bio" className="ds-input min-h-40" aria-invalid={fieldErrors.bio?.[0] ? true : undefined} aria-describedby={fieldErrors.bio?.[0] ? "edit-bio-error" : undefined} value={values.bio} onChange={(event) => { setValues({ ...values, bio: event.target.value }); setFieldErrors((current) => ({ ...current, bio: [] })); }} />{fieldErrors.bio?.[0] && <p id="edit-bio-error" className="text-sm font-medium text-red-700 dark:text-red-300" role="alert">{fieldErrors.bio[0]}</p>}
       <label className="ds-label" htmlFor="edit-status">Status</label><select id="edit-status" className="ds-input" value={values.status} onChange={(event) => setValues({ ...values, status: event.target.value as PublicationStatus })}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select>
-      <label className="flex items-center gap-2"><input type="checkbox" checked={values.approved} onChange={(event) => setValues({ ...values, approved: event.target.checked })} />Approved for publication</label>
-      <Field id="edit-publish-at" label="Publish at (your local time)" type="datetime-local" value={values.publish_local} onChange={(event) => setValues({ ...values, publish_local: event.target.value })} hint="Status, approval and a due publication time are all required for public visibility." error={publishMissing ? "Required when status is Published and approval is checked." : undefined} />
+      <Field id="edit-publish-at" label="Schedule for later (optional)" type="datetime-local" value={values.publish_local} onChange={(event) => setValues({ ...values, publish_local: event.target.value })} hint="Leave empty to publish now. Pick a later time to schedule it." />
       <div><button type="button" className="ds-link" onClick={() => setValues({ ...values, publish_local: nowLocalDateTime() })}>Set publish time to now</button><span className="ds-muted text-sm"> — fills the publish time with the current local time. You still need to save changes.</span></div>
-      <div className="flex flex-wrap items-center gap-3"><button type="submit" className="ds-button ds-button-primary" disabled={!dirty || saving || publishMissing}>{saving ? "Saving…" : "Save changes"}</button>{dirty && <span className="ds-muted text-sm">Unsaved changes</span>}</div>
+      <div className="flex flex-wrap items-center gap-3"><button type="submit" className="ds-button ds-button-primary" disabled={!dirty || saving}>{saving ? "Saving…" : "Save changes"}</button>{dirty && <span className="ds-muted text-sm">Unsaved changes</span>}</div>
     </CrudDetail>}
     {profile && <PublishingReadinessPanel profileId={id} refreshKey={readinessKey} />}
     {profile && <section className="ds-card space-y-4"><h2 className="text-lg font-semibold">Editorial portrait</h2><p className="ds-muted text-sm">Choose a ready public image. Public images are accessible by URL.</p><div className="flex flex-wrap gap-3"><MediaLibrary onSelect={(asset) => { void portrait(asset); }} /><button type="button" className="ds-button ds-button-secondary" onClick={() => void portrait(null)}>Remove portrait</button></div></section>}

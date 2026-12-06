@@ -7,7 +7,6 @@ export type ProfilePreview = {
   headline: string;
   bio: string;
   status: PublicationStatus;
-  approved: boolean;
   publish_at: string | null;
   revision: number;
 };

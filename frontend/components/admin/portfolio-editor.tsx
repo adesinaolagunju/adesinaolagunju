@@ -14,7 +14,7 @@ import { nowLocalDateTime, toLocalDateTime, toUtcDateTime } from "@/lib/dates";
 import type { PublicationStatus } from "@/lib/content";
 
 type SectionForm = { id?: number; kind: string; slug: string; title: string; body: string; position: number;
-  status: string; approved: boolean; publish_local: string };
+  status: string; publish_local: string };
 type MetricForm = { id?: number; label: string; value: string; evidence_note: string; claim_approved: boolean; position: number };
 type LinkForm = { id?: number; label: string; url: string; kind: string; is_public: boolean; position: number };
 type MediaForm = { id?: number; asset: number | null; role: string; caption: string; position: number; is_confidential: boolean };
@@ -25,13 +25,13 @@ type ProjectForm = {
   end_precision: string; end_year: number | null; end_month: number | null; end_day: number | null;
   is_ongoing: boolean; is_confidential: boolean; private_note: string;
   featured: boolean; featured_order: number; technologies: number[];
-  status: string; approved: boolean; publish_local: string;
+  status: string; publish_local: string;
   cover_asset_id: number | null; sections: SectionForm[]; metrics: MetricForm[];
   links: LinkForm[]; project_media: MediaForm[];
 };
 type ProjectItem = ProjectForm & { id: number; revision: number; publish_at?: string | null;
   attached_cover_asset_id?: number | null; updated_at?: string };
-type TechnologyForm = { name: string; slug: string; position: number; status: string; approved: boolean; publish_local: string };
+type TechnologyForm = { name: string; slug: string; position: number; status: string; publish_local: string };
 type TechnologyItem = TechnologyForm & { id: number; revision: number; publish_at?: string | null };
 type Preview = Record<string, unknown>;
 
@@ -59,7 +59,7 @@ function emptyProject(): ProjectForm {
     title: "", slug: "", category: "", classification: "creative_work", application_category: "", operating_system: "", summary: "", role: "", problem: "", solution: "", architecture: "",
     outcomes: "", lessons: "", start_precision: "", start_year: null, start_month: null, start_day: null,
     end_precision: "", end_year: null, end_month: null, end_day: null, is_ongoing: false, is_confidential: false,
-    private_note: "", featured: false, featured_order: 0, technologies: [], status: "draft", approved: false,
+    private_note: "", featured: false, featured_order: 0, technologies: [], status: "draft",
     publish_local: "", cover_asset_id: null, sections: [], metrics: [], links: [], project_media: [],
   };
 }
@@ -77,7 +77,6 @@ function asProject(item: ProjectItem): ProjectForm {
     id: typeof section.id === "number" ? section.id : undefined, kind: str(section, "kind"), slug: str(section, "slug"),
     title: str(section, "title"), body: str(section, "body"),
     position: typeof section.position === "number" ? section.position : 0, status: str(section, "status") || "draft",
-    approved: section.approved === true,
     publish_local: toLocalDateTime(typeof section.publish_at === "string" ? section.publish_at : null),
   }));
   form.metrics = entries(item.metrics).map((metric) => ({
@@ -109,7 +108,7 @@ function payloadFor(form: ProjectForm, selected: ProjectItem | null, profile: nu
   for (const key of ["start_year", "start_month", "start_day", "end_year", "end_month", "end_day", "featured_order"] as const) {
     payload[key] = form[key];
   }
-  for (const key of ["is_ongoing", "is_confidential", "featured", "approved"] as const) payload[key] = form[key];
+  for (const key of ["is_ongoing", "is_confidential", "featured"] as const) payload[key] = form[key];
   payload.technologies = form.technologies;
   payload.cover_asset_id = form.cover_asset_id;
   payload.publish_at = toUtcDateTime(form.publish_local, selected && typeof selected.publish_at === "string" ? selected.publish_at : null);
@@ -117,7 +116,7 @@ function payloadFor(form: ProjectForm, selected: ProjectItem | null, profile: nu
     .filter((section) => [section.slug, section.title, section.body].some((v) => v.trim()))
     .map((section, index) => ({
       ...(section.id ? { id: section.id } : {}), kind: section.kind, slug: section.slug, title: section.title,
-      body: section.body, position: index, status: section.status, approved: section.approved,
+      body: section.body, position: index, status: section.status,
       publish_at: toUtcDateTime(section.publish_local, null),
     }));
   payload.metrics = form.metrics
@@ -147,7 +146,7 @@ function reorder<T>(items: T[], index: number, direction: -1 | 1): T[] {
   return next;
 }
 
-const emptyTechnology = (): TechnologyForm => ({ name: "", slug: "", position: 0, status: "draft", approved: false, publish_local: "" });
+const emptyTechnology = (): TechnologyForm => ({ name: "", slug: "", position: 0, status: "draft", publish_local: "" });
 
 type PortfolioTab = "projects" | "technologies";
 const PORTFOLIO_TABS: PortfolioTab[] = ["projects", "technologies"];
@@ -325,9 +324,9 @@ export function PortfolioEditor() {
           <li key={item.id} className="rounded border p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button type="button" className="ds-link" onClick={() => { setTechSelected(item); setTechForm({ name: item.name, slug: item.slug,
-                position: item.position, status: item.status, approved: item.approved,
+                position: item.position, status: item.status,
                 publish_local: toLocalDateTime(typeof item.publish_at === "string" ? item.publish_at : null) }); }}>{item.name}</button>
-              <StatusChip status={item.status as PublicationStatus} />
+              <StatusChip status={item.status as PublicationStatus} publishAt={item.publish_at} />
             </div>
             <div className="mt-2"><button type="button" className="ds-link text-sm" aria-label={`Archive ${item.name}`} onClick={async () => {
               if (!window.confirm(`Archive technology "${item.name}"? It will no longer appear publicly.`)) return;
@@ -347,8 +346,7 @@ export function PortfolioEditor() {
           <label className="ds-label">Slug<input className="ds-input" value={techForm.slug} onChange={(event) => setTechForm({ ...techForm, slug: event.target.value })} /></label>
           <label className="ds-label">Position<input className="ds-input" type="number" value={techForm.position} onChange={(event) => setTechForm({ ...techForm, position: Number(event.target.value) })} /></label>
           <label className="ds-label">Status<select className="ds-input" value={techForm.status} onChange={(event) => setTechForm({ ...techForm, status: event.target.value })}>{statuses.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={techForm.approved} onChange={(event) => setTechForm({ ...techForm, approved: event.target.checked })} />Approved</label>
-          <label className="ds-label">Publish at<input className="ds-input" type="datetime-local" value={techForm.publish_local} onChange={(event) => setTechForm({ ...techForm, publish_local: event.target.value })} /></label>
+          <label className="ds-label">Schedule for later (optional)<input className="ds-input" type="datetime-local" value={techForm.publish_local} onChange={(event) => setTechForm({ ...techForm, publish_local: event.target.value })} /></label>
           <div><button type="button" className="ds-link" onClick={() => setTechForm({ ...techForm, publish_local: nowLocalDateTime() })}>Set publish time to now</button><span className="ds-muted text-sm"> — fill with current local time, then save.</span></div>
           <button type="submit" className="ds-button ds-button-primary" disabled={saving}>Save technology</button>
         </form>
@@ -360,7 +358,7 @@ export function PortfolioEditor() {
           {!projects.length ? <p className="ds-muted mt-4">No case studies yet.</p> : <ul className="mt-4 space-y-2">{projects.map((item) =>
             <li key={item.id} className="rounded border p-3"><div className="flex flex-wrap items-center justify-between gap-2">
               <button type="button" className="ds-link text-left" onClick={() => selectProject(item)}>{item.title || `Project ${item.id}`}</button>
-              <StatusChip status={(item.status || "draft") as PublicationStatus} /></div>
+              <StatusChip status={(item.status || "draft") as PublicationStatus} publishAt={item.publish_at} /></div>
               <p className="ds-muted mt-1 text-xs">Revision {item.revision}{item.is_confidential ? " · confidential" : ""}{item.featured ? " · featured" : ""}</p>
               <div className="mt-2 flex flex-wrap gap-3"><button type="button" className="ds-link text-sm" onClick={() => void showPreview(item.id)}>Preview</button>
                 <button type="button" className="ds-link text-sm" onClick={() => void archive(item)}>Archive</button>
@@ -399,10 +397,10 @@ export function PortfolioEditor() {
               onChange={(event) => set("technologies", Array.from(event.target.selectedOptions).map((option) => Number(option.value)))}>
               {technologies.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <label className="ds-label">Featured order<input className="ds-input" type="number" value={form.featured_order} onChange={(event) => set("featured_order", Number(event.target.value))} /></label>
-            {([["featured", "Featured flagship"], ["is_ongoing", "Ongoing"], ["is_confidential", "Confidential — never public"], ["approved", "Approved for publication"]] as const).map(([key, label]) =>
+            {([["featured", "Featured flagship"], ["is_ongoing", "Ongoing"], ["is_confidential", "Confidential — never public"]] as const).map(([key, label]) =>
               <label key={key} className="flex items-center gap-2 md:col-span-2"><input type="checkbox" checked={form[key]} onChange={(event) => set(key, event.target.checked)} />{label}</label>)}
             <label className="ds-label">Status<select className="ds-input" value={form.status} onChange={(event) => set("status", event.target.value)}>{statuses.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-            <label className="ds-label">Publish at<input className="ds-input" type="datetime-local" value={form.publish_local} onChange={(event) => set("publish_local", event.target.value)} /></label>
+            <label className="ds-label">Schedule for later (optional)<input className="ds-input" type="datetime-local" value={form.publish_local} onChange={(event) => set("publish_local", event.target.value)} /></label>
             <div><button type="button" className="ds-link" onClick={() => set("publish_local", nowLocalDateTime())}>Set publish time to now</button><span className="ds-muted text-sm"> — fill with current local time, then save.</span></div>
             <div className="md:col-span-2 ds-card"><p className="font-semibold">Cover image</p>
               <p className="ds-muted mt-1 text-sm">Asset #{form.cover_asset_id ?? "none"}. Published projects require a ready public image.</p>
@@ -411,13 +409,12 @@ export function PortfolioEditor() {
             </div>
             <div className="md:col-span-2 space-y-4">
               <SectionList title="Rich sections" items={form.sections} onChange={(items) => set("sections", items)}
-                empty={{ kind: "custom", slug: "", title: "", body: "", position: 0, status: "draft", approved: false, publish_local: "" }}
+                empty={{ kind: "custom", slug: "", title: "", body: "", position: 0, status: "draft", publish_local: "" }}
                 render={(item, index, change) => <div className="grid gap-2 md:grid-cols-2">
                   <label className="ds-label">Kind<select className="ds-input" value={item.kind} onChange={(event) => change({ ...item, kind: event.target.value })}>{sectionKinds.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
                   <label className="ds-label">Slug<input className="ds-input" value={item.slug} onChange={(event) => change({ ...item, slug: event.target.value })} /></label>
                   <label className="ds-label md:col-span-2">Title<input className="ds-input" value={item.title} onChange={(event) => change({ ...item, title: event.target.value })} /></label>
                   <label className="ds-label md:col-span-2">Body<textarea className="ds-input min-h-20" value={item.body} onChange={(event) => change({ ...item, body: event.target.value })} /></label>
-                  <label className="flex items-center gap-2"><input type="checkbox" checked={item.approved} onChange={(event) => change({ ...item, approved: event.target.checked })} />Approved</label>
                   <label className="flex items-center gap-2"><input type="checkbox" checked={item.status === "published"} onChange={(event) => change({ ...item, status: event.target.checked ? "published" : "draft" })} />Published</label>
                 </div>} />
               <SectionList title="Outcome metrics" items={form.metrics} onChange={(items) => set("metrics", items)}
@@ -463,7 +460,7 @@ export function PortfolioEditor() {
               <p className="ds-muted mt-1 whitespace-pre-wrap">{str(section, "body")}</p></li>)}</ul>}
           {Array.isArray(preview.metrics) && preview.metrics.length > 0 && <ul className="career-tags mt-4">
             {entries(preview.metrics).map((metric) => <li key={str(metric, "label")}>{str(metric, "label")}: {str(metric, "value")}</li>)}</ul>}
-          <p className="ds-muted mt-4 text-sm">Preview excludes private notes, unapproved claims, private links and confidential screenshots.</p>
+          <p className="ds-muted mt-4 text-sm">Preview excludes private notes, unverified claims, private links and confidential screenshots.</p>
         </>}
       </section>}
       <p className="text-sm"><Link className="ds-link" href="/portfolio">View public portfolio</Link></p>

@@ -40,7 +40,6 @@ type Form = {
   featured_order: number;
   private_note: string;
   status: "draft" | "published" | "archived";
-  approved: boolean;
   publish_local: string;
   references: AdminReference[];
 };
@@ -50,7 +49,7 @@ function emptyForm(profile: number | null): Form {
     profile, title: "", subtitle: "", excerpt: "", slug: "", category: null, tags: [], author: null,
     cover_asset_id: null, body: JSON.stringify(emptyDocument(), null, 2), meta_title: "", meta_description: "",
     canonical_url: "", noindex: false, featured: false, featured_order: 0, private_note: "", status: "draft",
-    approved: false, publish_local: "", references: [],
+    publish_local: "", references: [],
   };
 }
 
@@ -61,7 +60,7 @@ function asForm(item: AdminArticle): Form {
     cover_asset_id: item.attached_cover_asset_id, body: JSON.stringify(item.body ?? emptyDocument(), null, 2),
     meta_title: item.meta_title, meta_description: item.meta_description, canonical_url: item.canonical_url,
     noindex: item.noindex, featured: item.featured, featured_order: item.featured_order,
-    private_note: item.private_note, status: item.status, approved: item.approved,
+    private_note: item.private_note, status: item.status,
     publish_local: toLocalDateTime(item.publish_at), references: item.references,
   };
 }
@@ -187,7 +186,7 @@ export function WritingEditor({ id }: { id?: number }) {
       cover_asset_id: form.cover_asset_id, meta_title: form.meta_title, meta_description: form.meta_description,
       canonical_url: form.canonical_url, noindex: form.noindex, featured: form.featured,
       featured_order: Number(form.featured_order), private_note: form.private_note,
-      status: form.status, approved: form.approved,
+      status: form.status,
       publish_at: toUtcDateTime(form.publish_local, article?.publish_at ?? null),
       references: referencePayload(),
     };
@@ -243,9 +242,9 @@ export function WritingEditor({ id }: { id?: number }) {
     try {
       const payload = buildPayload(article, options.expectedRevision);
       if (action === "draft") {
-        Object.assign(payload, { status: "draft", approved: false, publish_at: null });
+        Object.assign(payload, { status: "draft", publish_at: null });
       } else if (action === "publish") {
-        Object.assign(payload, { status: "published", approved: true });
+        Object.assign(payload, { status: "published" }); // publish_at stays as entered; empty means now
       }
       const created = action === "save" && !article;
       const endpoint = action === "save"
@@ -255,7 +254,7 @@ export function WritingEditor({ id }: { id?: number }) {
       acceptResult(result, snapshot, created);
       await loadRevisions(result.id);
       setMessage(action === "publish" && result.publish_at && new Date(result.publish_at) > new Date()
-        ? `Scheduled for ${toLocalDateTime(result.publish_at)}. It stays private until then.`
+        ? `Scheduled for ${toLocalDateTime(result.publish_at)}. It goes live at that time.`
         : ACTION_MESSAGES[action]);
       toast(ACTION_MESSAGES[action]);
     } catch (reason) {
@@ -320,7 +319,7 @@ export function WritingEditor({ id }: { id?: number }) {
     try {
       const previewPayload = {
         title: form.title, subtitle: form.subtitle, excerpt: form.excerpt, body: bodyDocument(),
-        body_schema_version: 1, references: referencePayload(), status: form.status, approved: form.approved,
+        body_schema_version: 1, references: referencePayload(), status: form.status,
         publish_at: toUtcDateTime(form.publish_local, selected.publish_at ?? null),
       };
       setPreview(mode === "unsaved"
@@ -408,7 +407,6 @@ export function WritingEditor({ id }: { id?: number }) {
     { label: "Excerpt", done: !!form.excerpt.trim(), required: true },
     { label: "Category", done: !!form.category, required: true },
     { label: "Body text", done: bodyText.trim().length > 0, required: true },
-    { label: "Approved for publication", done: form.approved, required: true },
     { label: "Publish time set", done: !!form.publish_local, required: false },
     { label: "Public cover selected", done: !!form.cover_asset_id, required: false },
   ];
@@ -425,7 +423,7 @@ export function WritingEditor({ id }: { id?: number }) {
       <div><h1 className="text-3xl font-semibold">{selected ? "Edit article" : "New draft article"}</h1>
         <p className="ds-muted mt-2">Rich text is stored as canonical Tiptap JSON; safe HTML is derived on the server.</p></div>
       <div className="flex flex-wrap gap-3">{selected && <>
-        <StatusChip status={selected.status} />
+        <StatusChip status={selected.status} publishAt={selected.publish_at} />
         <button type="button" className="ds-button ds-button-secondary" data-testid="preview-saved"
           onClick={() => void previewArticle("saved")}>Saved preview</button>
         <button type="button" className="ds-button ds-button-secondary" data-testid="preview-unsaved"
@@ -502,8 +500,7 @@ export function WritingEditor({ id }: { id?: number }) {
           <div className="mt-4 grid gap-4">
             <label className="ds-label">Profile<select className="ds-input" value={form.profile ?? ""} onChange={(event) => set("profile", Number(event.target.value))} disabled={!!selected} required><option value="">Choose profile</option>{profiles.map((item) => <option key={item.id} value={item.id}>{item.display_name}</option>)}</select></label>
             <label className="ds-label">Status<select className="ds-input" value={form.status} onChange={(event) => set("status", event.target.value as Form["status"])}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
-            <label className="ds-check"><input type="checkbox" checked={form.approved} onChange={(event) => set("approved", event.target.checked)} /> Approved for publication</label>
-            <label className="ds-label">Publish at<input className="ds-input" type="datetime-local" value={form.publish_local} onChange={(event) => set("publish_local", event.target.value)} /></label>
+            <label className="ds-label">Schedule for later (optional)<input className="ds-input" type="datetime-local" value={form.publish_local} onChange={(event) => set("publish_local", event.target.value)} /></label>
             <div><button type="button" className="ds-link" onClick={() => set("publish_local", nowLocalDateTime())}>Set publish time to now</button><span className="ds-muted text-sm"> — fills the publish time with the current local time. You still need to save or publish.</span></div>
             <p className="ds-muted text-sm">Future dates remain private until due; no background worker is required.</p>
             <label className="ds-check"><input type="checkbox" checked={form.featured} onChange={(event) => set("featured", event.target.checked)} /> Featured article</label>
@@ -588,7 +585,7 @@ export function WritingEditor({ id }: { id?: number }) {
               </button>
             </li>)}
           </ol>}
-          <p className="ds-muted mt-2 text-sm">Restoring replaces editorial content but preserves current publication status, approval and publish time.</p>
+          <p className="ds-muted mt-2 text-sm">Restoring replaces editorial content but preserves current publication status and publish time.</p>
         </Card>}
       </aside>
     </form>

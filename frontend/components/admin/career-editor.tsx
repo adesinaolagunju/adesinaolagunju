@@ -114,7 +114,7 @@ function fields(resource: Resource, organizations: Choice[], skillGroups: Choice
   ];
 }
 function emptyForm(resource: Resource): Form {
-  const form: Form = { status: "draft", approved: false, publish_local: "" };
+  const form: Form = { status: "draft", publish_local: "" };
   for (const field of fields(resource, [], [], [])) {
     form[field.key] = field.kind === "checkbox" ? false : field.kind === "multi" || field.kind === "lines" ? []
       : field.kind === "number" || field.key.endsWith("_id") ? null : "";
@@ -143,7 +143,6 @@ function payloadFor(resource: Resource, form: Form, selected: Item | null, profi
   }
   if (["education", "experiences", "credentials"].includes(resource)) payload.media_asset_id = num(form, "media_asset_id");
   payload.status = str(form, "status");
-  payload.approved = bool(form, "approved");
   payload.publish_at = toUtcDateTime(str(form, "publish_local"), selected && typeof selected.publish_at === "string" ? selected.publish_at : null);
   if (selected) payload.expected_revision = selected.revision;
   else payload.profile = profile;
@@ -250,7 +249,7 @@ export function CareerEditor() {
         ? await studioRequest<Item>(`${endpoint}/${selected.id}`, "PATCH", payload)
         : await studioRequest<Item>(endpoint, "POST", payload);
       setSelected(result); setForm(asForm(result)); setInitial(asForm(result));
-      setMessage("Saved. Public visibility still requires an approved, published profile and site settings.");
+      setMessage("Saved. Public visibility requires a published, due profile.");
       toast("Career content saved.");
       await Promise.all([load(), loadChoices()]);
     } catch (reason) {
@@ -327,7 +326,7 @@ export function CareerEditor() {
           <ul className="mt-4 space-y-3">{items.map((item) => <li key={item.id} className="rounded border p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button type="button" className="ds-link text-left" onClick={() => select(item)}>{str(item, "role") || str(item, "degree") || str(item, "title") || str(item, "name") || `Entry ${item.id}`}</button>
-              <StatusChip status={(str(item, "status") || "draft") as PublicationStatus} />
+              <StatusChip status={(str(item, "status") || "draft") as PublicationStatus} publishAt={str(item, "publish_at") || null} />
             </div>
             <p className="ds-muted mt-2 text-xs">Revision {item.revision}{item.is_confidential === true ? " · confidential" : ""}
               {Array.isArray(item.overlapping_ids) && item.overlapping_ids.length > 0 ? ` · overlaps ${item.overlapping_ids.join(", ")}` : ""}</p>
@@ -373,9 +372,7 @@ export function CareerEditor() {
               <button type="button" className="ds-button ds-button-secondary" onClick={() => setForm({ ...form, media_asset_id: null })}>Remove image</button></div></div>}
           <label className="ds-label" htmlFor="career-status">Status<select id="career-status" className="ds-input" value={str(form, "status")}
             onChange={(event) => setForm({ ...form, status: event.target.value })}>{statuses.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-          <label className="flex items-center gap-2 md:col-span-2"><input type="checkbox" checked={bool(form, "approved")}
-            onChange={(event) => setForm({ ...form, approved: event.target.checked })} />Approved for publication</label>
-          <label className="ds-label md:col-span-2" htmlFor="career-publish">Publish at (your local time)
+          <label className="ds-label md:col-span-2" htmlFor="career-publish">Schedule for later (optional)
             <input id="career-publish" className="ds-input" type="datetime-local" value={str(form, "publish_local")}
               onChange={(event) => setForm({ ...form, publish_local: event.target.value })} /></label>
           <div className="md:col-span-2"><button type="button" className="ds-link" onClick={() => setForm({ ...form, publish_local: nowLocalDateTime() })}>Set publish time to now</button><span className="ds-muted text-sm"> — fills the publish time with the current local time. You still need to save the entry.</span></div>

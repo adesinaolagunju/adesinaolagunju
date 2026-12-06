@@ -10,11 +10,11 @@ import { useStudioToast } from "@/components/admin/studio-shell";
 import { studioRequest, StudioError } from "@/lib/studio-client";
 import { nowLocalDateTime, toLocalDateTime, toUtcDateTime } from "@/lib/dates";
 
-type Item = { id: number; profile: number; slug: string; label: string; url: string; position: number; status: "draft"|"published"|"archived"; approved: boolean; publish_at: string | null; revision: number };
-type Form = { slug: string; label: string; url: string; position: string; status: Item["status"]; approved: boolean; publish_local: string };
+type Item = { id: number; profile: number; slug: string; label: string; url: string; position: number; status: "draft"|"published"|"archived"; publish_at: string | null; revision: number };
+type Form = { slug: string; label: string; url: string; position: string; status: Item["status"]; publish_local: string };
 
-const empty = (): Form => ({ slug: "", label: "", url: "", position: "0", status: "draft", approved: false, publish_local: "" });
-const asForm = (item: Item): Form => ({ slug: item.slug, label: item.label, url: item.url, position: String(item.position), status: item.status, approved: item.approved, publish_local: toLocalDateTime(item.publish_at) });
+const empty = (): Form => ({ slug: "", label: "", url: "", position: "0", status: "draft", publish_local: "" });
+const asForm = (item: Item): Form => ({ slug: item.slug, label: item.label, url: item.url, position: String(item.position), status: item.status, publish_local: toLocalDateTime(item.publish_at) });
 
 export default function SocialLinksPage() {
   useDocumentTitle("Social links");
@@ -49,7 +49,7 @@ export default function SocialLinksPage() {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(""); setFieldErrors({});
     try {
-      const payload = { slug: form.slug, label: form.label, url: form.url, position: Number(form.position || 0), status: form.status, approved: form.approved, publish_at: toUtcDateTime(form.publish_local, selected?.publish_at ?? null) };
+      const payload = { slug: form.slug, label: form.label, url: form.url, position: Number(form.position || 0), status: form.status, publish_at: toUtcDateTime(form.publish_local, selected?.publish_at ?? null) };
       const result = selected
         ? await studioRequest<Item>(`/api/studio/social-links/${selected.id}`, "PATCH", { ...payload, expected_revision: selected.revision })
         : await studioRequest<Item>("/api/studio/social-links", "POST", { ...payload, profile: Number(id) });
@@ -95,8 +95,7 @@ export default function SocialLinksPage() {
           <Field id="social-url" label="URL" required maxLength={500} type="url" value={form.url} onChange={(e) => { setForm({ ...form, url: e.target.value }); setFieldErrors((c) => ({...c, url: []})); }} hint="Use a full http or https URL." error={fieldErrors.url?.[0]} />
           <Field id="social-position" label="Position" type="number" min="0" value={form.position} onChange={(e) => { setForm({ ...form, position: e.target.value }); setFieldErrors((c) => ({...c, position: []})); }} error={fieldErrors.position?.[0]} />
           <label className="ds-label">Status<select className="ds-input" value={form.status} onChange={(e) => { setForm({ ...form, status: e.target.value as Item["status"] }); setFieldErrors((c) => ({...c, status: []})); }}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>{fieldErrors.status?.[0] && <p className="text-sm font-medium text-red-700 dark:text-red-300" role="alert">{fieldErrors.status[0]}</p>}
-          <label className="flex items-center gap-2"><input type="checkbox" checked={form.approved} onChange={(e) => setForm({ ...form, approved: e.target.checked })} />Approved for publication</label>
-          <Field id="social-publish" label="Publish at (your local time)" type="datetime-local" value={form.publish_local} onChange={(e) => { setForm({ ...form, publish_local: e.target.value }); setFieldErrors((c) => ({...c, publish_at: []})); }} error={fieldErrors.publish_at?.[0]} hint="Public visibility also requires site settings to show social links and profile/settings to be public." />
+          <Field id="social-publish" label="Schedule for later (optional)" type="datetime-local" value={form.publish_local} onChange={(e) => { setForm({ ...form, publish_local: e.target.value }); setFieldErrors((c) => ({...c, publish_at: []})); }} error={fieldErrors.publish_at?.[0]} hint="Public visibility also requires site settings to show social links and profile/settings to be public." />
           <div><button type="button" className="ds-link" onClick={() => setForm({ ...form, publish_local: nowLocalDateTime() })}>Set publish time to now</button><span className="ds-muted text-sm"> — fills the publish time with the current local time. You still need to save changes.</span></div>
           <div className="flex flex-wrap gap-3"><button type="submit" className="ds-button ds-button-primary" disabled={saving || !dirty}>{saving ? "Saving…" : selected ? "Save changes" : "Create link"}</button>{selected && <button type="button" className="ds-button ds-button-secondary" onClick={() => select(null)}>Cancel</button>}</div>
         </form>

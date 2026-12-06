@@ -17,7 +17,7 @@ function identityData(data: ReturnType<typeof normalizeProfilePreview> & object)
     headline: data.profile.headline,
     bio: data.profile.bio,
     portrait: data.portrait,
-    sections: data.identity_sections.map(({ status, approved, is_private, publish_at, ...rest }) => { void status; void approved; void is_private; void publish_at; return rest; }),
+    sections: data.identity_sections.map(({ status, is_private, publish_at, ...rest }) => { void status; void is_private; void publish_at; return rest; }),
   };
 }
 
