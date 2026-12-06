@@ -72,38 +72,33 @@ class ProfileDetail(generics.RetrieveAPIView):
 
 
 def site_navigation(profile, settings):
-    """Derive public navigation only from content that is actually published."""
-    navigation = []
-    if profile.bio.strip() or IdentitySection.public.filter(profile=profile).exists():
-        navigation.append('about')
-    visible = {
-        'experience': Experience.public.filter(profile=profile).exists(),
-        'education': Education.public.filter(profile=profile).exists(),
-        'skills': SkillGroup.public.filter(profile=profile, skills__in=Skill.public.filter(profile=profile)).exists(),
-        'certifications': Credential.public.filter(profile=profile).exists(),
-        'work': Project.public.filter(profile=profile).exists(),
-        'insights': Article.public.filter(profile=profile).exists(),
-    }
-    navigation.extend(key for key, present in visible.items() if present)
-    if settings.show_resume and any(value for key, value in visible.items() if key != 'work'):
-        navigation.append('resume')
-    from .models import GalleryEntry
-    if GalleryEntry.public.filter(profile=profile).exists():
-        navigation.append('gallery')
-    from .models import Initiative, MediaAppearance, Programme, SpeakingEvent, TeachingResource
-    if Initiative.public.filter(profile=profile).exists() or Programme.public.filter(profile=profile).exists():
-        navigation.append('initiatives')
-    if TeachingResource.public.filter(profile=profile).exists() or Programme.public.filter(profile=profile).exists():
-        navigation.append('teaching')
-    if SpeakingEvent.public.filter(profile=profile).exists():
-        navigation.append('speaking')
-    if MediaAppearance.public.filter(profile=profile).exists():
-        navigation.append('media')
-    from .models import Influence, Service
-    if Influence.public.filter(profile=profile).exists():
-        navigation.append('influences')
+    """Public navigation keys (phase 5b). A key appears only when its content is published.
+
+    'about' needs introduction content (bio or identity sections). 'contact' is always present.
+    The résumé PDF is not a navigation key: it is linked from /experience when the career payload says so.
+    """
+    from .models import GalleryEntry, Initiative, MediaAppearance, Programme, Service, SpeakingEvent, TeachingResource
+    # About needs introduction content (bio or identity sections); a bare profile shows Contact only.
+    navigation = ['about'] if profile.bio.strip() or IdentitySection.public.filter(profile=profile).exists() else []
+    career_present = (Experience.public.filter(profile=profile).exists() or Education.public.filter(profile=profile).exists()
+                      or SkillGroup.public.filter(profile=profile, skills__in=Skill.public.filter(profile=profile)).exists()
+                      or Credential.public.filter(profile=profile).exists())
+    initiatives_present = (Initiative.public.filter(profile=profile).exists() or Programme.public.filter(profile=profile).exists()
+                           or TeachingResource.public.filter(profile=profile).exists()
+                           or SpeakingEvent.public.filter(profile=profile).exists()
+                           or MediaAppearance.public.filter(profile=profile).exists())
+    if Project.public.filter(profile=profile).exists():
+        navigation.append('work')
     if Service.public.filter(profile=profile).exists():
         navigation.append('services')
+    if Article.public.filter(profile=profile).exists():
+        navigation.append('insights')
+    if GalleryEntry.public.filter(profile=profile).exists():
+        navigation.append('gallery')
+    if career_present:
+        navigation.append('experience')
+    if initiatives_present:
+        navigation.append('initiatives')
     navigation.append('contact')
     return navigation
 

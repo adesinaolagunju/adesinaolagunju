@@ -125,3 +125,30 @@ class ContactEnquiryTypeTests(TestCase):
         self.assertEqual(self.submit({**self.data, 'enquiry_type': 'spam'}).status_code, 400)
         self.assertFalse(ContactMessage.objects.exists())
         send.assert_not_called()
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'], CLOUDINARY_CLOUD_NAME='fixture')
+class NavigationKeyTests(TestCase):
+    """Site navigation keys: only published content adds a key; retired keys never appear."""
+
+    def setUp(self):
+        self.owner = get_user_model().objects.create_superuser(username='nav-owner', password='fixture')
+        self.profile = _profile(self.owner, slug='nav')
+        self.pub = {'status': 'published', 'publish_at': timezone.now() - timedelta(days=1)}
+
+    def navigation(self):
+        return self.client.get('/api/v1/public/site-settings/nav').json()['navigation']
+
+    def test_empty_profile_shows_only_contact(self):
+        self.assertEqual(self.navigation(), ['contact'])
+
+    def test_keys_follow_published_content_only(self):
+        Service.objects.create(owner=self.owner, profile=self.profile, name='Web', slug='web', available=True, **self.pub)
+        Service.objects.create(owner=self.owner, profile=self.profile, name='Draft', slug='draft', available=True,
+                               **{'status': 'draft'})
+        Initiative.objects.create(owner=self.owner, profile=self.profile, title='Lab', slug='lab', **self.pub)
+        nav = self.navigation()
+        self.assertEqual(nav, ['services', 'initiatives', 'contact'])
+        for retired in ('resume', 'teaching', 'speaking', 'media', 'influences', 'education', 'skills',
+                        'certifications', 'writing', 'portfolio', 'knowledge', 'profile'):
+            self.assertNotIn(retired, nav)
