@@ -932,18 +932,10 @@ class GalleryTaxonomy(Publication):
 
 
 class Album(GalleryTaxonomy):
+    description = models.TextField(blank=True)
+
     class Meta:
         constraints = [models.UniqueConstraint(fields=['profile', 'slug'], name='unique_gallery_album_slug')]
-
-
-class GalleryCategory(GalleryTaxonomy):
-    class Meta:
-        constraints = [models.UniqueConstraint(fields=['profile', 'slug'], name='unique_gallery_category_slug')]
-
-
-class GalleryTag(GalleryTaxonomy):
-    class Meta:
-        constraints = [models.UniqueConstraint(fields=['profile', 'slug'], name='unique_gallery_tag_slug')]
 
 
 class GalleryPublicManager(ChildPublishedManager):
@@ -956,8 +948,6 @@ class GalleryEntry(Publication):
     profile = models.ForeignKey(SiteProfile, on_delete=models.CASCADE, related_name='gallery_entries')
     asset = models.ForeignKey(MediaAsset, on_delete=models.PROTECT, related_name='gallery_entries')
     album = models.ForeignKey(Album, on_delete=models.PROTECT, null=True, blank=True, related_name='entries')
-    category = models.ForeignKey(GalleryCategory, on_delete=models.PROTECT, null=True, blank=True, related_name='entries')
-    tags = models.ManyToManyField(GalleryTag, blank=True, related_name='entries')
     title = models.CharField(max_length=200)
     slug = models.SlugField(max_length=120)
     caption = models.CharField(max_length=500, blank=True)
@@ -984,8 +974,6 @@ class GalleryEntry(Publication):
             raise ValidationError('A title and alt text are required.')
         if self.album_id and self.album.profile_id != self.profile_id:
             raise ValidationError('Album must belong to the same profile.')
-        if self.category_id and self.category.profile_id != self.profile_id:
-            raise ValidationError('Category must belong to the same profile.')
 
 
 class ProfessionalContent(Publication):

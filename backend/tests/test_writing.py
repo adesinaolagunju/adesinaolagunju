@@ -36,7 +36,7 @@ class WritingTests(TestCase):
         self.headers = {'HTTP_X_INTERNAL_AUTH': settings.INTERNAL_AUTH_SECRET,
                         'HTTP_AUTHORIZATION': 'Bearer ' + issue_token(session, 'access')}
         self.admin_path = '/api/v1/admin/writing'
-        self.public_path = '/api/v1/public/writing'
+        self.public_path = '/api/v1/public/articles'
         self.published = {'status': 'published',
                           'publish_at': (self.now - timedelta(hours=1)).isoformat()}
 
@@ -98,25 +98,23 @@ class WritingTests(TestCase):
         self.article('systems', title='Systems essay', category=technology)
         self.article('unpublished', published=False, category=history, private_note='INTERNAL ONLY')
 
-        listing = self.client.get(self.public_path).json()
-        self.assertEqual([item['slug'] for item in listing['articles']], ['heritage', 'systems'])
-        self.assertEqual([item['slug'] for item in listing['categories']], ['history', 'technology'])
+        listing = self.client.get(f'{self.public_path}/index').json()
+        self.assertEqual([item['slug'] for item in listing['results']], ['heritage', 'systems'])
+        self.assertEqual([item['slug'] for item in listing['topics']], ['history', 'technology'])
         self.assertEqual([item['slug'] for item in listing['tags']], ['essay'])
-        self.assertIn('writing', listing['navigation'])
         self.assertNotIn('INTERNAL ONLY', json.dumps(listing))
-        self.assertEqual(listing['articles'][0]['published_at'],
+        self.assertEqual(listing['results'][0]['published_at'],
                          (self.now - timedelta(hours=1)).isoformat().replace('+00:00', 'Z'))
 
         by_category = self.client.get(self.public_path, {'category': 'history'}).json()
-        self.assertEqual([item['slug'] for item in by_category['articles']], ['heritage'])
+        self.assertEqual([item['slug'] for item in by_category['results']], ['heritage'])
         by_tag = self.client.get(self.public_path, {'tag': 'essay'}).json()
-        self.assertEqual([item['slug'] for item in by_tag['articles']], ['heritage'])
+        self.assertEqual([item['slug'] for item in by_tag['results']], ['heritage'])
         searched = self.client.get(self.public_path, {'search': 'systems'}).json()
-        self.assertEqual([item['slug'] for item in searched['articles']], ['systems'])
-        taxonomy = self.client.get(f'{self.public_path}/taxonomy').json()
-        self.assertEqual(taxonomy['article_count'], 2)
+        self.assertEqual([item['slug'] for item in searched['results']], ['systems'])
+        self.assertEqual(self.client.get(f'{self.public_path}/taxonomy').status_code, 404)
         site = self.client.get('/api/v1/public/site-settings/profile').json()
-        self.assertIn('writing', site['navigation'])
+        self.assertIn('insights', site['navigation'])
 
     def test_rich_text_derives_safe_html_text_time_and_headings(self):
         body = {'type': 'doc', 'content': [
@@ -176,8 +174,9 @@ class WritingTests(TestCase):
         item = self.article('private-draft', published=False, private_note='INTERNAL ONLY',
                             cover_asset_id=private_asset.pk, references=[
                                 {'label': 'Private note', 'url': 'https://example.com/private', 'is_public': False}])
-        self.assertNotIn('INTERNAL ONLY', json.dumps(self.client.get(self.public_path).json()))
+        self.assertNotIn('INTERNAL ONLY', json.dumps(self.client.get(f'{self.public_path}/index').json()))
         self.assertEqual(self.client.get(f'{self.public_path}/private-draft').status_code, 404)
+        self.assertEqual(self.client.get('/api/v1/public/writing').status_code, 404)
         preview = self.client.get(f'{self.admin_path}/articles/{item["id"]}/preview', **self.headers).json()
         self.assertNotIn('INTERNAL ONLY', json.dumps(preview))
         self.assertEqual(preview['references'], [])
@@ -421,9 +420,9 @@ class WritingTests(TestCase):
         self.assertFalse(set(x['slug'] for x in first.json()['results']) &
                          set(x['slug'] for x in second.json()['results']))
         self.assertEqual(self.client.get('/api/v1/public/articles', {'page': 3}).status_code, 404)
-        self.assertEqual(self.client.get('/api/v1/public/articles/category/essays').json()['count'], 11)
+        self.assertEqual(self.client.get('/api/v1/public/articles/topic/essays').json()['count'], 11)
         self.assertEqual(self.client.get('/api/v1/public/articles/tag/ideas').json()['count'], 11)
-        self.assertEqual(self.client.get('/api/v1/public/articles/category/missing').status_code, 404)
+        self.assertEqual(self.client.get('/api/v1/public/articles/topic/missing').status_code, 404)
         self.assertEqual(self.client.get('/api/v1/public/articles/hidden-draft').status_code, 404)
         detail = self.client.get('/api/v1/public/articles/article-00')
         self.assertEqual(detail.status_code, 200)

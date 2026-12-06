@@ -16,9 +16,9 @@ EVENT_TYPES = ('page_view', 'search_submit', 'contact_submit')
 SLUG = r'[a-z0-9]+(?:-[a-z0-9]+)*'
 _ALLOWED_PATHS = tuple(re.compile(pattern) for pattern in (
     r'^/$',
-    r'^/(?:about|profile|my-story|journey|philosophy|vision|education|experience|skills|certifications|resume|portfolio|writing|articles|gallery|initiatives|teaching|speaking|media|influences|services|search|knowledge|contact|privacy)$',
-    rf'^/(?:articles|portfolio|gallery)/{SLUG}$',
-    rf'^/articles/(?:category|tag)/{SLUG}$',
+    r'^/(?:about|profile|my-story|journey|philosophy|vision|education|experience|skills|certifications|resume|work|insights|gallery|initiatives|teaching|speaking|media|influences|services|search|knowledge|contact|privacy)$',
+    rf'^/(?:insights|work|gallery|gallery/albums)/{SLUG}$',
+    rf'^/(?:topics|tags)/{SLUG}$',
     r'^/(?:feed\.xml|feed\.json|llms\.txt|llms-full\.txt|sitemap\.xml)$',
 ))
 _BOT_PATTERN = re.compile(

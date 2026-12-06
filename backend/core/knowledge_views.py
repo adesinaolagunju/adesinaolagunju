@@ -9,7 +9,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Article, GalleryEntry, Project, SiteProfile, SiteSettings
+from .models import Album, Article, Category, GalleryEntry, Project, SiteProfile, SiteSettings
 from .seo_views import safe_url
 
 
@@ -47,17 +47,28 @@ class PublicDiscoveryView(APIView):
             return Response({'error': 'Public discovery is not configured.'}, status=503,
                             headers={'Cache-Control': 'no-store'})
         records = []
+        visible_entries = GalleryEntry.public.filter(profile=profile)
         for kind, query, prefix in (
-            ('article', Article.public.filter(profile=profile, noindex=False), '/articles/'),
-            ('project', Project.public.filter(profile=profile), '/portfolio/'),
-            ('gallery', GalleryEntry.public.filter(profile=profile), '/gallery/'),
+            ('article', Article.public.filter(profile=profile, noindex=False), '/insights/'),
+            ('project', Project.public.filter(profile=profile), '/work/'),
+            ('gallery', visible_entries, '/gallery/'),
+            ('topic', Category.public.filter(profile=profile, pk__in=Article.public.filter(profile=profile).values('category_id')),
+             '/topics/'),
+            ('album', Album.public.filter(profile=profile, entries__in=visible_entries).distinct(), '/gallery/albums/'),
         ):
             for row in query.order_by('-publish_at', '-pk')[:5000]:
                 url = urljoin(base, prefix + row.slug)
                 if kind == 'article' and row.canonical_url and safe_url(row.canonical_url):
                     url = row.canonical_url
-                summary = (row.excerpt or row.plain_text) if kind == 'article' else (
-                    row.summary if kind == 'project' else (row.caption or row.story))
+                if kind == 'topic':
+                    summary = row.description
+                    row.title = row.name
+                elif kind == 'album':
+                    summary = row.description
+                    row.title = row.name
+                else:
+                    summary = (row.excerpt or row.plain_text) if kind == 'article' else (
+                        row.summary if kind == 'project' else (row.caption or row.story))
                 records.append({'id': f'{kind}:{row.pk}', 'kind': kind, 'title': row.title,
                                 'summary': summary[:4000], 'url': url,
                                 'published': row.publish_at, 'updated': row.updated_at})

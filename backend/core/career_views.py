@@ -55,7 +55,7 @@ def public_career(profile, settings):
     if credentials:
         navigation.append('certifications')
     if Article.public.filter(profile=profile).exists():
-        navigation.append('writing')
+        navigation.append('insights')
     if settings.show_resume and (experiences or education or groups or credentials):
         navigation.append('resume')
 

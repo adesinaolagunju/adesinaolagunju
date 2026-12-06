@@ -14,7 +14,7 @@ from .knowledge_views import PublicDiscoveryView
 from .contact_views import ContactSubmitView, ContactInboxView, ContactInboxDetailView, ContactRetryView
 from .professional_views import PublicProfessionalList, ProfessionalAdminList, ProfessionalAdminDetail
 from .influences_views import PublicInfluenceView, PublicServiceView, EditorialAdminList, EditorialAdminDetail
-from .gallery_views import (PublicGalleryView, PublicGalleryDetailView, GalleryAdminEntries, GalleryAdminEntry,
+from .gallery_views import (PublicAlbumDetailView, PublicAlbumListView, PublicGalleryView, PublicGalleryDetailView, GalleryAdminEntries, GalleryAdminEntry,
                             GalleryAdminTaxonomy, GalleryAdminTaxonomyDetail, GalleryAdminBatch)
 from .identity_views import IdentityAdminDetail, IdentityAdminList, IdentityPortraitView, IdentityReorderView, IdentitySettingsView, PublicIdentityView
 from .career_views import (CareerAdminDetail, CareerAdminList, CareerCredentialImportView, PublicCareerView,
@@ -22,8 +22,8 @@ from .career_views import (CareerAdminDetail, CareerAdminList, CareerCredentialI
 from .portfolio_views import (PortfolioAdminDetail, PortfolioAdminList, PortfolioAdminPreview,
                                PortfolioAdminTechnologyDetail, PortfolioAdminTechnologyList, PublicPortfolioView,
                                PublicProjectView)
-from .article_views import (PublicArticleView, PublicWritingTaxonomyView, PublicWritingView, PublicReadingListView,
-                            PublicReadingDetailView, PublicReadingCategoryView, PublicReadingTagView,
+from .article_views import (PublicArticleIndexView, PublicReadingListView,
+                            PublicReadingDetailView, PublicReadingTopicView, PublicReadingTagView,
                             WritingArticleAutosaveView, WritingArticleDetail, WritingArticleDraftView,
                             WritingArticleList, WritingArticlePreview, WritingArticlePublishView,
                             WritingArticleRestoreView, WritingArticleRevisionListView, WritingCategoryDetail,
@@ -42,14 +42,14 @@ public_patterns = ([
     path('resume/<slug:slug>/pdf', PublicResumePdfView.as_view(), name='resume-pdf'),
     path('portfolio', PublicPortfolioView.as_view(), name='portfolio'),
     path('portfolio/<slug:slug>', PublicProjectView.as_view(), name='portfolio-project'),
-    path('writing', PublicWritingView.as_view(), name='writing'),
-    path('writing/taxonomy', PublicWritingTaxonomyView.as_view(), name='writing-taxonomy'),
-    path('writing/<slug:slug>', PublicArticleView.as_view(), name='writing-article'),
     path('articles', PublicReadingListView.as_view(), name='articles'),
-    path('articles/category/<slug:slug>', PublicReadingCategoryView.as_view(), name='articles-category'),
+    path('articles/index', PublicArticleIndexView.as_view(), name='articles-index'),
+    path('articles/topic/<slug:slug>', PublicReadingTopicView.as_view(), name='articles-topic'),
     path('articles/tag/<slug:slug>', PublicReadingTagView.as_view(), name='articles-tag'),
     path('articles/<slug:slug>', PublicReadingDetailView.as_view(), name='articles-detail'),
     path('gallery', PublicGalleryView.as_view(), name='gallery'),
+    path('gallery/albums', PublicAlbumListView.as_view(), name='gallery-albums'),
+    path('gallery/albums/<slug:slug>', PublicAlbumDetailView.as_view(), name='gallery-album-detail'),
     path('gallery/<slug:slug>', PublicGalleryDetailView.as_view(), name='gallery-detail'),
     path('professional/<str:kind>', PublicProfessionalList.as_view(), name='professional-list'),
     path('influences', PublicInfluenceView.as_view(), name='influences'),

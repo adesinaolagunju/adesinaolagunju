@@ -13,7 +13,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from core.content_services import create_profile
-from core.models import (Album, Article, Category, GalleryCategory, GalleryEntry, GalleryTag, MediaAsset,
+from core.models import (Album, Article, Category, GalleryEntry, MediaAsset,
                          SiteProfile, SiteSettings, SocialLink, Tag)
 
 
@@ -30,14 +30,9 @@ class PublicReadQueryBudgetTests(TestCase):
             width=10, height=10, format='png', size=100, alt='Fixture', visibility='public',
             checksum='a' * 64, upload_status='ready', resource_type='image')
         self.album = Album.objects.create(owner=self.owner, profile=self.profile, name='Album', slug='album', **self.pub)
-        self.category = GalleryCategory.objects.create(owner=self.owner, profile=self.profile, name='Category',
-                                                       slug='category', **self.pub)
-        self.tag = GalleryTag.objects.create(owner=self.owner, profile=self.profile, name='Tag', slug='tag', **self.pub)
         for index in range(20):
-            entry = GalleryEntry.objects.create(owner=self.owner, profile=self.profile, asset=self.asset,
-                album=self.album, category=self.category, title=f'Photo {index}', slug=f'photo-{index}',
-                alt='Fixture alt', **self.pub)
-            entry.tags.add(self.tag)
+            GalleryEntry.objects.create(owner=self.owner, profile=self.profile, asset=self.asset,
+                album=self.album, title=f'Photo {index}', slug=f'photo-{index}', alt='Fixture alt', **self.pub)
         article_category = Category.objects.create(owner=self.owner, profile=self.profile, name='Writing',
                                                    slug='writing', **self.pub)
         article_tag = Tag.objects.create(owner=self.owner, profile=self.profile, name='Topic', slug='topic', **self.pub)
@@ -53,31 +48,32 @@ class PublicReadQueryBudgetTests(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         return len(queries), response.json()
 
-    def test_gallery_list_taxonomy_is_prefetched_without_losing_visibility(self):
+    def test_gallery_list_and_album_use_bounded_queries_and_keep_visibility(self):
         private_album = Album.objects.create(owner=self.owner, profile=self.profile, name='Secret album',
                                              slug='secret-album')
-        private_tag = GalleryTag.objects.create(owner=self.owner, profile=self.profile, name='Secret tag',
-                                                slug='secret-tag')
         private_entry = GalleryEntry.objects.get(slug='photo-0')
         private_entry.album = private_album
-        private_entry.tags.add(private_tag)
         private_entry.save()
         count, data = self.query_count('/api/v1/public/gallery')
         self.assertLessEqual(count, 10, f'gallery list used {count} queries')
         self.assertEqual(len(data['entries']), 20)
         first = next(item for item in data['entries'] if item['slug'] == 'photo-0')
         self.assertIsNone(first['album'])
-        self.assertEqual([tag['slug'] for tag in first['tags']], ['tag'])
         public = next(item for item in data['entries'] if item['slug'] == 'photo-1')
         self.assertEqual(public['album']['slug'], 'album')
-        self.assertEqual(public['category']['slug'], 'category')
-        self.assertEqual([tag['slug'] for tag in public['tags']], ['tag'])
+        self.assertNotIn('category', public)
+        self.assertNotIn('tags', public)
+        count, album = self.query_count('/api/v1/public/gallery/albums/album')
+        self.assertLessEqual(count, 10, f'album used {count} queries')
+        self.assertEqual(album['album']['slug'], 'album')
+        self.assertEqual(len(album['entries']), 19)  # photo-0 moved to a private album
+        self.assertEqual(self.client.get('/api/v1/public/gallery/albums/secret-album').status_code, 404)
 
     def test_article_read_paths_use_bounded_queries(self):
         limits = (
             ('/api/v1/public/articles', 12),
             ('/api/v1/public/articles/article-1', 12),
-            ('/api/v1/public/writing', 28),
+            ('/api/v1/public/articles/index', 28),
         )
         for path, limit in limits:
             with self.subTest(path=path):
@@ -89,8 +85,8 @@ class PublicReadQueryBudgetTests(TestCase):
                                          slug='secret-topic')
         article = Article.objects.get(slug='article-1')
         article.tags.add(private_tag)
-        _count, writing = self.query_count('/api/v1/public/writing')
-        first = next(item for item in writing['articles'] if item['slug'] == 'article-1')
+        _count, writing = self.query_count('/api/v1/public/articles/index')
+        first = next(item for item in writing['results'] if item['slug'] == 'article-1')
         self.assertEqual([tag['slug'] for tag in first['tags']], ['topic'])
         _count, detail = self.query_count('/api/v1/public/articles/article-1')
         self.assertNotIn('secret-topic', str(detail))

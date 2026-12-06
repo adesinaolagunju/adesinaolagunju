@@ -99,9 +99,9 @@ class PortfolioTests(TestCase):
         self.assertEqual(len(detail['related_projects']), 3)
         self.assertNotIn('flagship', [item['slug'] for item in detail['related_projects']])
         self.assertIn('navigation', data)
-        self.assertIn('portfolio', data['navigation'])
+        self.assertIn('work', data['navigation'])
         site = self.client.get('/api/v1/public/site-settings/profile').json()
-        self.assertIn('portfolio', site['navigation'])
+        self.assertIn('work', site['navigation'])
 
     def test_approved_claims_public_links_and_missing_media(self):
         item = self.project('no-media', metrics=[

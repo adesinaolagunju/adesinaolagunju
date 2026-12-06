@@ -303,8 +303,8 @@ try:
     status, _, draft = request('/api/studio/writing-articles', 'POST', draft_article,
                                {'Origin': origin, 'X-CSRF-Token': csrf})
     assert status == 201 and draft['revision'] == 1
-    writing = json.load(urllib.request.urlopen(f'http://127.0.0.1:{django_server.server_port}/api/v1/public/writing'))
-    assert [item['slug'] for item in writing['articles']] == ['fixture-article']
+    writing = json.load(urllib.request.urlopen(f'http://127.0.0.1:{django_server.server_port}/api/v1/public/articles/index'))
+    assert [item['slug'] for item in writing['results']] == ['fixture-article']
     assert [item['slug'] for item in writing['categories']] == ['fixture-category']
     assert [item['slug'] for item in writing['tags']] == ['fixture-tag']
     assert 'writing' in writing['navigation']

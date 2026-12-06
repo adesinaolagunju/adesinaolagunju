@@ -52,8 +52,9 @@ class OpenAPISchemaTests(TestCase):
         schema = json.loads(output.getvalue())
         self.assertEqual(schema['info']['title'], 'Personal Brand API')
         for path in (
-            '/api/v1/public/writing',
+            '/api/v1/public/articles/index',
             '/api/v1/public/articles',
+            '/api/v1/public/gallery/albums',
             '/api/v1/public/gallery',
             '/api/v1/public/portfolio',
             '/api/v1/public/contact',

@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.http import Http404
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -14,30 +15,20 @@ from .auth_views import ProtectedView
 from .content_views import Conflict
 from .delete_services import delete_permanently, permanent_requested
 from .media_services import public_url
-from .models import Album, ContentAudit, GalleryCategory, GalleryEntry, GalleryTag, MediaUsage, SiteProfile, SiteSettings
+from .models import Album, ContentAudit, GalleryEntry, MediaUsage, SiteProfile, SiteSettings
 
 
 class GalleryTaxonomySerializer(serializers.ModelSerializer):
     class Meta:
         model = Album
-        fields = ('id', 'profile', 'name', 'slug', 'position', 'status', 'publish_at', 'revision')
+        fields = ('id', 'profile', 'name', 'slug', 'description', 'position', 'status', 'publish_at', 'revision')
         read_only_fields = ('id', 'revision')
-
-
-class GalleryCategorySerializer(GalleryTaxonomySerializer):
-    class Meta(GalleryTaxonomySerializer.Meta):
-        model = GalleryCategory
-
-
-class GalleryTagSerializer(GalleryTaxonomySerializer):
-    class Meta(GalleryTaxonomySerializer.Meta):
-        model = GalleryTag
 
 
 class GalleryEntrySerializer(serializers.ModelSerializer):
     class Meta:
         model = GalleryEntry
-        fields = ('id', 'profile', 'asset', 'album', 'category', 'tags', 'title', 'slug', 'caption', 'story',
+        fields = ('id', 'profile', 'asset', 'album', 'title', 'slug', 'caption', 'story',
                   'date_precision', 'date_year', 'date_month', 'date_day', 'location', 'credit',
                   'alt', 'featured', 'position', 'status', 'publish_at', 'revision')
         read_only_fields = ('id', 'revision')
@@ -46,8 +37,6 @@ class GalleryEntrySerializer(serializers.ModelSerializer):
 class PublicGalleryEntrySerializer(serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
     album = serializers.SerializerMethodField()
-    category = serializers.SerializerMethodField()
-    tags = serializers.SerializerMethodField()
     width = serializers.IntegerField(source='asset.width')
     height = serializers.IntegerField(source='asset.height')
 
@@ -55,7 +44,7 @@ class PublicGalleryEntrySerializer(serializers.ModelSerializer):
         model = GalleryEntry
         fields = ('slug', 'title', 'caption', 'story', 'date_precision', 'date_year', 'date_month', 'date_day',
                   'location', 'credit', 'alt', 'featured', 'position', 'url', 'width', 'height',
-                  'album', 'category', 'tags')
+                  'album')
 
     @extend_schema_field(serializers.URLField(allow_null=True))
     def get_url(self, obj):
@@ -67,23 +56,22 @@ class PublicGalleryEntrySerializer(serializers.ModelSerializer):
             Album.public.filter(pk=obj.album_id).first()
         return {'name': item.name, 'slug': item.slug} if item else None
 
-    @extend_schema_field(serializers.DictField(allow_null=True))
-    def get_category(self, obj):
-        item = getattr(obj, 'public_category', None) if hasattr(obj, 'public_category') else \
-            GalleryCategory.public.filter(pk=obj.category_id).first()
-        return {'name': item.name, 'slug': item.slug} if item else None
-
-    @extend_schema_field(serializers.ListField(child=serializers.DictField()))
-    def get_tags(self, obj):
-        if hasattr(obj, 'public_tags'):
-            return [{'name': item.name, 'slug': item.slug} for item in obj.public_tags]
-        return list(GalleryTag.public.filter(entries=obj).values('name', 'slug'))
-
 
 class PublicGallerySerializer(serializers.Serializer):
     entries = PublicGalleryEntrySerializer(many=True)
-    categories = serializers.ListField(child=serializers.DictField())
     albums = serializers.ListField(child=serializers.DictField())
+
+
+class PublicAlbumSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Album
+        fields = ('slug', 'name', 'description', 'position')
+        read_only_fields = fields
+
+
+class PublicAlbumDetailSerializer(serializers.Serializer):
+    album = PublicAlbumSerializer()
+    entries = PublicGalleryEntrySerializer(many=True)
 
 
 def public_profile():
@@ -98,8 +86,6 @@ def visible_entries(profile):
     """Public entries with taxonomy prefetched; visibility is enforced by each prefetch queryset."""
     return GalleryEntry.public.filter(profile=profile).select_related('asset').prefetch_related(
         Prefetch('album', queryset=Album.public.all(), to_attr='public_album'),
-        Prefetch('category', queryset=GalleryCategory.public.all(), to_attr='public_category'),
-        Prefetch('tags', queryset=GalleryTag.public.order_by('name', 'id'), to_attr='public_tags'),
     ).order_by('-featured', 'position', 'id')
 
 
@@ -112,11 +98,8 @@ class PublicGalleryView(APIView):
         profile = public_profile()
         all_entries = visible_entries(profile)
         entries = all_entries
-        category = (request.query_params.get('category') or '')[:120]
         album = (request.query_params.get('album') or '')[:120]
         year = (request.query_params.get('year') or '')[:4]
-        if category:
-            entries = entries.filter(category__in=GalleryCategory.public.filter(slug=category))
         if album:
             entries = entries.filter(album__in=Album.public.filter(slug=album))
         if year:
@@ -124,9 +107,37 @@ class PublicGalleryView(APIView):
                 raise ValidationError('Invalid year.')
             entries = entries.filter(date_year=int(year))
         data = {'entries': entries[:500],
-                'categories': list(GalleryCategory.public.filter(entries__in=all_entries).distinct().values('slug', 'name')),
                 'albums': list(Album.public.filter(entries__in=all_entries).distinct().values('slug', 'name'))}
         return Response(PublicGallerySerializer(data).data, headers={'Cache-Control': 'no-store'})
+
+
+class PublicAlbumListView(APIView):
+    """Albums that hold at least one public, published photo."""
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(operation_id='public_gallery_albums', responses=PublicAlbumSerializer(many=True), tags=['gallery'])
+    def get(self, request):
+        profile = public_profile()
+        visible = GalleryEntry.public.filter(profile=profile)
+        albums = Album.public.filter(profile=profile, entries__in=visible).distinct().order_by('position', 'name', 'id')
+        return Response(PublicAlbumSerializer(albums, many=True).data, headers={'Cache-Control': 'no-store'})
+
+
+class PublicAlbumDetailView(APIView):
+    """One album with its published, public photos. Drafts, private and archived photos never appear."""
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(operation_id='public_gallery_album', responses=PublicAlbumDetailSerializer, tags=['gallery'])
+    def get(self, request, slug):
+        profile = public_profile()
+        album = get_object_or_404(Album.public.filter(profile=profile), slug=slug)
+        entries = list(visible_entries(profile).filter(album=album)[:500])
+        if not entries:
+            raise Http404  # an album with no public photos is not published, like the list endpoint says
+        data = {'album': album, 'entries': entries}
+        return Response(PublicAlbumDetailSerializer(data).data, headers={'Cache-Control': 'no-store'})
 
 
 class PublicGalleryDetailView(APIView):
@@ -145,7 +156,6 @@ def private(data, status=200):
 
 def save_entry(actor, values, item=None):
     values = dict(values)
-    tags = values.pop('tags', None)
     if item:
         if values.get('profile', item.profile) != item.profile:
             raise ValidationError('Profile cannot be changed.')
@@ -155,8 +165,6 @@ def save_entry(actor, values, item=None):
         item.revision += 1
     else:
         item = GalleryEntry(owner=actor, **values)
-    if tags is not None and any(tag.profile_id != item.profile_id for tag in tags):
-        raise ValidationError('Tags must belong to the same profile.')
     if item.asset.upload_status != 'ready' or item.asset.resource_type != 'image':
         raise ValidationError('Choose a ready image.')
     if item.status == 'published' and item.asset.visibility != 'public':
@@ -166,8 +174,6 @@ def save_entry(actor, values, item=None):
     except DjangoValidationError as exc:
         raise ValidationError(exc.messages) from None
     item.save()
-    if tags is not None:
-        item.tags.set(tags)
     MediaUsage.objects.filter(content_type='core.galleryentry', object_id=item.pk, role='image').exclude(asset=item.asset).delete()
     MediaUsage.objects.get_or_create(content_type='core.galleryentry', object_id=item.pk, role='image', asset=item.asset)
     ContentAudit.objects.create(actor=actor, profile=item.profile, event='updated', revision=item.revision,
@@ -212,9 +218,7 @@ class GalleryAdminEntry(ProtectedView):
         return private(None, 204)
 
 
-TAXONOMIES = {'albums': (Album, GalleryTaxonomySerializer),
-              'categories': (GalleryCategory, GalleryCategorySerializer),
-              'tags': (GalleryTag, GalleryTagSerializer)}
+TAXONOMIES = {'albums': (Album, GalleryTaxonomySerializer)}
 
 
 @extend_schema(exclude=True)

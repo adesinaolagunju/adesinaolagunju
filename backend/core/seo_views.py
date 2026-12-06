@@ -40,9 +40,9 @@ class PublicStructuredIdentityView(APIView):
                         'slug': item.slug}
                        for item in Credential.public.filter(profile=profile).select_related('organization')]
         articles = [{'title': item.title,
-                     'path': item.canonical_url if safe_url(item.canonical_url) else f'/articles/{item.slug}'}
+                     'path': item.canonical_url if safe_url(item.canonical_url) else f'/insights/{item.slug}'}
                     for item in Article.public.filter(profile=profile, noindex=False)]
-        projects = [{'title': item.title, 'path': f'/portfolio/{item.slug}'}
+        projects = [{'title': item.title, 'path': f'/work/{item.slug}'}
                     for item in Project.public.filter(profile=profile)]
         positions = [{'role': item.role, 'organization': safe_public_organization(item), 'current': item.is_current}
                      for item in Experience.public.filter(profile=profile, is_confidential=False).select_related('organization')]

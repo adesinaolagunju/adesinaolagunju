@@ -17,7 +17,7 @@ from .analytics import EVENT_TYPES, privacy_snapshot, record_event
 from .auth_views import ProtectedView
 from .models import AdminAuditEvent, AnalyticsDaily, Article, PrivacySettings, Project
 
-_SLUG_PATH = re.compile(r'^/(?:articles|portfolio)/([a-z0-9]+(?:-[a-z0-9]+)*)$')
+_SLUG_PATH = re.compile(r'^/(?:insights|work)/([a-z0-9]+(?:-[a-z0-9]+)*)$')
 
 
 class AnalyticsUnavailable(APIException):
@@ -97,7 +97,7 @@ class AnalyticsOverviewView(ProtectedView):
             by_day[row['day']] = by_day.get(row['day'], 0) + row['views']
             match = _SLUG_PATH.fullmatch(row['path'])
             if match:
-                target = article_counts if row['path'].startswith('/articles/') else project_counts
+                target = article_counts if row['path'].startswith('/insights/') else project_counts
                 slug = match.group(1)
                 target[slug] = target.get(slug, 0) + row['views']
 

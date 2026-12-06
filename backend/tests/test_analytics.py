@@ -34,13 +34,13 @@ class AnalyticsTests(TestCase):
     def test_ingest_aggregates_real_events_without_storing_pii(self):
         for _ in range(2):
             response = self.visitor.post('/api/v1/public/analytics/event',
-                                         {'event': 'page_view', 'path': '/articles/example'},
+                                         {'event': 'page_view', 'path': '/insights/example'},
                                          content_type='application/json',
                                          HTTP_USER_AGENT='Mozilla/5.0', REMOTE_ADDR='203.0.113.77',
                                          **self.ingest_headers)
             self.assertEqual(response.status_code, 204)
         row = AnalyticsDaily.objects.get()
-        self.assertEqual((row.path, row.event_type, row.views), ('/articles/example', 'page_view', 2))
+        self.assertEqual((row.path, row.event_type, row.views), ('/insights/example', 'page_view', 2))
         field_names = {field.name for field in AnalyticsDaily._meta.get_fields()}
         self.assertFalse(field_names & {'ip', 'ip_address', 'user_agent', 'cookie', 'visitor_id', 'payload'})
         self.assertNotIn('203.0.113.77', str(row.__dict__))
@@ -99,7 +99,7 @@ class AnalyticsTests(TestCase):
         Project.objects.create(profile=profile, owner=self.user, slug='public-project', title='Public project title',
                                category='Fixture', role='Fixture', status='published', publish_at=past)
         for slug in ('public-metric', 'private-metric', 'public-project'):
-            prefix = 'portfolio' if 'project' in slug else 'articles'
+            prefix = 'work' if 'project' in slug else 'insights'
             record_event(path=f'/{prefix}/{slug}', event_type='page_view', user_agent='Mozilla/5.0')
         data = self.visitor.get(path, {'days': 30}, **self.admin_headers).json()
         self.assertTrue(data['has_data'])
@@ -129,7 +129,7 @@ class AnalyticsTests(TestCase):
         self.assertEqual(self.visitor.get('/api/v1/admin/audit', {'days': 4000}, **self.admin_headers).status_code, 400)
 
     def test_privacy_policy_reflects_actual_processing_without_private_data(self):
-        record_event(path='/articles/public-metric', event_type='page_view', user_agent='Mozilla/5.0')
+        record_event(path='/insights/public-metric', event_type='page_view', user_agent='Mozilla/5.0')
         public = self.visitor.get('/api/v1/public/privacy').json()
         self.assertTrue(public['analytics_enabled'])
         self.assertTrue(public['analytics_configured'])

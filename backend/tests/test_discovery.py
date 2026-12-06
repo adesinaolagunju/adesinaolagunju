@@ -38,10 +38,11 @@ class DiscoveryTests(TestCase):
         response = self.client.get('/api/v1/public/discovery/fixture')
         self.assertEqual(response.status_code, 200)
         data = response.json()
-        self.assertEqual({x['title'] for x in data['records']}, {'Public article', 'Public project', 'Public gallery'})
+        # Topics with a public article are records too (the album below has no public photo, so it is absent).
+        self.assertEqual({x['title'] for x in data['records']}, {'Public article', 'Public project', 'Public gallery', 'General'})
         record = next(x for x in data['records'] if x['kind'] == 'article')
         self.assertEqual(record['id'], f'article:{article.pk}')
-        self.assertEqual(record['url'], 'https://fixture.example/articles/public')
+        self.assertEqual(record['url'], 'https://fixture.example/insights/public')
         self.assertTrue(record['published'])
         self.assertTrue(record['updated'])
         profile.status = 'draft'  # the profile is the live switch; site settings no longer gate

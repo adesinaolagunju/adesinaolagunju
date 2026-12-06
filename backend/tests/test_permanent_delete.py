@@ -9,7 +9,7 @@ from rest_framework.test import APIClient
 from core.authentication import issue_token
 from core.content_services import create_profile
 from core.models import (AdminSession, Album, Article, CareerOrganization, Category, ContentAudit, Education,
-                         GalleryCategory, GalleryEntry, GalleryTag, IdentitySection, Influence, Initiative, MediaAsset,
+                         GalleryEntry, IdentitySection, Influence, Initiative, MediaAsset,
                          MediaUsage, Programme, Project, SiteSettings, SocialLink, Tag, Technology)
 
 
@@ -138,7 +138,7 @@ class PermanentDeleteTests(TestCase):
         archived.refresh_from_db()
         self.assertEqual(archived.status, 'archived')
 
-        for model, kind in ((Album, 'albums'), (GalleryCategory, 'categories'), (GalleryTag, 'tags')):
+        for model, kind in ((Album, 'albums'),):
             item = model.objects.create(owner=self.owner, profile=self.profile, name=kind, slug=kind)
             response = self.delete(f'/api/v1/admin/gallery/{kind}/{item.pk}', item, permanent=True, confirm=True)
             self.assertEqual(response.status_code, 204, response.content)

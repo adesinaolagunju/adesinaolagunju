@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 
 from .article_serializers import (AdminArticleSerializer, AdminCategorySerializer, AdminPreviewArticleSerializer,
                                   AdminTagSerializer, PreviewArticleInputSerializer, PublicArticleDetailSerializer,
-                                  PublicTaxonomySerializer, PublicWritingSerializer, PublicArticlePageSerializer,
+                                  PublicArticleIndexSerializer, PublicArticlePageSerializer,
                                   PublicReadingArticleSerializer)
 from .article_services import (RevisionConflict, SlugConflict, archive_article, archive_taxonomy, article_revisions,
                                autosave_article, preview_draft, publish_article, restore_revision, save_article,
@@ -65,70 +65,19 @@ def no_store(data):
     return response
 
 
-class PublicWritingTaxonomyView(APIView):
+class PublicArticleIndexView(APIView):
+    """Every published article (newest first, capped at 500) for the Insights page, with topics and tags."""
     authentication_classes = []
     permission_classes = [AllowAny]
 
-    @extend_schema(operation_id='public_writing_taxonomy', responses=PublicTaxonomySerializer, tags=['writing'])
+    @extend_schema(operation_id='public_articles_index', responses=PublicArticleIndexSerializer, tags=['articles'])
     def get(self, request):
-        profile, settings = visible_writing_profile()
-        articles = visible_articles(profile)
-        payload = {
-            'slug': profile.slug,
-            'display_name': profile.display_name,
-            'navigation': site_navigation(profile, settings),
-            'categories': visible_categories(articles),
-            'tags': visible_tags(articles),
-            'article_count': articles.count(),
-        }
-        return no_store(PublicTaxonomySerializer(payload).data)
-
-
-class PublicWritingView(APIView):
-    authentication_classes = []
-    permission_classes = [AllowAny]
-
-    @extend_schema(operation_id='public_writing_list', responses=PublicWritingSerializer, tags=['writing'])
-    def get(self, request):
-        profile, settings = visible_writing_profile()
-        articles = visible_articles(profile)
-        category = clean_param(request, 'category')
-        tag = clean_param(request, 'tag')
-        search = clean_param(request, 'search', 150)
-        filtered = public_article_queryset(profile)
-        if category:
-            filtered = filtered.filter(category__slug=category)
-        if tag:
-            filtered = filtered.filter(tags__slug=tag)
-        if search:
-            filtered = filtered.filter(Q(title__icontains=search) | Q(subtitle__icontains=search) |
-                                       Q(excerpt__icontains=search) | Q(slug__icontains=search))
-        filtered = filtered.order_by('-featured', 'featured_order', '-publish_at', 'id')
-        payload = {
-            'slug': profile.slug,
-            'display_name': profile.display_name,
-            'headline': profile.headline,
-            'navigation': site_navigation(profile, settings),
-            'categories': visible_categories(articles),
-            'tags': visible_tags(articles),
-            'article_count': articles.count(),
-            'active_category': category,
-            'active_tag': tag,
-            'search': search,
-            'articles': filtered,
-        }
-        return no_store(PublicWritingSerializer(payload).data)
-
-
-class PublicArticleView(APIView):
-    authentication_classes = []
-    permission_classes = [AllowAny]
-
-    @extend_schema(operation_id='public_writing_article', responses=PublicArticleDetailSerializer, tags=['writing'])
-    def get(self, request, slug):
         profile, _settings = visible_writing_profile()
-        article = get_object_or_404(public_article_queryset(profile), slug=slug)
-        return no_store(PublicArticleDetailSerializer(article).data)
+        articles = visible_articles(profile)
+        results = public_article_queryset(profile).order_by('-publish_at', 'id')[:500]
+        return no_store(PublicArticleIndexSerializer({
+            'results': results, 'topics': visible_categories(articles), 'tags': visible_tags(articles),
+        }).data)
 
 
 class PublicReadingListView(APIView):
@@ -139,12 +88,12 @@ class PublicReadingListView(APIView):
     def get(self, request, kind=None, slug=None):
         profile, _settings = visible_writing_profile()
         articles = visible_articles(profile)
-        categories = visible_categories(articles)
+        topics = visible_categories(articles)
         tags = visible_tags(articles)
-        category = slug if kind == 'category' else clean_param(request, 'category')
+        category = slug if kind == 'topic' else clean_param(request, 'category')
         tag = slug if kind == 'tag' else clean_param(request, 'tag')
-        if kind == 'category':
-            get_object_or_404(categories, slug=slug)
+        if kind == 'topic':
+            get_object_or_404(topics, slug=slug)
         if kind == 'tag':
             get_object_or_404(tags, slug=slug)
         filtered = public_article_queryset(profile)
@@ -163,14 +112,14 @@ class PublicReadingListView(APIView):
             raise Http404 from None
         return no_store(PublicArticlePageSerializer({
             'count': paginator.count, 'page': current.number, 'pages': paginator.num_pages,
-            'results': current.object_list, 'categories': categories, 'tags': tags,
+            'results': current.object_list, 'topics': topics, 'tags': tags,
         }).data)
 
 
-class PublicReadingCategoryView(PublicReadingListView):
-    @extend_schema(operation_id='public_articles_category', responses=PublicArticlePageSerializer, tags=['articles'])
+class PublicReadingTopicView(PublicReadingListView):
+    @extend_schema(operation_id='public_articles_topic', responses=PublicArticlePageSerializer, tags=['articles'])
     def get(self, request, slug):
-        return super().get(request, kind='category', slug=slug)
+        return super().get(request, kind='topic', slug=slug)
 
 
 class PublicReadingTagView(PublicReadingListView):

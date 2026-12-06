@@ -123,7 +123,7 @@ def public_models():
 class PublicManagerLeakageTests(TestCase):
     def test_hidden_and_visible_rows_across_every_public_manager(self):
         models = public_models()
-        self.assertGreaterEqual(len(models), 31)
+        self.assertGreaterEqual(len(models), 29)
         for model in models:
             with self.subTest(model=model.__name__):
                 hidden = build(model, hidden=True)

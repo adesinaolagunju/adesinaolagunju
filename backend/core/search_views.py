@@ -19,8 +19,8 @@ MAX_QUERY = 150
 SOURCES = (
     (SiteProfile, 'biography', ('display_name',), ('headline', 'bio'), '/about'),
     (IdentitySection, 'biography', ('title',), ('body',), '/my-story'),
-    (Article, 'articles', ('title',), ('subtitle', 'excerpt', 'plain_text'), '/articles/{slug}'),
-    (Project, 'projects', ('title',), ('summary', 'problem', 'solution', 'architecture', 'outcomes', 'lessons'), '/portfolio/{slug}'),
+    (Article, 'articles', ('title',), ('subtitle', 'excerpt', 'plain_text'), '/insights/{slug}'),
+    (Project, 'projects', ('title',), ('summary', 'problem', 'solution', 'architecture', 'outcomes', 'lessons'), '/work/{slug}'),
     (GalleryEntry, 'gallery', ('title',), ('caption', 'story', 'alt'), '/gallery/{slug}'),
     (Credential, 'credentials', ('title',), ('description', 'issuer_name'), '/certifications'),
     (Initiative, 'initiatives', ('title',), ('description',), '/initiatives'),

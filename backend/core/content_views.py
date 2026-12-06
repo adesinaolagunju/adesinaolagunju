@@ -81,11 +81,11 @@ def site_navigation(profile, settings):
         'education': Education.public.filter(profile=profile).exists(),
         'skills': SkillGroup.public.filter(profile=profile, skills__in=Skill.public.filter(profile=profile)).exists(),
         'certifications': Credential.public.filter(profile=profile).exists(),
-        'portfolio': Project.public.filter(profile=profile).exists(),
-        'writing': Article.public.filter(profile=profile).exists(),
+        'work': Project.public.filter(profile=profile).exists(),
+        'insights': Article.public.filter(profile=profile).exists(),
     }
     navigation.extend(key for key, present in visible.items() if present)
-    if settings.show_resume and any(value for key, value in visible.items() if key != 'portfolio'):
+    if settings.show_resume and any(value for key, value in visible.items() if key != 'work'):
         navigation.append('resume')
     from .models import GalleryEntry
     if GalleryEntry.public.filter(profile=profile).exists():

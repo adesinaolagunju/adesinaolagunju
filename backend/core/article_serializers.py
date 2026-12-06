@@ -43,19 +43,19 @@ class PublicReferenceSerializer(serializers.ModelSerializer):
 
 
 class PublicArticleSummarySerializer(serializers.ModelSerializer):
-    category = serializers.SerializerMethodField()
+    topic = serializers.SerializerMethodField()
     tags = serializers.SerializerMethodField()
     cover = serializers.SerializerMethodField()
     published_at = serializers.DateTimeField(source='publish_at', read_only=True)
 
     class Meta:
         model = Article
-        fields = ('slug', 'title', 'subtitle', 'excerpt', 'category', 'tags', 'published_at', 'reading_time',
+        fields = ('slug', 'title', 'subtitle', 'excerpt', 'topic', 'tags', 'published_at', 'reading_time',
                   'featured', 'featured_order', 'cover')
         read_only_fields = fields
 
     @extend_schema_field(PublicCategorySerializer(allow_null=True))
-    def get_category(self, obj):
+    def get_topic(self, obj):
         category = obj.public_category if hasattr(obj, 'public_category') else \
             Category.public.filter(pk=obj.category_id).first()
         return PublicCategorySerializer(category).data if category else None
@@ -101,29 +101,18 @@ class PublicArticleDetailSerializer(PublicArticleSummarySerializer):
         return obj.author.get_full_name().strip() or obj.author.username
 
 
-class PublicTaxonomySerializer(serializers.Serializer):
-    slug = serializers.SlugField()
-    display_name = serializers.CharField()
-    navigation = serializers.ListField(child=serializers.CharField())
-    categories = PublicCategorySerializer(many=True)
-    tags = PublicTagSerializer(many=True)
-    article_count = serializers.IntegerField()
-
-
-class PublicWritingSerializer(PublicTaxonomySerializer):
-    headline = serializers.CharField(allow_blank=True)
-    active_category = serializers.CharField(allow_blank=True)
-    active_tag = serializers.CharField(allow_blank=True)
-    search = serializers.CharField(allow_blank=True)
-    articles = PublicArticleSummarySerializer(many=True)
-
-
 class PublicArticlePageSerializer(serializers.Serializer):
     count = serializers.IntegerField()
     page = serializers.IntegerField()
     pages = serializers.IntegerField()
     results = PublicArticleSummarySerializer(many=True)
-    categories = PublicCategorySerializer(many=True)
+    topics = PublicCategorySerializer(many=True)
+    tags = PublicTagSerializer(many=True)
+
+
+class PublicArticleIndexSerializer(serializers.Serializer):
+    results = PublicArticleSummarySerializer(many=True)
+    topics = PublicCategorySerializer(many=True)
     tags = PublicTagSerializer(many=True)
 
 
@@ -193,7 +182,7 @@ class AdminArticleSerializer(serializers.ModelSerializer):
 
 
 class AdminPreviewArticleSerializer(serializers.ModelSerializer):
-    category = serializers.SerializerMethodField()
+    topic = serializers.SerializerMethodField()
     tags = serializers.SerializerMethodField()
     cover = serializers.SerializerMethodField()
     references = serializers.SerializerMethodField()
@@ -202,14 +191,14 @@ class AdminPreviewArticleSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Article
-        fields = ('slug', 'title', 'subtitle', 'excerpt', 'category', 'tags', 'author', 'cover', 'body',
+        fields = ('slug', 'title', 'subtitle', 'excerpt', 'topic', 'tags', 'author', 'cover', 'body',
                   'body_schema_version', 'safe_html', 'plain_text', 'reading_time', 'headings', 'references',
                   'published_at', 'meta_title', 'meta_description', 'canonical_url', 'noindex', 'featured',
                   'featured_order', 'status')
         read_only_fields = fields
 
     @extend_schema_field(PublicCategorySerializer())
-    def get_category(self, obj):
+    def get_topic(self, obj):
         return PublicCategorySerializer(obj.category).data
 
     @extend_schema_field(PublicTagSerializer(many=True))

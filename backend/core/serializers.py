@@ -92,8 +92,8 @@ class PublicSiteIdentitySerializer(serializers.Serializer):
     show_resume = serializers.BooleanField()
     media = PublicIdentityMediaSerializer(many=True)
     navigation = serializers.ListField(child=serializers.ChoiceField(
-        choices=['about', 'experience', 'education', 'skills', 'certifications', 'resume', 'portfolio', 'work',
-                 'writing', 'gallery', 'contact', 'initiatives', 'teaching', 'speaking', 'media',
+        choices=['about', 'experience', 'education', 'skills', 'certifications', 'resume', 'work',
+                 'insights', 'gallery', 'contact', 'initiatives', 'teaching', 'speaking', 'media',
                  'influences', 'services']))
     social_links = PublicSocialLinkSerializer(many=True)
     contact = PublicContactSerializer()
