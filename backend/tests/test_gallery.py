@@ -21,8 +21,8 @@ class GalleryTests(TestCase):
         self.owner = get_user_model().objects.create_superuser(username='gallery-owner', password='fixture')
         self.now = timezone.now()
         self.profile = create_profile(actor=self.owner, slug='gallery-profile', display_name='Fixture',
-                                      status='published', approved=True, publish_at=self.now - timedelta(days=1))
-        publish_site_settings(owner=self.owner, profile=self.profile, status='published', approved=True,
+                                      status='published', publish_at=self.now - timedelta(days=1))
+        publish_site_settings(owner=self.owner, profile=self.profile, status='published',
                                     publish_at=self.now - timedelta(days=1))
         session = AdminSession.objects.create(user=self.owner, expires_at=self.now + timedelta(days=1))
         self.headers = {'HTTP_X_INTERNAL_AUTH': settings.INTERNAL_AUTH_SECRET,
@@ -45,7 +45,7 @@ class GalleryTests(TestCase):
 
     def test_gallery_visibility_album_reorder_and_usage(self):
         album = self.post('/api/v1/admin/gallery/albums', {'profile': self.profile.pk, 'name': 'Album',
-                          'slug': 'album', 'status': 'published', 'approved': True,
+                          'slug': 'album', 'status': 'published',
                           'publish_at': (self.now - timedelta(hours=1)).isoformat()})
         self.assertEqual(album.status_code, 201, album.content)
         payload = {'profile': self.profile.pk, 'asset': self.asset.pk, 'album': album.json()['id'],
@@ -77,7 +77,7 @@ class GalleryTests(TestCase):
         self.asset.save()
         response = self.post('/api/v1/admin/gallery/entries', {
             'profile': self.profile.pk, 'asset': self.asset.pk, 'title': 'Private', 'slug': 'private',
-            'alt': 'Private', 'consent': True, 'status': 'published', 'approved': True,
+            'alt': 'Private', 'consent': True, 'status': 'published',
             'publish_at': self.now.isoformat()})
         self.assertEqual(response.status_code, 400)
         self.assertEqual(self.client.get('/api/v1/public/gallery').json()['entries'], [])

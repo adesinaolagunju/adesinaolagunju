@@ -17,9 +17,9 @@ class EditorialTests(TestCase):
         self.owner = get_user_model().objects.create_superuser(username='editorial-owner', password='fixture')
         self.now = timezone.now()
         self.profile = create_profile(actor=self.owner, slug='editorial-profile', display_name='Fixture',
-                                      status='published', approved=True, publish_at=self.now - timedelta(days=1))
+                                      status='published', publish_at=self.now - timedelta(days=1))
         self.settings = publish_site_settings(owner=self.owner, profile=self.profile, status='published',
-                                                    approved=True, publish_at=self.now - timedelta(days=1))
+                                                    publish_at=self.now - timedelta(days=1))
         session = AdminSession.objects.create(user=self.owner, expires_at=self.now + timedelta(days=1))
         self.headers = {'HTTP_X_INTERNAL_AUTH': settings.INTERNAL_AUTH_SECRET,
                         'HTTP_AUTHORIZATION': 'Bearer ' + issue_token(session, 'access')}
@@ -34,7 +34,7 @@ class EditorialTests(TestCase):
                 private['private_note'] = 'PRIVATE THIRD PARTY NOTE'
             self.assertEqual(self.post(kind, private).status_code, 201)
             public = {**private, 'name': 'Approved fixture', 'slug': 'public', 'status': 'published',
-                      'approved': True, 'publish_at': self.now.isoformat()}
+                      'publish_at': self.now.isoformat()}
             if kind == 'services':
                 public.update({'available': False, 'enquiry_url': 'https://example.com/private-enquiry'})
             response = self.post(kind, public)
@@ -49,8 +49,9 @@ class EditorialTests(TestCase):
                                       {'expected_revision': 999, 'name': 'Stale'},
                                       content_type='application/json', **self.headers)
             self.assertEqual(stale.status_code, 409)
-        self.settings.status = 'draft'
-        self.settings.save()
+        # Site settings no longer gate public content; the profile is the live switch.
+        self.profile.status = 'draft'
+        self.profile.save()
         self.assertEqual(self.client.get('/api/v1/public/services').status_code, 404)
 
     def test_bad_links_and_permissions(self):
@@ -62,7 +63,7 @@ class EditorialTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_confirmed_service_and_book_reference(self):
-        published = {'status': 'published', 'approved': True, 'publish_at': self.now.isoformat()}
+        published = {'status': 'published', 'publish_at': self.now.isoformat()}
         influence = self.post('influences', {'profile': self.profile.pk, 'name': 'Fixture author', 'slug': 'author',
             'book_title': 'Fixture book', 'book_url': 'https://example.com/book', 'private_note': 'HIDDEN', **published})
         self.assertEqual(influence.status_code, 201, influence.content)

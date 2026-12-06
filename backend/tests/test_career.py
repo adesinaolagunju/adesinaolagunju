@@ -23,9 +23,9 @@ class CareerTests(TestCase):
         self.owner = get_user_model().objects.create_superuser(username='owner', password='test-password')
         self.now = timezone.now()
         self.profile = create_profile(actor=self.owner, slug='profile', display_name='Profile',
-                                      status='published', approved=True, publish_at=self.now - timedelta(days=1))
+                                      status='published', publish_at=self.now - timedelta(days=1))
         self.site_settings = publish_site_settings(
-            owner=self.owner, profile=self.profile, status='published', approved=True,
+            owner=self.owner, profile=self.profile, status='published',
             publish_at=self.now - timedelta(days=1), show_resume=True,
         )
         session = AdminSession.objects.create(user=self.owner, expires_at=self.now + timedelta(days=1))
@@ -33,7 +33,7 @@ class CareerTests(TestCase):
                         'HTTP_AUTHORIZATION': 'Bearer ' + issue_token(session, 'access')}
         self.admin_path = '/api/v1/admin/career'
         self.public_path = '/api/v1/public/career/profile'
-        self.published = {'status': 'published', 'approved': True, 'publish_at': self.now.isoformat()}
+        self.published = {'status': 'published', 'publish_at': self.now.isoformat()}
 
     def create(self, resource, **data):
         return self.client.post(f'{self.admin_path}/{resource}', {'profile': self.profile.pk, **data},
@@ -203,5 +203,5 @@ class CareerTests(TestCase):
                          '--owner', 'owner', '--force', stdout=repeat)
             self.assertIn('skipped 19 duplicates', repeat.getvalue())
         self.assertEqual(Credential.objects.count(), 19)
-        self.assertFalse(Credential.objects.filter(approved=True).exists())
+        self.assertFalse(Credential.objects.filter(status='published').exists())
         self.assertFalse(Credential.objects.filter(publish_at__isnull=False).exists())

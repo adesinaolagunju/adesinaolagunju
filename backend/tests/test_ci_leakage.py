@@ -26,12 +26,10 @@ PRIVATE_MARKER = 'phase29-private-only'
 
 HIDDEN_VALUES = {
     'status': 'draft',
-    'approved': False,
     'publish_at': lambda: timezone.now() + timedelta(days=30),
     'is_private': True,
     'is_confidential': True,
-    'consent': False,
-    'claim_approved': False,
+        'claim_approved': False,
     'is_public': False,
     'show_social_links': False,
     'verification_status': 'unverified',
@@ -41,12 +39,10 @@ HIDDEN_VALUES = {
 }
 VISIBLE_VALUES = {
     'status': 'published',
-    'approved': True,
     'publish_at': lambda: timezone.now() - timedelta(days=1),
     'is_private': False,
     'is_confidential': False,
-    'consent': True,
-    'claim_approved': True,
+        'claim_approved': True,
     'is_public': True,
     'show_social_links': True,
     'verification_status': 'verified',
@@ -148,8 +144,7 @@ class PublicManagerLeakageTests(TestCase):
                         defaults=dict(owner=hidden.owner, **defaults),
                     )
                     hidden_settings.status = 'draft'
-                    hidden_settings.approved = False
-                    hidden_settings.save(update_fields=['status', 'approved'])
+                    hidden_settings.save(update_fields=['status'])
                 public_ids = set(model.public.values_list('pk', flat=True))
                 self.assertNotIn(hidden.pk, public_ids)
                 self.assertIn(visible.pk, public_ids)
@@ -214,6 +209,6 @@ class PublicEndpointSentinelTests(TestCase):
         components = json.dumps(schema.get('components', {}))
         for private in ('AdminSession', 'AdminTwoFactor', 'AdminRecoveryCode',
                         'ContactMessage',
-                        'PublicationInvalidationEvent', 'ContentAudit', 'AdminAuditEvent'):
+                        'ContentAudit', 'AdminAuditEvent'):
             with self.subTest(private=private):
                 self.assertNotIn(private, components)

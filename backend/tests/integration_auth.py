@@ -158,20 +158,20 @@ try:
     assert status == 200 and updated['revision'] == 2
     assert request(f"/api/studio/profiles/{created['id']}", 'PATCH', update, {'Origin': origin, 'X-CSRF-Token': csrf})[0] == 409
     assert request('/api/studio/profiles?search=studio-created')[2]['count'] == 1
-    publication = {'expected_revision': 2, 'status': 'published', 'approved': True, 'publish_at': '2020-01-01T00:00:00Z'}
+    publication = {'expected_revision': 2, 'status': 'published', 'publish_at': '2020-01-01T00:00:00Z'}
     assert request(f"/api/studio/profiles/{created['id']}", 'PATCH', publication, {'Origin': origin, 'X-CSRF-Token': csrf})[0] == 200
-    site_settings = {'expected_revision': None, 'status': 'published', 'approved': True,
+    site_settings = {'expected_revision': None, 'status': 'published',
                      'publish_at': '2020-01-01T00:00:00Z', 'show_social_links': False, 'show_resume': True}
     assert request(f"/api/studio/profiles/{created['id']}?operation=settings", 'POST', site_settings,
                    {'Origin': origin, 'X-CSRF-Token': csrf})[0] == 200
     section = {'profile': created['id'], 'kind': 'milestone', 'slug': 'fixture-year', 'title': 'Fixture milestone',
                'date_precision': 'year', 'year': 2020, 'is_private': False, 'source_note': 'private fixture note',
-               'status': 'published', 'approved': True, 'publish_at': '2020-01-01T00:00:00Z'}
+               'status': 'published', 'publish_at': '2020-01-01T00:00:00Z'}
     assert request('/api/studio/identity', 'POST', section, {'Origin': origin, 'X-CSRF-Token': csrf})[0] == 201
     public = json.load(urllib.request.urlopen(f'http://127.0.0.1:{django_server.server_port}/api/v1/public/identity/studio-created'))
     assert public['sections'][0]['year'] == 2020 and public['sections'][0]['month'] is None
     assert 'private fixture note' not in json.dumps(public)
-    published_career = {'status': 'published', 'approved': True, 'publish_at': '2020-01-01T00:00:00Z'}
+    published_career = {'status': 'published', 'publish_at': '2020-01-01T00:00:00Z'}
     status, _, organization = request('/api/studio/career-organizations', 'POST', {
         'profile': created['id'], 'name': 'Fixture issuer', 'slug': 'fixture-issuer', **published_career,
     }, {'Origin': origin, 'X-CSRF-Token': csrf})
@@ -299,7 +299,7 @@ try:
         {'type': 'youtubeVideo', 'attrs': {'videoId': 'dQw4w9WgXcQ', 'caption': 'Fixture video'}},
     ]}
     draft_article = {**article_payload, 'title': 'Fixture draft article', 'slug': 'fixture-draft-article',
-                     'status': 'draft', 'approved': False, 'publish_at': None, 'body': rich_body}
+                     'status': 'draft', 'publish_at': None, 'body': rich_body}
     status, _, draft = request('/api/studio/writing-articles', 'POST', draft_article,
                                {'Origin': origin, 'X-CSRF-Token': csrf})
     assert status == 201 and draft['revision'] == 1

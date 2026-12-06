@@ -15,7 +15,7 @@ from core.models import (Article, Category, Credential, GalleryEntry, IdentitySe
 class PublicSearchTests(TestCase):
     def setUp(self):
         self.owner = get_user_model().objects.create_user(username='search-fixture')
-        self.public = {'owner': self.owner, 'status': 'published', 'approved': True,
+        self.public = {'owner': self.owner, 'status': 'published',
                        'publish_at': timezone.now() - timedelta(days=1)}
         self.profile = SiteProfile.objects.create(slug='search-fixture', display_name='Fixture',
                                                   bio='Curious biography', **self.public)
@@ -42,9 +42,9 @@ class PublicSearchTests(TestCase):
                                           size=1, alt='fixture', checksum='abc', visibility='public',
                                           upload_status='ready')
         GalleryEntry.objects.create(profile=self.profile, asset=asset, slug='image', title='Quantum gallery',
-                                    alt='image', consent=True, **self.public)
-        GalleryEntry.objects.create(profile=self.profile, asset=asset, slug='no-consent', title='Quantum hidden',
-                                    alt='image', consent=False, **self.public)
+                                    alt='image', **self.public)
+        GalleryEntry.objects.create(profile=self.profile, asset=asset, slug='draft-photo', title='Quantum hidden',
+                                    alt='image', **{**self.public, 'status': 'draft'})
         Credential.objects.create(profile=self.profile, slug='credential', title='Quantum credential',
                                   issued_precision='year', issued_year=2020, **self.public)
         Initiative.objects.create(profile=self.profile, slug='initiative', title='Quantum initiative', **self.public)

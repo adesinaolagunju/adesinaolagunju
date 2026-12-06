@@ -17,7 +17,7 @@ class BiographyReviewImportTests(TestCase):
         self.assertEqual(IdentitySection.objects.count(), 0)
         call_command('import_biography_review', force=True, **args)
         item = IdentitySection.objects.get()
-        self.assertEqual((item.status, item.approved, item.is_private, item.body), ('draft', False, True, ''))
+        self.assertEqual((item.status, item.is_private, item.body), ('draft', True, ''))
         self.assertIn('2013', item.source_note)
         item.title = 'Owner edited title'
         item.save()

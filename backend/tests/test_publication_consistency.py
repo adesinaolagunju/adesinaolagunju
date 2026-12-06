@@ -14,7 +14,7 @@ class PublicConsistencyTests(TestCase):
     def setUp(self):
         self.now = timezone.now()
         self.owner = get_user_model().objects.create_user(username='consistency-fixture')
-        published = {'owner': self.owner, 'status': 'published', 'approved': True,
+        published = {'owner': self.owner, 'status': 'published',
                      'publish_at': self.now - timedelta(days=1)}
         self.profile = SiteProfile.objects.create(slug='fixture', display_name='Fixture', **published)
         publish_site_settings(profile=self.profile, **published)
@@ -38,7 +38,7 @@ class PublicConsistencyTests(TestCase):
     def test_publication_edit_and_unpublish_between_two_clients(self):
         self.assert_public(False)
         self.article.status = 'published'
-        self.article.approved = True
+        self.article
         self.article.publish_at = self.now - timedelta(seconds=1)
         self.article.save()
         self.assert_public(True)
@@ -55,7 +55,7 @@ class PublicConsistencyTests(TestCase):
 
     def test_scheduled_visibility_without_worker(self):
         self.article.status = 'published'
-        self.article.approved = True
+        self.article
         self.article.publish_at = self.now + timedelta(minutes=5)
         self.article.save()
         with patch('django.utils.timezone.now', return_value=self.now):

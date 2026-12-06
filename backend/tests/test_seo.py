@@ -10,7 +10,7 @@ from core.models import Article, Category, Credential, Education, Project, SiteP
 class StructuredIdentityTests(TestCase):
     def test_public_only_and_approved_settings(self):
         owner = get_user_model().objects.create_user(username='seo-fixture')
-        public = {'owner': owner, 'status': 'published', 'approved': True,
+        public = {'owner': owner, 'status': 'published',
                   'publish_at': timezone.now() - timedelta(days=1)}
         profile = SiteProfile.objects.create(slug='seo', display_name='Fixture', bio='Public bio', **public)
         path = '/api/v1/public/structured-identity/seo'
@@ -48,7 +48,7 @@ class StructuredIdentityTests(TestCase):
     def test_project_classification_is_public_and_defaults_safely(self):
         from core.portfolio_serializers import AdminProjectSerializer, PublicProjectDetailSerializer
         owner = get_user_model().objects.create_user(username='project-fixture')
-        public = {'owner': owner, 'status': 'published', 'approved': True,
+        public = {'owner': owner, 'status': 'published',
                   'publish_at': timezone.now() - timedelta(days=1)}
         profile = SiteProfile.objects.create(slug='project-fixture', display_name='Fixture', **public)
         project = Project.objects.create(profile=profile, slug='old', title='Legacy', category='Work',

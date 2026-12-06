@@ -16,8 +16,8 @@ class ProfessionalTests(TestCase):
         self.owner = get_user_model().objects.create_superuser(username='professional-owner', password='fixture')
         self.now = timezone.now()
         self.profile = create_profile(actor=self.owner, slug='profile', display_name='Fixture', status='published',
-                                      approved=True, publish_at=self.now - timedelta(days=1))
-        publish_site_settings(owner=self.owner, profile=self.profile, status='published', approved=True,
+                                      publish_at=self.now - timedelta(days=1))
+        publish_site_settings(owner=self.owner, profile=self.profile, status='published',
                                     publish_at=self.now - timedelta(days=1))
         session = AdminSession.objects.create(user=self.owner, expires_at=self.now + timedelta(days=1))
         self.headers = {'HTTP_X_INTERNAL_AUTH': settings.INTERNAL_AUTH_SECRET,
@@ -37,7 +37,7 @@ class ProfessionalTests(TestCase):
         created = self.post('teaching', base)
         self.assertEqual(created.status_code, 201, created.content)
         self.assertEqual(self.client.get('/api/v1/public/professional/teaching').json()['results'], [])
-        public = self.post('teaching', {**base, 'slug': 'public', 'status': 'published', 'approved': True,
+        public = self.post('teaching', {**base, 'slug': 'public', 'status': 'published',
                                        'publish_at': self.now.isoformat()})
         self.assertEqual(public.status_code, 201, public.content)
         result = self.client.get('/api/v1/public/professional/teaching').json()['results']
@@ -46,7 +46,7 @@ class ProfessionalTests(TestCase):
         self.assertEqual(result[0]['video_id'], '')
         self.assertIsNone(result[0]['metric'])
         self.assertNotIn('fixture', [x['slug'] for x in result])
-        rights = self.post('teaching', {**base, 'slug': 'with-rights', 'status': 'published', 'approved': True,
+        rights = self.post('teaching', {**base, 'slug': 'with-rights', 'status': 'published',
             'publish_at': self.now.isoformat(), 'video_rights_approved': True,
             'attachment_rights_approved': True, 'metric_verified': True})
         self.assertEqual(rights.status_code, 201, rights.content)
@@ -64,7 +64,7 @@ class ProfessionalTests(TestCase):
         self.assertEqual(self.post('media', {**base, 'public_url': 'https://user:secret@example.com'}).status_code, 400)
         created = self.post('programmes', {**base, 'launch_date': '2025-01-01', 'start_date': '2026-02-01',
             'duration_weeks': 18, 'areas': [f'Area {i}' for i in range(9)], 'certificates': ['One', 'Two'],
-            'status': 'published', 'approved': True, 'publish_at': self.now.isoformat()})
+            'status': 'published', 'publish_at': self.now.isoformat()})
         self.assertEqual(created.status_code, 201, created.content)
         data = self.client.get('/api/v1/public/professional/programmes').json()['results'][0]
         self.assertEqual(data['launch_date'], '2025-01-01')

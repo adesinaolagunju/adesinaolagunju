@@ -25,19 +25,19 @@ class PublicationTests(TestCase):
         return create_profile(actor=self.owner, slug=slug, display_name=slug, **kwargs)
 
     def public_profile(self, slug):
-        return self.profile(slug, status='published', approved=True, publish_at=self.now - timedelta(minutes=1))
+        return self.profile(slug, status='published', publish_at=self.now - timedelta(minutes=1))
 
     def test_lists_details_search_and_nested_modules_filter_private_content(self):
         public = self.public_profile('visible')
         self.profile('draft')
-        self.profile('future', status='published', approved=True, publish_at=self.now + timedelta(days=1))
-        self.profile('unapproved', status='published', approved=False, publish_at=self.now)
-        self.profile('archived', status='archived', approved=True, publish_at=self.now)
+        self.profile('future', status='published', publish_at=self.now + timedelta(days=1))
+        self.profile('unapproved', status='draft', publish_at=self.now)
+        self.profile('archived', status='archived', publish_at=self.now)
         config = SiteSettings.objects.get(profile=public)
-        config.owner = self.owner; config.status = 'published'; config.approved = True
+        config.owner = self.owner; config.status = 'published'
         config.publish_at = self.now; config.show_social_links = True; config.save()
         SocialLink.objects.create(owner=self.owner, profile=public, slug='public-link', label='Public',
-                                  url='https://example.com', status='published', approved=True, publish_at=self.now)
+                                  url='https://example.com', status='published', publish_at=self.now)
         SocialLink.objects.create(owner=self.owner, profile=public, slug='draft-link', label='Private',
                                   url='https://example.com')
         result = self.client.get('/api/v1/public/profiles').json()
@@ -79,7 +79,7 @@ class PublicationTests(TestCase):
             self.profile('formerly-public')
         draft = self.profile('old-draft')
         update_profile(profile_id=draft.pk, expected_revision=1, actor=self.owner, changes={
-            'slug': 'new-draft', 'status': 'published', 'approved': True, 'publish_at': self.now,
+            'slug': 'new-draft', 'status': 'published', 'publish_at': self.now,
         })
         self.assertEqual(self.client.get('/api/v1/public/profiles/old-draft').status_code, 404)
 
@@ -98,9 +98,11 @@ class PublicationTests(TestCase):
         config = SiteSettings.objects.get(profile=profile)
         config = update_related(model=SiteSettings, content_id=config.pk, expected_revision=config.revision, actor=self.owner,
                                 changes={'show_social_links': True})
-        self.assertIsNone(self.client.get('/api/v1/public/profiles/related').json()['settings'])
+        # Site settings are configuration: their show flags are returned even while the row is a draft.
+        self.assertEqual(self.client.get('/api/v1/public/profiles/related').json()['settings'],
+                         {'show_social_links': True, 'show_resume': False})
         config = update_related(model=SiteSettings, content_id=config.pk, expected_revision=config.revision, actor=self.owner,
-                                changes={'status': 'published', 'approved': True, 'publish_at': self.now})
+                                changes={'status': 'published', 'publish_at': self.now})
         self.assertEqual(config.revision, 3)
         self.assertTrue(self.client.get('/api/v1/public/profiles/related').json()['settings']['show_social_links'])
         self.assertEqual(ContentAudit.objects.filter(entity_type='sitesettings', entity_id=config.pk).count(), 2)
@@ -117,12 +119,11 @@ class PublicationTests(TestCase):
         profile = self.profile('auto-settings')
         settings = SiteSettings.objects.get(profile=profile)
         self.assertEqual(settings.status, 'draft')
-        self.assertFalse(settings.approved)
         self.assertIsNone(settings.publish_at)
         self.assertEqual(settings.revision, 1)
 
-    def test_publish_together_requires_superuser_and_updates_both_records(self):
-        profile = self.profile('together', status='draft', approved=False, publish_at=None)
+    def test_publish_together_requires_superuser_and_publishes_profile_only(self):
+        profile = self.profile('together', status='draft', publish_at=None)
         settings = SiteSettings.objects.get(profile=profile)
         path = f'/api/v1/admin/profiles/{profile.pk}/publish-together'
         self.assertNotEqual(self.client.post(path, {}, content_type='application/json').status_code, 200)
@@ -137,11 +138,8 @@ class PublicationTests(TestCase):
         profile.refresh_from_db()
         settings.refresh_from_db()
         self.assertEqual(profile.status, 'published')
-        self.assertTrue(profile.approved)
         self.assertIsNotNone(profile.publish_at)
-        self.assertEqual(settings.status, 'published')
-        self.assertTrue(settings.approved)
-        self.assertIsNotNone(settings.publish_at)
+        self.assertEqual(settings.status, 'draft')  # settings are configuration; publishing the profile does not touch them
         data = response.json()
         self.assertEqual(data['profile']['id'], profile.pk)
         self.assertTrue(data['settings']['exists'])
@@ -197,7 +195,7 @@ class PublicationTests(TestCase):
                    'HTTP_AUTHORIZATION': 'Bearer ' + issue_token(session, 'access')}
         settings_obj = SiteSettings.objects.get(profile=profile)
         response = self.client.post(f'/api/v1/admin/profiles/{profile.pk}/settings', {
-            'expected_revision': settings_obj.revision, 'status': 'bogus', 'approved': True,
+            'expected_revision': settings_obj.revision, 'status': 'bogus',
             'publish_at': 'not-a-date', 'show_social_links': True, 'show_resume': False,
         }, content_type='application/json', **headers)
         self.assertEqual(response.status_code, 400)
@@ -211,10 +209,10 @@ class PublicationTests(TestCase):
     def test_public_child_managers_hide_unpublished_parent(self):
         profile = self.profile('private-parent')
         config = SiteSettings.objects.get(profile=profile)
-        config.owner = self.owner; config.status = 'published'; config.approved = True
+        config.owner = self.owner; config.status = 'published'
         config.publish_at = self.now; config.show_social_links = True; config.save()
         SocialLink.objects.create(owner=self.owner, profile=profile, slug='link', label='Link',
-                                  url='https://example.com', status='published', approved=True, publish_at=self.now)
+                                  url='https://example.com', status='published', publish_at=self.now)
         self.assertFalse(SiteSettings.public.exists())
         self.assertFalse(SocialLink.public.exists())
 
@@ -258,14 +256,14 @@ class PublicationTests(TestCase):
         profile.bio = 'An approved biography.'
         profile.save()
         config = SiteSettings.objects.get(profile=profile)
-        config.owner = self.owner; config.status = 'published'; config.approved = True
+        config.owner = self.owner; config.status = 'published'
         config.publish_at = self.now; config.show_social_links = True; config.save()
         SocialLink.objects.create(owner=self.owner, profile=profile, slug='visible-social', label='Visible',
-                                  url='https://example.com', status='published', approved=True, publish_at=self.now)
+                                  url='https://example.com', status='published', publish_at=self.now)
         SocialLink.objects.create(owner=self.owner, profile=profile, slug='draft-social', label='Draft',
                                   url='https://example.com')
         SocialLink.objects.create(owner=self.owner, profile=profile, slug='bad-social', label='Unsafe',
-                                  url='javascript:alert(1)', status='published', approved=True, publish_at=self.now)
+                                  url='javascript:alert(1)', status='published', publish_at=self.now)
         data = self.client.get('/api/v1/public/site-settings/shell').json()
         self.assertEqual(data['navigation'], ['about', 'contact'])
         self.assertEqual([item['label'] for item in data['social_links']], ['Visible'])
@@ -312,7 +310,6 @@ class PublicationTests(TestCase):
         self.assertIn('no-store', response['Cache-Control'])
         by_key = {item['key']: item for item in data['checks']}
         self.assertFalse(by_key['profile_published']['ok'])
-        self.assertFalse(by_key['settings_published']['ok'])
         self.assertFalse(by_key['site_profile_slug']['ok'])
         self.assertEqual(by_key['site_profile_slug']['matches_site_profile_slug'], False)
         self.assertEqual(by_key['public_identity']['public_identity_count'], 0)
@@ -322,15 +319,15 @@ class PublicationTests(TestCase):
 
     @patch.dict('os.environ', {'SITE_PROFILE_SLUG': 'ready-slug'})
     def test_publishing_readiness_reports_ready_state(self):
-        profile = self.profile('ready-slug', status='published', approved=True, publish_at=self.now - timedelta(minutes=1))
+        profile = self.profile('ready-slug', status='published', publish_at=self.now - timedelta(minutes=1))
         config = SiteSettings.objects.get(profile=profile)
-        config.owner = self.owner; config.status = 'published'; config.approved = True
+        config.owner = self.owner; config.status = 'published'
         config.publish_at = self.now - timedelta(minutes=1); config.show_social_links = True; config.save()
         SocialLink.objects.create(owner=self.owner, profile=profile, slug='public-link', label='Public',
-                                  url='https://example.com', status='published', approved=True,
+                                  url='https://example.com', status='published',
                                   publish_at=self.now - timedelta(minutes=1))
         IdentitySection.objects.create(owner=self.owner, profile=profile, kind='chapter', slug='intro', title='Intro',
-                                       body='Body', position=0, is_private=False, status='published', approved=True,
+                                       body='Body', position=0, is_private=False, status='published',
                                        publish_at=self.now - timedelta(minutes=1))
         portrait = MediaAsset.objects.create(owner=self.owner, public_id='ready/portrait', resource_type='image', width=100, height=100,
                                              format='jpg', size=1000, alt='Portrait', visibility='public', checksum='p-ready', upload_status='ready')

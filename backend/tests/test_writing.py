@@ -27,9 +27,9 @@ class WritingTests(TestCase):
         self.owner = get_user_model().objects.create_superuser(username='owner', password='test-password')
         self.now = timezone.now()
         self.profile = create_profile(actor=self.owner, slug='profile', display_name='Profile',
-                                      status='published', approved=True, publish_at=self.now - timedelta(days=1))
+                                      status='published', publish_at=self.now - timedelta(days=1))
         self.site_settings = publish_site_settings(
-            owner=self.owner, profile=self.profile, status='published', approved=True,
+            owner=self.owner, profile=self.profile, status='published',
             publish_at=self.now - timedelta(days=1),
         )
         session = AdminSession.objects.create(user=self.owner, expires_at=self.now + timedelta(days=1))
@@ -37,7 +37,7 @@ class WritingTests(TestCase):
                         'HTTP_AUTHORIZATION': 'Bearer ' + issue_token(session, 'access')}
         self.admin_path = '/api/v1/admin/writing'
         self.public_path = '/api/v1/public/writing'
-        self.published = {'status': 'published', 'approved': True,
+        self.published = {'status': 'published',
                           'publish_at': (self.now - timedelta(hours=1)).isoformat()}
 
     def asset(self, letter, visibility='public'):
@@ -77,7 +77,7 @@ class WritingTests(TestCase):
             'category': category_id,
             'tags': [tag['id'] for tag in (tags or [])],
             'body': body or {'type': 'doc', 'content': [paragraph(f'Illustrative body for {slug}.')]},
-            'body_schema_version': 1, 'references': [], 'status': 'draft', 'approved': False,
+            'body_schema_version': 1, 'references': [], 'status': 'draft',
             'featured': False, 'featured_order': 0,
         }
         if published:
@@ -370,7 +370,7 @@ class WritingTests(TestCase):
 
     def test_scheduled_visibility_publish_autosave_conflict_and_restore(self):
         future = (timezone.now() + timedelta(days=1)).isoformat()
-        item = self.article('scheduled', published=False, status='published', approved=True, publish_at=future)
+        item = self.article('scheduled', published=False, status='published', publish_at=future)
         self.assertEqual(self.client.get(f'{self.public_path}/scheduled').status_code, 404)
         publish = self.client.post(f'{self.admin_path}/articles/{item["id"]}/publish', {
             'expected_revision': item['revision'], **self.published,

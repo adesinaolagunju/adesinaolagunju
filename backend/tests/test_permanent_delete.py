@@ -20,12 +20,8 @@ class PermanentDeleteTests(TestCase):
         self.owner = get_user_model().objects.create_superuser(username='delete-owner', password='test-password')
         self.now = timezone.now()
         self.profile = create_profile(actor=self.owner, slug='delete-profile', display_name='Delete profile',
-                                      status='published', approved=True, publish_at=self.now - timedelta(days=1))
+                                      status='published', publish_at=self.now - timedelta(days=1))
         site_settings = SiteSettings.objects.get(profile=self.profile)
-        site_settings.status = 'published'
-        site_settings.approved = True
-        site_settings.publish_at = self.now - timedelta(days=1)
-        site_settings.save()
         session = AdminSession.objects.create(user=self.owner, expires_at=self.now + timedelta(days=1))
         self.headers = {'HTTP_X_INTERNAL_AUTH': settings.INTERNAL_AUTH_SECRET,
                         'HTTP_AUTHORIZATION': 'Bearer ' + issue_token(session, 'access')}
@@ -35,7 +31,7 @@ class PermanentDeleteTests(TestCase):
 
     def section(self, slug='section'):
         return IdentitySection.objects.create(owner=self.owner, profile=self.profile, kind='chapter', slug=slug,
-                                              title='Section', body='Body', status='published', approved=True,
+                                              title='Section', body='Body', status='published',
                                               publish_at=self.now - timedelta(minutes=1))
 
     def test_archive_is_default_and_permanent_delete_requires_confirmation_and_revision(self):
@@ -122,7 +118,7 @@ class PermanentDeleteTests(TestCase):
                                           width=10, height=10, format='png', size=100, alt='Gallery',
                                           visibility='public', checksum='g' * 64, upload_status='ready')
         entry = GalleryEntry.objects.create(owner=self.owner, profile=self.profile, asset=asset, album=album,
-                                            title='Entry', slug='entry', alt='Entry', consent=True)
+                                            title='Entry', slug='entry', alt='Entry')
         MediaUsage.objects.create(asset=asset, content_type='core.galleryentry', object_id=entry.pk, role='image')
 
         blocked = self.delete(f'/api/v1/admin/gallery/albums/{album.pk}', album, permanent=True, confirm=True)

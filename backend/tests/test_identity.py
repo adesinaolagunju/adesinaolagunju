@@ -16,9 +16,9 @@ class IdentityTests(TestCase):
         self.user = get_user_model().objects.create_superuser(username='owner', password='test-password')
         self.now = timezone.now()
         self.profile = create_profile(actor=self.user, slug='profile', display_name='Profile', bio='Published biography',
-                                      status='published', approved=True, publish_at=self.now - timedelta(days=1))
+                                      status='published', publish_at=self.now - timedelta(days=1))
         config = SiteSettings.objects.get(profile=self.profile)
-        config.owner = self.user; config.status = 'published'; config.approved = True; config.publish_at = self.now
+        config.owner = self.user; config.status = 'published'; config.publish_at = self.now
         config.save()
         session = AdminSession.objects.create(user=self.user, expires_at=self.now + timedelta(days=1))
         self.headers = {'HTTP_X_INTERNAL_AUTH': settings.INTERNAL_AUTH_SECRET,
@@ -29,21 +29,24 @@ class IdentityTests(TestCase):
         values = {'profile': self.profile.pk, 'kind': 'chapter', 'slug': 'chapter', 'title': 'Chapter', **data}
         return self.client.post(self.path, values, content_type='application/json', **self.headers)
 
-    def test_published_approved_requires_publish_time(self):
-        missing = self.create(slug='undated', is_private=False, status='published', approved=True)
-        self.assertEqual(missing.status_code, 400)
-        self.assertIn('publish_at', missing.json()['fields'])
+    def test_published_without_publish_time_is_stamped_now_and_visible(self):
+        # Phase 3: publishing with no time sets publish_at to now, so it is never silently hidden.
+        created = self.create(slug='undated', is_private=False, status='published')
+        self.assertEqual(created.status_code, 201)
+        self.assertIsNotNone(created.json()['publish_at'])
+        sections = self.client.get('/api/v1/public/identity/profile').json()['sections']
+        self.assertIn('undated', [section['slug'] for section in sections])
         draft = self.create(slug='draft-first', is_private=False).json()
         patched = self.client.patch(f"{self.path}/{draft['id']}",
-                                    {'expected_revision': draft['revision'], 'status': 'published', 'approved': True},
+                                    {'expected_revision': draft['revision'], 'status': 'published'},
                                     content_type='application/json', **self.headers)
-        self.assertEqual(patched.status_code, 400)
-        self.assertIn('publish_at', patched.json()['fields'])
-        self.assertEqual(self.client.get('/api/v1/public/identity/profile').json()['sections'], [])
+        self.assertEqual(patched.status_code, 200)
+        self.assertIsNotNone(patched.json()['publish_at'])
+        self.assertIn('draft-first', [s['slug'] for s in self.client.get('/api/v1/public/identity/profile').json()['sections']])
 
     def test_private_default_and_public_approval(self):
         response = self.create(source_note='PRIVATE SOURCE', body='PRIVATE FAMILY DETAIL', status='published',
-                               approved=True, publish_at=self.now.isoformat())
+                               publish_at=self.now.isoformat())
         self.assertEqual(response.status_code, 201)
         self.assertTrue(response.json()['is_private'])
         public = self.client.get('/api/v1/public/identity/profile').json()
@@ -65,7 +68,7 @@ class IdentityTests(TestCase):
         ]:
             response = self.create(kind='milestone', slug=slug, title=slug, date_precision=precision,
                                    year=year, month=month, day=day, is_private=False,
-                                   status='published', approved=True, publish_at=self.now.isoformat())
+                                   status='published', publish_at=self.now.isoformat())
             self.assertEqual(response.status_code, 201)
         sections = self.client.get('/api/v1/public/identity/profile').json()['sections']
         self.assertEqual([item['slug'] for item in sections], ['earlier', 'year', 'month', 'day', 'undated'])
@@ -84,8 +87,8 @@ class IdentityTests(TestCase):
 
     def test_future_draft_archived_and_unpublished_parent_excluded(self):
         for slug, extra in [
-            ('draft', {}), ('future', {'status': 'published', 'approved': True, 'publish_at': (self.now + timedelta(days=1)).isoformat()}),
-            ('archived', {'status': 'archived', 'approved': True, 'publish_at': self.now.isoformat()}),
+            ('draft', {}), ('future', {'status': 'published', 'publish_at': (self.now + timedelta(days=1)).isoformat()}),
+            ('archived', {'status': 'archived', 'publish_at': self.now.isoformat()}),
         ]:
             self.assertEqual(self.create(slug=slug, is_private=False, **extra).status_code, 201)
         self.assertEqual(self.client.get('/api/v1/public/identity/profile').json()['sections'], [])
@@ -124,12 +127,12 @@ class IdentityTests(TestCase):
         settings_path = f'/api/v1/admin/profiles/{self.profile.pk}/settings'
         current = self.client.get(settings_path, **self.headers).json()
         changed = self.client.post(settings_path, {'expected_revision': current['revision'], 'status': 'published',
-                                   'approved': True, 'publish_at': self.now.isoformat(), 'show_social_links': False},
+                                   'publish_at': self.now.isoformat(), 'show_social_links': False},
                                    content_type='application/json', **self.headers)
         self.assertEqual(changed.status_code, 200)
         self.assertEqual(changed.json()['revision'], current['revision'] + 1)
         self.assertEqual(self.client.post(settings_path, {'expected_revision': current['revision'], 'status': 'draft',
-                                                        'approved': False, 'publish_at': None, 'show_social_links': False},
+                                                        'publish_at': None, 'show_social_links': False},
                                           content_type='application/json', **self.headers).status_code, 409)
         asset = MediaAsset.objects.create(owner=self.user, public_id='personal-brand/media/' + 'a' * 32,
                                           resource_type='image', width=5, height=5, format='png', size=42, alt='Portrait',

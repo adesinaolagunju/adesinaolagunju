@@ -19,9 +19,9 @@ class PortfolioTests(TestCase):
         self.owner = get_user_model().objects.create_superuser(username='owner', password='test-password')
         self.now = timezone.now()
         self.profile = create_profile(actor=self.owner, slug='profile', display_name='Profile',
-                                      status='published', approved=True, publish_at=self.now - timedelta(days=1))
+                                      status='published', publish_at=self.now - timedelta(days=1))
         self.site_settings = publish_site_settings(
-            owner=self.owner, profile=self.profile, status='published', approved=True,
+            owner=self.owner, profile=self.profile, status='published',
             publish_at=self.now - timedelta(days=1),
         )
         session = AdminSession.objects.create(user=self.owner, expires_at=self.now + timedelta(days=1))
@@ -29,7 +29,7 @@ class PortfolioTests(TestCase):
                         'HTTP_AUTHORIZATION': 'Bearer ' + issue_token(session, 'access')}
         self.admin_path = '/api/v1/admin/portfolio'
         self.public_path = '/api/v1/public/portfolio'
-        self.published = {'status': 'published', 'approved': True,
+        self.published = {'status': 'published',
                           'publish_at': (self.now - timedelta(hours=1)).isoformat()}
 
     def asset(self, letter, visibility='public'):

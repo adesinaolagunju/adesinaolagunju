@@ -11,7 +11,7 @@ class DiscoveryTests(TestCase):
     def test_visibility_and_stable_records(self):
         owner = get_user_model().objects.create_user(username='discovery-fixture')
         now = timezone.now()
-        pub = {'owner': owner, 'status': 'published', 'approved': True, 'publish_at': now - timedelta(days=1)}
+        pub = {'owner': owner, 'status': 'published', 'publish_at': now - timedelta(days=1)}
         profile = SiteProfile.objects.create(slug='fixture', display_name='Fixture', bio='Published bio', **pub)
         settings = publish_site_settings(profile=profile, **pub)
         category = Category.objects.create(profile=profile, slug='general', name='General', **pub)
@@ -20,7 +20,7 @@ class DiscoveryTests(TestCase):
         Article.objects.create(profile=profile, category=category, author=owner, slug='draft',
                                title='Private draft', owner=owner)
         Article.objects.create(profile=profile, category=category, author=owner, slug='future',
-                               title='Future article', owner=owner, status='published', approved=True,
+                               title='Future article', owner=owner, status='published',
                                publish_at=now + timedelta(days=1))
         Article.objects.create(profile=profile, category=category, author=owner, slug='noindex',
                                title='Noindex article', noindex=True, **pub)
@@ -31,10 +31,10 @@ class DiscoveryTests(TestCase):
         asset = MediaAsset.objects.create(owner=owner, public_id='fixture', width=1, height=1, format='jpg',
                                           size=1, alt='Fixture', checksum='fixture', visibility='public',
                                           upload_status='ready')
-        GalleryEntry.objects.create(profile=profile, slug='hidden', title='No consent', alt='fixture',
-                                    asset=asset, consent=False, **pub)
+        GalleryEntry.objects.create(profile=profile, slug='hidden', title='Draft gallery', alt='fixture',
+                                    asset=asset, **{**pub, 'status': 'draft'})
         GalleryEntry.objects.create(profile=profile, slug='public', title='Public gallery', alt='fixture',
-                                    asset=asset, consent=True, **pub)
+                                    asset=asset, **pub)
         response = self.client.get('/api/v1/public/discovery/fixture')
         self.assertEqual(response.status_code, 200)
         data = response.json()
@@ -44,14 +44,14 @@ class DiscoveryTests(TestCase):
         self.assertEqual(record['url'], 'https://fixture.example/articles/public')
         self.assertTrue(record['published'])
         self.assertTrue(record['updated'])
-        settings.approved = False
-        settings.save()
+        profile.status = 'draft'  # the profile is the live switch; site settings no longer gate
+        profile.save()
         self.assertEqual(self.client.get('/api/v1/public/discovery/fixture').status_code, 404)
 
     @override_settings(PUBLIC_SITE_URL='')
     def test_missing_origin_fails_closed(self):
         owner = get_user_model().objects.create_user(username='no-origin')
-        pub = {'owner': owner, 'status': 'published', 'approved': True, 'publish_at': timezone.now()}
+        pub = {'owner': owner, 'status': 'published', 'publish_at': timezone.now()}
         profile = SiteProfile.objects.create(slug='fixture', display_name='Fixture', **pub)
         publish_site_settings(profile=profile, **pub)
         self.assertEqual(self.client.get('/api/v1/public/discovery/fixture').status_code, 503)

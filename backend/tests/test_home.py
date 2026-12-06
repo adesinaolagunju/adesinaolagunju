@@ -16,7 +16,7 @@ class HomeTests(TestCase):
     def setUp(self):
         self.owner = get_user_model().objects.create_superuser(username='home-owner', password='fixture')
         self.now = timezone.now()
-        self.pub = {'status': 'published', 'approved': True, 'publish_at': self.now - timedelta(days=1)}
+        self.pub = {'status': 'published', 'publish_at': self.now - timedelta(days=1)}
         self.profile = create_profile(actor=self.owner, slug='home', display_name='Fixture profile', headline='Fixture headline',
                                       bio='Approved fixture biography', **self.pub)
         self.site = publish_site_settings(owner=self.owner, profile=self.profile, **self.pub)
@@ -26,8 +26,8 @@ class HomeTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['projects'], [])
         self.assertIsNone(response.json()['portrait'])
-        self.site.status = 'draft'
-        self.site.save()
+        self.profile.status = 'draft'
+        self.profile.save()
         self.assertEqual(self.client.get('/api/v1/public/homepage').status_code, 404)
 
     def test_bounded_home_and_private_content(self):
@@ -49,9 +49,9 @@ class HomeTests(TestCase):
         Initiative.objects.create(owner=self.owner, profile=self.profile, title='DRAFT INITIATIVE', slug='draft')
         Programme.objects.create(owner=self.owner, profile=self.profile, title='PUBLIC PROGRAMME', slug='programme', **self.pub)
         GalleryEntry.objects.create(owner=self.owner, profile=self.profile, asset=asset, title='PUBLIC PHOTO', slug='photo',
-                                    alt='Fixture', consent=True, featured=True, **self.pub)
+                                    alt='Fixture', featured=True, **self.pub)
         GalleryEntry.objects.create(owner=self.owner, profile=self.profile, asset=asset, title='PRIVATE PHOTO', slug='private',
-                                    alt='Fixture', consent=False, featured=True, **self.pub)
+                                    alt='Fixture', featured=True, **{**self.pub, 'status': 'draft'})
         IdentitySection.objects.create(owner=self.owner, profile=self.profile, kind='philosophy', slug='private',
                                        title='PRIVATE PHILOSOPHY', body='SECRET BODY', is_private=True, **self.pub)
         IdentitySection.objects.create(owner=self.owner, profile=self.profile, kind='philosophy', slug='public',

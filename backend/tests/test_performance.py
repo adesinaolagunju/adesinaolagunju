@@ -22,7 +22,7 @@ class PublicReadQueryBudgetTests(TestCase):
     def setUp(self):
         self.owner = get_user_model().objects.create_superuser(username='perf-owner', password='fixture')
         self.now = timezone.now()
-        self.pub = {'status': 'published', 'approved': True, 'publish_at': self.now - timedelta(days=1)}
+        self.pub = {'status': 'published', 'publish_at': self.now - timedelta(days=1)}
         self.profile = create_profile(actor=self.owner, slug='perf', display_name='Fixture', headline='',
                                       bio='Fixture biography', **self.pub)
         publish_site_settings(owner=self.owner, profile=self.profile, **self.pub)
@@ -36,7 +36,7 @@ class PublicReadQueryBudgetTests(TestCase):
         for index in range(20):
             entry = GalleryEntry.objects.create(owner=self.owner, profile=self.profile, asset=self.asset,
                 album=self.album, category=self.category, title=f'Photo {index}', slug=f'photo-{index}',
-                alt='Fixture alt', consent=True, **self.pub)
+                alt='Fixture alt', **self.pub)
             entry.tags.add(self.tag)
         article_category = Category.objects.create(owner=self.owner, profile=self.profile, name='Writing',
                                                    slug='writing', **self.pub)
@@ -101,7 +101,7 @@ class PublicProfileQueryBudgetTests(TestCase):
     def test_profile_list_prefetches_settings_and_social_links(self):
         owner = get_user_model().objects.create_superuser(username='profile-perf-owner', password='fixture')
         now = timezone.now()
-        pub = {'status': 'published', 'approved': True, 'publish_at': now - timedelta(days=1)}
+        pub = {'status': 'published', 'publish_at': now - timedelta(days=1)}
         for index in range(20):
             profile = SiteProfile.objects.create(owner=owner, slug=f'profile-{index}',
                                                  display_name=f'Profile {index}', **pub)

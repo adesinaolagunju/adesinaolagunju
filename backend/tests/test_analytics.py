@@ -29,7 +29,7 @@ class AnalyticsTests(TestCase):
     def public_profile(self, slug):
         past = timezone.now() - timedelta(minutes=1)
         return SiteProfile.objects.create(owner=self.user, slug=slug, display_name=slug,
-                                          status='published', approved=True, publish_at=past)
+                                          status='published', publish_at=past)
 
     def test_ingest_aggregates_real_events_without_storing_pii(self):
         for _ in range(2):
@@ -90,14 +90,14 @@ class AnalyticsTests(TestCase):
         profile = self.public_profile('viewer-profile')
         past = timezone.now() - timedelta(minutes=1)
         category = Category.objects.create(profile=profile, owner=self.user, slug='fixture', name='Fixture',
-                                           status='published', approved=True, publish_at=past)
+                                           status='published', publish_at=past)
         Article.objects.create(profile=profile, category=category, owner=self.user, author=self.user,
                                slug='public-metric', title='Public metric title',
-                               status='published', approved=True, publish_at=past)
+                               status='published', publish_at=past)
         Article.objects.create(profile=profile, category=category, owner=self.user, author=self.user,
                                slug='private-metric', title='Private metric title')
         Project.objects.create(profile=profile, owner=self.user, slug='public-project', title='Public project title',
-                               category='Fixture', role='Fixture', status='published', approved=True, publish_at=past)
+                               category='Fixture', role='Fixture', status='published', publish_at=past)
         for slug in ('public-metric', 'private-metric', 'public-project'):
             prefix = 'portfolio' if 'project' in slug else 'articles'
             record_event(path=f'/{prefix}/{slug}', event_type='page_view', user_agent='Mozilla/5.0')
