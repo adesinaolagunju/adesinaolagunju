@@ -55,7 +55,7 @@ test("Go live and Take site offline change what the public site shows", async ({
   const dialog = page.getByRole("dialog", { name: "Take the site offline?" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Take site offline" }).click();
-  await expect(page.getByRole("heading", { name: "Your site is OFFLINE" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your site is OFFLINE", exact: true })).toBeVisible();
   await expect.poll(async () => (await publicAbout(request)).includes("Fixture biography."), { timeout: 30_000 }).toBe(false);
 
   await page.getByRole("button", { name: "Go live" }).click();
