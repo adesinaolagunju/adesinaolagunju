@@ -16,6 +16,7 @@ const fixtureEnv = {
 
 export default defineConfig({
   testDir: "./tests/e2e/specs",
+  globalSetup: "./tests/e2e/global-setup.ts",
   outputDir: "./test-results",
   fullyParallel: false,
   workers: 1,
@@ -30,9 +31,10 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
+      // Always a fresh fixture: a stale fixture process would carry state from an earlier run.
       command: "node tests/e2e/fixture-backend.mjs",
       url: `http://127.0.0.1:${backendPort}/health`,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 30_000,
       env: { E2E_BACKEND_PORT: String(backendPort) },
     },

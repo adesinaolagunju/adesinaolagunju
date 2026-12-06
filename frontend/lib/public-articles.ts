@@ -6,7 +6,7 @@ import type { components } from "./schema.generated";
 
 export type Summary = components["schemas"]["PublicArticleSummary"];
 export type ArticleIndex = components["schemas"]["PublicArticleIndex"];
-export type ReadingArticle = components["schemas"]["PublicArticleDetail"] & { related: Summary[] };
+export type ReadingArticle = components["schemas"]["PublicReadingArticle"] & { related: Summary[] };
 export type ArticlePage = {
   count: number; page: number; pages: number; results: Summary[];
   topics: components["schemas"]["PublicCategory"][];

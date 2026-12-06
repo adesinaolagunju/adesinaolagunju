@@ -68,14 +68,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/public/articles/topic/{slug}": {
+    "/api/v1/public/articles/index": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["public_articles_category"];
+        /** @description Every published article (newest first, capped at 500) for the Insights page, with topics and tags. */
+        get: operations["public_articles_index"];
         put?: never;
         post?: never;
         delete?: never;
@@ -92,6 +93,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["public_articles_tag"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/articles/topic/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_articles_topic"];
         put?: never;
         post?: never;
         delete?: never;
@@ -156,6 +173,40 @@ export interface paths {
             cookie?: never;
         };
         get: operations["public_gallery_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/gallery/albums": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Albums that hold at least one public, published photo. */
+        get: operations["public_gallery_albums"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/gallery/albums/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One album with its published, public photos. Drafts, private and archived photos never appear. */
+        get: operations["public_gallery_album"];
         put?: never;
         post?: never;
         delete?: never;
@@ -346,6 +397,16 @@ export interface components {
     schemas: {
         /** @enum {unknown} */
         BlankEnum: "";
+        /**
+         * @description * `creative_work` - Other creative work
+         *     * `software` - Software application
+         *     * `website` - Website
+         *     * `web_app` - Web application
+         *     * `mobile_app` - Mobile application
+         *     * `open_source` - Open-source project
+         * @enum {string}
+         */
+        ClassificationEnum: "creative_work" | "software" | "website" | "web_app" | "mobile_app" | "open_source";
         ContactAccepted: {
             accepted: boolean;
         };
@@ -356,10 +417,22 @@ export interface components {
             /** Format: email */
             email: string;
             subject: string;
+            /** @default other */
+            enquiry_type: components["schemas"]["ContactInputEnquiryTypeEnum"];
             message: string;
             consent: boolean;
             website?: string;
         };
+        /**
+         * @description * `web_project` - Web project
+         *     * `mobile_app` - Mobile app
+         *     * `job` - Job
+         *     * `collaboration` - Collaboration
+         *     * `teaching_speaking` - Teaching or speaking
+         *     * `other` - Other
+         * @enum {string}
+         */
+        ContactInputEnquiryTypeEnum: "web_project" | "mobile_app" | "job" | "collaboration" | "teaching_speaking" | "other";
         /**
          * @description * `year` - Year
          *     * `month` - Month
@@ -419,6 +492,7 @@ export interface components {
             programmes: components["schemas"]["HomeCard"][];
             milestones: components["schemas"]["HomeText"][];
             philosophy: components["schemas"]["HomeText"] | null;
+            /** Format: uri */
             enquiry_url: string;
         };
         IdentityPublic: {
@@ -450,7 +524,6 @@ export interface components {
          *     * `skills` - skills
          *     * `certifications` - certifications
          *     * `resume` - resume
-         *     * `portfolio` - portfolio
          *     * `work` - work
          *     * `insights` - insights
          *     * `gallery` - gallery
@@ -486,41 +559,25 @@ export interface components {
             width: number;
             height: number;
         };
-        PublicArticleDetail: {
+        PublicAlbum: {
             readonly slug: string;
-            readonly title: string;
-            readonly subtitle: string;
-            readonly excerpt: string;
-            readonly topic: components["schemas"]["PublicCategory"] | null;
-            readonly tags: components["schemas"]["PublicTag"][];
-            /** Format: date-time */
-            readonly published_at: string;
-            readonly reading_time: number;
-            readonly featured: boolean;
-            readonly featured_order: number;
-            readonly cover: components["schemas"]["PublicMedia"] | null;
-            body?: unknown;
-            /** Format: int64 */
-            body_schema_version?: number;
-            readonly safe_html: string;
-            readonly plain_text: string;
-            readonly headings: unknown;
-            readonly references: components["schemas"]["PublicReference"][];
-            readonly seo: {
-                [key: string]: unknown;
-            };
-            readonly author: string;
+            readonly name: string;
+            readonly description: string;
+            readonly position: number;
+        };
+        PublicAlbumDetail: {
+            album: components["schemas"]["PublicAlbum"];
+            entries: components["schemas"]["PublicGalleryEntry"][];
+        };
+        PublicArticleIndex: {
+            results: components["schemas"]["PublicArticleSummary"][];
+            topics: components["schemas"]["PublicCategory"][];
+            tags: components["schemas"]["PublicTag"][];
         };
         PublicArticlePage: {
             count: number;
             page: number;
             pages: number;
-            results: components["schemas"]["PublicArticleSummary"][];
-            topics: components["schemas"]["PublicCategory"][];
-            tags: components["schemas"]["PublicTag"][];
-        };
-        /** Phase 5a: the Insights index (all published articles, capped at 500) with topics and tags. */
-        PublicArticleIndex: {
             results: components["schemas"]["PublicArticleSummary"][];
             topics: components["schemas"]["PublicCategory"][];
             tags: components["schemas"]["PublicTag"][];
@@ -554,6 +611,12 @@ export interface components {
             readonly name: string;
             readonly description: string;
             readonly position: number;
+        };
+        PublicContact: {
+            /** Format: email */
+            email: string;
+            whatsapp: string;
+            location: string;
         };
         PublicCredential: {
             readonly slug: string;
@@ -623,9 +686,6 @@ export interface components {
         };
         PublicGallery: {
             entries: components["schemas"]["PublicGalleryEntry"][];
-            categories: {
-                [key: string]: unknown;
-            }[];
             albums: {
                 [key: string]: unknown;
             }[];
@@ -636,17 +696,13 @@ export interface components {
             caption?: string;
             story?: string;
             date_precision?: components["schemas"]["EndPrecisionEnum"] | components["schemas"]["BlankEnum"];
-            /** Format: int64 */
             date_year?: number | null;
-            /** Format: int64 */
             date_month?: number | null;
-            /** Format: int64 */
             date_day?: number | null;
             location?: string;
             credit?: string;
             alt: string;
             featured?: boolean;
-            /** Format: int64 */
             position?: number;
             /** Format: uri */
             readonly url: string | null;
@@ -655,12 +711,6 @@ export interface components {
             readonly album: {
                 [key: string]: unknown;
             } | null;
-            readonly category: {
-                [key: string]: unknown;
-            } | null;
-            readonly tags: {
-                [key: string]: unknown;
-            }[];
         };
         PublicIdentity: {
             display_name: string;
@@ -743,6 +793,9 @@ export interface components {
             readonly slug: string;
             readonly title: string;
             readonly category: string;
+            readonly classification: components["schemas"]["ClassificationEnum"];
+            readonly application_category: string;
+            readonly operating_system: string;
             readonly summary: string;
             readonly role: string;
             start_precision: string;
@@ -783,6 +836,9 @@ export interface components {
             readonly slug: string;
             readonly title: string;
             readonly category: string;
+            readonly classification: components["schemas"]["ClassificationEnum"];
+            readonly application_category: string;
+            readonly operating_system: string;
             readonly summary: string;
             readonly role: string;
             start_precision: string;
@@ -813,7 +869,6 @@ export interface components {
             readonly featured_order: number;
             readonly cover: components["schemas"]["PublicMedia"] | null;
             body?: unknown;
-            /** Format: int64 */
             body_schema_version?: number;
             readonly safe_html: string;
             readonly plain_text: string;
@@ -857,10 +912,11 @@ export interface components {
          * @enum {string}
          */
         PublicSectionKindEnum: "problem" | "solution" | "architecture" | "outcome" | "lessons" | "custom";
+        /** @description Published services only (the view queries `Service.public`). `summary` is the stored `contribution`. */
         PublicService: {
             readonly name: string;
             readonly slug: string;
-            readonly contribution: string;
+            readonly summary: string;
             readonly category: string;
             /** Format: uri */
             readonly public_url: string;
@@ -868,7 +924,20 @@ export interface components {
             readonly enquiry_url: string;
             readonly available: boolean;
             readonly position: number;
+            readonly deliverables: string[];
+            readonly technologies: string[];
+            readonly related_projects: {
+                [key: string]: unknown;
+            }[];
+            readonly enquiry_type: components["schemas"]["PublicServiceEnquiryTypeEnum"];
         };
+        /**
+         * @description * `web_project` - Web project
+         *     * `mobile_app` - Mobile app
+         *     * `other` - Other
+         * @enum {string}
+         */
+        PublicServiceEnquiryTypeEnum: "web_project" | "mobile_app" | "other";
         PublicServiceList: {
             results: components["schemas"]["PublicService"][];
         };
@@ -881,9 +950,11 @@ export interface components {
             display_name: string;
             headline: string;
             show_social_links: boolean;
+            show_resume: boolean;
             media: components["schemas"]["PublicIdentityMedia"][];
             navigation: components["schemas"]["NavigationEnum"][];
             social_links: components["schemas"]["PublicSocialLink"][];
+            contact: components["schemas"]["PublicContact"];
         };
         PublicSkill: {
             readonly slug: string;
@@ -908,38 +979,16 @@ export interface components {
             label: string;
             /** Format: uri */
             url: string;
-            /** Format: int64 */
             position?: number;
         };
         PublicTag: {
             readonly slug: string;
             readonly name: string;
         };
-        PublicTaxonomy: {
-            slug: string;
-            display_name: string;
-            navigation: string[];
-            categories: components["schemas"]["PublicCategory"][];
-            tags: components["schemas"]["PublicTag"][];
-            article_count: number;
-        };
         PublicTechnology: {
             readonly slug: string;
             readonly name: string;
             readonly position: number;
-        };
-        PublicWriting: {
-            slug: string;
-            display_name: string;
-            navigation: string[];
-            categories: components["schemas"]["PublicCategory"][];
-            tags: components["schemas"]["PublicTag"][];
-            article_count: number;
-            headline: string;
-            active_category: string;
-            active_tag: string;
-            search: string;
-            articles: components["schemas"]["PublicArticleSummary"][];
         };
         /**
          * @description * `logo` - logo
@@ -1053,7 +1102,26 @@ export interface operations {
             };
         };
     };
-    public_articles_category: {
+    public_articles_index: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicArticleIndex"];
+                };
+            };
+        };
+    };
+    public_articles_tag: {
         parameters: {
             query?: never;
             header?: never;
@@ -1074,7 +1142,7 @@ export interface operations {
             };
         };
     };
-    public_articles_tag: {
+    public_articles_topic: {
         parameters: {
             query?: never;
             header?: never;
@@ -1177,6 +1245,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicGalleryEntry"];
+                };
+            };
+        };
+    };
+    public_gallery_albums: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicAlbum"][];
+                };
+            };
+        };
+    };
+    public_gallery_album: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicAlbumDetail"];
                 };
             };
         };

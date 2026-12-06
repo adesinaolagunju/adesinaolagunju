@@ -131,9 +131,21 @@ const outage = { mode: "off" };
 // Zero-items mode: public listings return no items (the backend answers, but nothing is published).
 const emptyLists = { enabled: false };
 
+const pristine = structuredClone(state);
+
 const backend = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
   const pathname = url.pathname;
+
+  // Playwright starts a fresh fixture for every run; this restores the initial state inside a run too.
+  if (pathname === "/__fixture/reset" && req.method === "POST") {
+    for (const key of Object.keys(state)) delete state[key];
+    Object.assign(state, structuredClone(pristine));
+    outage.mode = "off";
+    emptyLists.enabled = false;
+    return json(res, { reset: true });
+  }
+  if (pathname === "/api/v1/health/ready") return json(res, { status: "ready" });
 
   if (pathname === "/__fixture/empty" && req.method === "POST") {
     const body = await readBody(req);
@@ -176,8 +188,7 @@ const backend = createServer(async (req, res) => {
   if (pathname === "/api/v1/public/site-settings/fixture") {
     return json(res, {
       slug: "fixture", display_name: "Fixture author", headline: "Fixture headline",
-      navigation: ["about", "experience", "education", "skills", "certifications", "resume", "work",
-        "insights", "gallery", "initiatives", "teaching", "speaking", "media", "influences", "services", "contact"],
+      navigation: ["about", "work", "insights", "gallery", "experience", "initiatives", "services", "contact"],
       social_links: [{ label: "Fixture social", url: "https://example.test/profile" }],
     });
   }
@@ -185,11 +196,29 @@ const backend = createServer(async (req, res) => {
     return json(res, { slug: "fixture", display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography." });
   }
   if (pathname === "/api/v1/public/identity/fixture") {
-    return json(res, { display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", portrait: null, sections: [] });
+    return json(res, { display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", portrait: null, sections: [
+      { kind: "chapter", slug: "origins", title: "Fixture chapter", body: "Fixture chapter body.", position: 0, date_precision: "", year: null, month: null, day: null },
+      { kind: "milestone", slug: "launch", title: "Fixture milestone", body: "Fixture milestone body.", position: 0, date_precision: "year", year: 2020, month: null, day: null },
+      { kind: "philosophy", slug: "principles", title: "Fixture principle", body: "Fixture philosophy body.", position: 0, date_precision: "", year: null, month: null, day: null },
+    ] });
   }
   if (pathname === "/api/v1/public/career/fixture") {
-    return json(res, { slug: "fixture", display_name: "Fixture author", headline: "Fixture headline", navigation: ["experience", "education", "skills", "certifications"],
-      experiences: [], education: [], skill_groups: [], credentials: [] });
+    const blank = { start_precision: "", start_year: null, start_month: null, start_day: null, end_precision: "", end_year: null,
+      end_month: null, end_day: null, verified_url: null, skills: [], media: null };
+    return json(res, { slug: "fixture", display_name: "Fixture author", headline: "Fixture headline", navigation: ["experience", "education", "skills", "certifications", "resume"],
+      experiences: [
+        { slug: "fixture-role", role: "Fixture engineer", organization: "Fixture organisation", employment_type: "", location: "",
+          summary: "Fixture role summary.", achievements: [], is_current: false, is_redacted: false, ...blank, start_precision: "year", start_year: 2020 },
+        { slug: "confidential-role", role: "Confidential role", organization: null, employment_type: "", location: null,
+          summary: "", achievements: [], is_current: false, is_redacted: true, ...blank },
+      ],
+      education: [{ slug: "fixture-degree", degree: "Fixture degree", field_of_study: "Fixture field", organization: "Fixture university",
+        location: "", summary: "", achievements: [], is_current: false, start_precision: "", start_year: null, start_month: null,
+        start_day: null, end_precision: "", end_year: null, end_month: null, end_day: null, verified_url: "", media: null }],
+      skill_groups: [], credentials: [{ slug: "fixture-cert", title: "Fixture certificate", issuer: "Fixture issuer", credential_type: "",
+        description: "", achievements: [], verification_status: "unverified", verified_url: null, issued_precision: "", issued_year: null,
+        issued_month: null, issued_day: null, expires_precision: "", expires_year: null, expires_month: null, expires_day: null,
+        skills: [], media: null }] });
   }
   if (pathname === "/api/v1/public/resume/fixture") {
     return json(res, { display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", organizations: [], education: [], experiences: [], skill_groups: [], skills: [], credentials: [] });
@@ -276,11 +305,22 @@ const backend = createServer(async (req, res) => {
       data_categories: ["aggregate_page_counts", "sanitized_admin_action_records"],
       not_collected: ["ip_address", "user_agent", "cookies", "device_fingerprint", "raw_request_bodies"] });
   }
-  if (pathname === "/api/v1/public/influences" || pathname === "/api/v1/public/services") {
-    return json(res, { results: [] });
+  if (pathname === "/api/v1/public/influences") {
+    return json(res, { results: [{ name: "Fixture influence", slug: "fixture-influence", contribution: "Fixture contribution.",
+      category: "", public_url: "", book_title: "", book_url: "", position: 0 }] });
+  }
+  if (pathname === "/api/v1/public/services") {
+    return json(res, { results: [{ name: "Fixture service", slug: "fixture-service", summary: "Fixture service summary.",
+      category: "Web", public_url: "", enquiry_url: "", available: true, position: 0,
+      deliverables: ["Fixture design", "Fixture build"], technologies: ["Django", "Next.js"],
+      related_projects: [{ title: "Fixture project", slug: "fixture-project" }], enquiry_type: "mobile_app" }] });
   }
   const professional = pathname.match(/^\/api\/v1\/public\/professional\/([a-z-]+)$/);
-  if (professional) return json(res, { results: [] });
+  if (professional) {
+    if (professional[1] !== "initiatives") return json(res, { results: [] });
+    return json(res, { results: [{ title: "Fixture initiative", slug: "fixture-initiative", description: "Fixture initiative description.",
+      start_date: null, end_date: null, public_url: "", image: null, video_id: "", attachment_url: null, metric: null, stage: "experiment" }] });
+  }
   if (pathname === "/api/v1/public/structured-identity/fixture") {
     return json(res, { slug: "fixture", name: "Fixture author", headline: "Fixture headline", description: "Fixture biography.",
       same_as: [], education: [], credentials: [], works: [], experience: [], initiatives: [], skills: [],
