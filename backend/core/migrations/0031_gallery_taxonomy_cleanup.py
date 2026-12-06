@@ -1,10 +1,12 @@
-"""Phase 5a: remove gallery categories and tags; albums gain a description.
+"""Phase 5a, step 1 of 2: delete gallery category and tag rows, printing exactly what is removed.
 
-Data step first, printing exactly what is removed:
 - gallery entries that pointed at a category are unlinked (the FK is PROTECT, so the rows must be cleared first);
 - entry-tag links are removed with the tags;
 - GalleryCategory and GalleryTag rows are deleted.
-Then the schema changes. Reversing restores the tables and the columns, but not the deleted rows.
+
+Kept separate from the schema step (0032): PostgreSQL refuses to drop a table that still has pending
+deferred foreign-key trigger events from rows deleted in the same transaction.
+Reversing does not restore the deleted rows.
 """
 from django.db import migrations, models
 
@@ -38,13 +40,4 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.RunPython(remove_gallery_taxonomies, migrations.RunPython.noop),
-        migrations.RemoveField(model_name='galleryentry', name='category'),
-        migrations.RemoveField(model_name='galleryentry', name='tags'),
-        migrations.DeleteModel(name='GalleryCategory'),
-        migrations.DeleteModel(name='GalleryTag'),
-        migrations.AddField(
-            model_name='album',
-            name='description',
-            field=models.TextField(blank=True),
-        ),
     ]
