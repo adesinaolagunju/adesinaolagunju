@@ -133,6 +133,25 @@ export function MediaLibrary({ onSelect, label = "Media library", dialogId }: {
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to delete."); }
   }
 
+  async function changeVisibility(item: MediaAsset) {
+    const next = item.visibility === "public" ? "private" : "public";
+    const warning = next === "private"
+      ? `Make this image private?\n\nEvery page that uses it (${item.usage_count} reference${item.usage_count === 1 ? "" : "s"}) will stop showing it until it is public again.`
+      : "Make this image public?\n\nAnyone who has its URL will be able to see it.";
+    if (!window.confirm(warning)) return;
+    try {
+      const token = await csrfToken();
+      const response = await fetch(`/api/media/${item.id}/visibility`, {
+        method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
+        body: JSON.stringify({ expected_revision: item.revision, visibility: next }),
+      });
+      if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(data.error ?? "Unable to change visibility."); }
+      const updated = (await response.json()) as MediaAsset;
+      setEditing(updated); setMessage(`Image is now ${next}.`); setError("");
+      await load(1, false);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to change visibility."); }
+  }
+
   function startEdit(item: MediaAsset) {
     setEditing(item);
     setEdit({ alt: item.alt, caption: item.caption || "", credit: item.credit || "", focal_x: Math.round(item.focal_x * 100), focal_y: Math.round(item.focal_y * 100) });
@@ -179,7 +198,7 @@ export function MediaLibrary({ onSelect, label = "Media library", dialogId }: {
             <label>Alt text<input className="mt-1 block w-full rounded border p-2" name="alt" required maxLength={250} /></label>
             <label>Caption<input className="mt-1 block w-full rounded border p-2" name="caption" maxLength={500} /></label>
             <label>Credit<input className="mt-1 block w-full rounded border p-2" name="credit" maxLength={250} /></label>
-            <label>Visibility<select className="mt-1 block w-full rounded border p-2" name="visibility" defaultValue="private"><option value="private">Private</option><option value="public">Public</option></select><span className="mt-1 block text-sm">Public assets are immediately accessible by URL. Visibility cannot be changed from private to public after upload in this form; use a separate confirmed action if added later.</span></label>
+            <label>Visibility<select className="mt-1 block w-full rounded border p-2" name="visibility" defaultValue="public"><option value="public">Public</option><option value="private">Private</option></select><span className="mt-1 block text-sm">Public images are readable by anyone with their URL. Private images are only used on the site when you choose them; you can change this later from the details panel.</span></label>
             <div><label>Focal point horizontal<input className="block w-full" type="range" min="0" max="100" value={x} onChange={(event) => setX(Number(event.target.value))} /></label><label>Focal point vertical<input className="block w-full" type="range" min="0" max="100" value={y} onChange={(event) => setY(Number(event.target.value))} /></label></div>
             {preview && <div className="relative h-48 overflow-hidden rounded border"><Image src={preview} alt="Selected image crop preview" fill unoptimized sizes="(min-width: 768px) 40vw, 90vw" style={{ objectFit: "cover", objectPosition: `${x}% ${y}%` }} /></div>}
             <div className="self-end"><button disabled={progress !== null} className="rounded bg-black px-4 py-2 text-white disabled:opacity-50">{progress === null ? "Upload or retry" : `Uploading ${progress}%`}</button>{progress !== null && <progress className="mt-2 block w-full" value={progress} max={100}>{progress}%</progress>}</div>
@@ -203,8 +222,11 @@ export function MediaLibrary({ onSelect, label = "Media library", dialogId }: {
 
             <aside className="rounded border p-4">
               <h3 className="text-lg font-semibold">Edit details</h3>
-              {!editing ? <p className="mt-2 text-sm">Select an asset and choose “Edit details”. Visibility cannot be changed from private to public here; that must remain a separate, explicit, confirmed action with a clear warning that the file becomes world-readable.</p> : <form onSubmit={saveEdit} className="mt-3 grid gap-3">
+              {!editing ? <p className="mt-2 text-sm">Select an asset and choose “Edit details”.</p> : <form onSubmit={saveEdit} className="mt-3 grid gap-3">
                 <p className="text-sm break-words"><strong>{editing.alt}</strong><br />{editing.visibility} · revision {editing.revision}</p>
+                <div className="rounded border p-3 text-sm"><p className="font-medium">{editing.visibility === "public" ? "Public" : "Private"}</p>
+                  <p className="mt-1">{editing.visibility === "public" ? "Anyone with the URL can see this image." : "Only the site can use this image; it is not publicly readable."}</p>
+                  <button type="button" className="mt-2 rounded border px-3 py-1" onClick={() => void changeVisibility(editing)}>{editing.visibility === "public" ? "Make private…" : "Make public…"}</button></div>
                 <label className="text-sm">Alt text<input className="mt-1 block w-full rounded border p-2" required maxLength={250} value={edit.alt} onChange={(e) => setEdit({ ...edit, alt: e.target.value })} /></label>
                 <label className="text-sm">Caption<input className="mt-1 block w-full rounded border p-2" maxLength={500} value={edit.caption} onChange={(e) => setEdit({ ...edit, caption: e.target.value })} /></label>
                 <label className="text-sm">Credit<input className="mt-1 block w-full rounded border p-2" maxLength={250} value={edit.credit} onChange={(e) => setEdit({ ...edit, credit: e.target.value })} /></label>
