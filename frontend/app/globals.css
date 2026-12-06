@@ -396,3 +396,7 @@ h1, h2, h3, h4 { font-family: "Montserrat Variable", Arial, sans-serif; }
   .career-entry, .ds-card { break-inside: avoid; }
   a { color: inherit; text-decoration: none; }
 }
+
+/* Phase 6a: destructive confirm button (red, same shape as ds-button). */
+.studio-danger-button { display: inline-flex; align-items: center; justify-content: center; border-radius: .5rem; padding: .5rem 1rem; font-weight: 600; background: #b91c1c; color: #fff; }
+.studio-danger-button:focus-visible { outline: 3px solid #fca5a5; outline-offset: 2px; }

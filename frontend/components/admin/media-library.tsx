@@ -29,7 +29,7 @@ async function csrfToken(): Promise<string> {
   return data.token;
 }
 
-function safeImageUrl(value: string | null): string | null {
+export function safeImageUrl(value: string | null): string | null {
   if (!value || !process.env.NEXT_PUBLIC_MEDIA_CLOUD_NAME) return null;
   try {
     const url = new URL(value);
