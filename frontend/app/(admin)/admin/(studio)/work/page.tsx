@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { WorkScreen } from "@/components/admin/profile-scoped";
+import { WorkList } from "@/components/admin/work/work-list";
 
 export const metadata: Metadata = { title: "Work · Studio" };
 
 export default function WorkRoute() {
-  return <WorkScreen />;
+  return <WorkList />;
 }
