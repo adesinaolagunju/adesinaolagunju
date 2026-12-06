@@ -531,8 +531,13 @@ const backend = createServer(async (req, res) => {
   }
 
   if (pathname === "/api/v1/admin/media" && req.method === "POST") {
+    // The multipart body carries each file's own alt text (phase 6b: one alt per photo).
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const raw = Buffer.concat(chunks).toString("utf8");
+    const altMatch = raw.match(/name="alt"\r\n\r\n([^\r\n]*)/);
     const asset = { ...image("c"), id: state.nextMediaId++, public_id: `c${String(state.nextMediaId).padStart(31, "0")}`,
-      alt: "Uploaded fixture image", revision: 1, visibility: "public", upload_status: "ready", resource_type: "image",
+      alt: altMatch ? altMatch[1] : "Uploaded fixture image", revision: 1, visibility: "public", upload_status: "ready", resource_type: "image",
       mime_type: "image/png", size: 512, usage_count: 0, created_at: "2026-01-01T00:00:00Z" };
     state.media.push(asset);
     return json(res, asset, 201);
