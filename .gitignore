@@ -5,3 +5,9 @@ backend/venv/
 backend/__pycache__/
 backend/**/__pycache__/
 backend/staticfiles/
+
+# generated backend coverage data (written by `coverage run` in backend/)
+backend/.coverage
+backend/.coverage.*
+backend/coverage.xml
+backend/htmlcov/
