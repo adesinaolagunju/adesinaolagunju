@@ -5,7 +5,8 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
 from .auth_views import ProtectedView
-from .media_services import DuplicateMedia, MediaInUse, ProviderFailure, RevisionConflict, delete_media, public_url, update_media_details, upload_media
+from .media_services import (DuplicateMedia, MediaInUse, ProviderFailure, RevisionConflict, change_media_visibility,
+                             delete_media, public_url, update_media_details, upload_media)
 from .models import MediaAsset
 
 
@@ -46,7 +47,7 @@ class UploadSerializer(serializers.Serializer):
     alt = serializers.CharField(max_length=250)
     caption = serializers.CharField(max_length=500, required=False, allow_blank=True)
     credit = serializers.CharField(max_length=250, required=False, allow_blank=True)
-    visibility = serializers.ChoiceField(choices=MediaAsset.Visibility.choices, default='private')
+    visibility = serializers.ChoiceField(choices=MediaAsset.Visibility.choices, default='public')
     focal_x = serializers.FloatField(min_value=0, max_value=1, default=0.5)
     focal_y = serializers.FloatField(min_value=0, max_value=1, default=0.5)
 
@@ -62,8 +63,13 @@ class MediaDetailPatchSerializer(serializers.Serializer):
     def validate(self, attrs):
         # Explicitly disallow visibility changes here.
         if 'visibility' in self.initial_data:
-            raise serializers.ValidationError({'visibility': ['Visibility cannot be changed here. Use a separate confirmed action.']})
+            raise serializers.ValidationError({'visibility': ['Use POST /api/v1/admin/media/<id>/visibility to change visibility.']})
         return attrs
+
+
+class MediaVisibilitySerializer(serializers.Serializer):
+    expected_revision = serializers.IntegerField(min_value=1)
+    visibility = serializers.ChoiceField(choices=MediaAsset.Visibility.choices)
 
 
 class MediaConflict(APIException):
@@ -164,3 +170,28 @@ class MediaDetailView(ProtectedView):
         except ProviderFailure:
             raise MediaUnavailable from None
         return Response(status=204, headers={'Cache-Control': 'private, no-store'})
+
+
+@extend_schema(exclude=True)
+class MediaVisibilityView(ProtectedView):
+    """Switch an asset between public (`upload`) and private (`authenticated`) delivery."""
+
+    def post(self, request, pk):
+        from django.core.exceptions import ValidationError as DjangoValidationError
+        from django.http import Http404
+        serializer = MediaVisibilitySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        values = serializer.validated_data
+        try:
+            asset = change_media_visibility(actor=request.user, asset_id=pk, **values)
+        except MediaAsset.DoesNotExist:
+            raise Http404 from None
+        except RevisionConflict:
+            raise MediaConflict('This asset changed elsewhere. Reload before retrying.') from None
+        except ProviderFailure:
+            raise MediaUnavailable from None
+        except DjangoValidationError as exc:
+            raise ValidationError(exc.messages) from None
+        asset = MediaAsset.objects.prefetch_related('usages').get(pk=asset.pk)
+        return Response(MediaSerializer(asset).data, headers={'Cache-Control': 'private, no-store'})
+

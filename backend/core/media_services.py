@@ -89,7 +89,7 @@ def normalize_image(upload):
         raise ValidationError('Unsupported or invalid image.') from None
 
 
-def upload_media(*, actor, upload, alt, caption='', credit='', visibility='private', focal_x=0.5, focal_y=0.5):
+def upload_media(*, actor, upload, alt, caption='', credit='', visibility='public', focal_x=0.5, focal_y=0.5):
     _require_superuser(actor)
     if visibility not in ('private', 'public') or not alt.strip() or len(alt) > 250:
         raise ValidationError('Provide valid visibility and alt text.')
@@ -124,6 +124,58 @@ def upload_media(*, actor, upload, alt, caption='', credit='', visibility='priva
         asset.upload_status = 'failed'
         asset.save(update_fields=['upload_status', 'updated_at'])
         raise ProviderFailure from None
+    return asset
+
+
+# Cloudinary delivery types: public assets are served as `upload`, private ones as `authenticated`.
+DELIVERY_TYPES = {'public': 'upload', 'private': 'authenticated'}
+
+
+def _rename_delivery(public_id, from_type, to_type, config, *, best_effort=False):
+    """Move one asset between delivery types without changing its public_id."""
+    try:
+        result = cloudinary.uploader.rename(
+            public_id, public_id, resource_type='image', type=from_type, to_type=to_type,
+            overwrite=True, invalidate=True, **config,
+        )
+        if result.get('public_id') != public_id or result.get('type') != to_type:
+            raise ProviderFailure
+    except Exception:
+        if best_effort:
+            return
+        raise ProviderFailure from None
+
+
+@transaction.atomic
+def change_media_visibility(*, actor, asset_id, expected_revision, visibility):
+    """Switch an asset between public and private delivery.
+
+    Cloudinary is called before the database is written. If the provider call fails, nothing is
+    saved. If the database write fails after Cloudinary succeeded, the move is reversed on a
+    best-effort basis and the error is re-raised.
+    """
+    _require_superuser(actor)
+    if visibility not in DELIVERY_TYPES:
+        raise ValidationError('Visibility must be public or private.')
+    asset = MediaAsset.objects.select_for_update().get(pk=asset_id)
+    if asset.revision != expected_revision:
+        raise RevisionConflict
+    if asset.upload_status != 'ready' or asset.resource_type != 'image':
+        raise ValidationError('Only a ready image can change visibility.')
+    if not re.fullmatch(r'personal-brand/media/[a-f0-9]{32}', asset.public_id):
+        raise ProviderFailure
+    if asset.visibility == visibility:
+        return asset
+    config = _config()
+    old_type, new_type = DELIVERY_TYPES[asset.visibility], DELIVERY_TYPES[visibility]
+    _rename_delivery(asset.public_id, old_type, new_type, config)
+    try:
+        asset.visibility = visibility
+        asset.revision += 1
+        asset.save(update_fields=['visibility', 'revision', 'updated_at'])
+    except Exception:
+        _rename_delivery(asset.public_id, new_type, old_type, config, best_effort=True)
+        raise
     return asset
 
 

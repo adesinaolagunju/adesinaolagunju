@@ -275,7 +275,7 @@ class MediaAsset(Timestamped):
     alt = models.CharField(max_length=250)
     caption = models.CharField(max_length=500, blank=True)
     credit = models.CharField(max_length=250, blank=True)
-    visibility = models.CharField(max_length=10, choices=Visibility.choices, default=Visibility.PRIVATE)
+    visibility = models.CharField(max_length=10, choices=Visibility.choices, default=Visibility.PUBLIC)
     checksum = models.CharField(max_length=64)
     focal_x = models.FloatField(default=0.5)
     focal_y = models.FloatField(default=0.5)
