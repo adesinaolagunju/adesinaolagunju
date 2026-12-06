@@ -395,6 +395,7 @@ def admin_preview_payload(profile):
     }
 
 
+@extend_schema(exclude=True)
 class ProfileAdminView(ProtectedView):
     def get(self, request, pk):
         profile = generics.get_object_or_404(SiteProfile, pk=pk)
