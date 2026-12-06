@@ -4,10 +4,12 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
 import { TextArea, TextField, Select } from "@/components/admin/ui/fields";
+import { DropZone, PeopleNotice, ReviewCard, acceptFiles } from "@/components/admin/photos/upload-parts";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import { safeImageUrl, type MediaAsset } from "@/components/admin/media-library";
 
 type Filter = "all" | "public" | "private" | "unused";
+type BatchEntry = { key: string; file: File; alt: string; caption: string; credit: string; visibility: "public" | "private"; altError?: string; error?: string };
 
 async function csrf(): Promise<string> {
   const response = await fetch("/api/admin/csrf", { cache: "no-store" });
@@ -40,6 +42,7 @@ function MediaLibraryPage() {
   const [selected, setSelected] = useState<MediaAsset | null>(null);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [batch, setBatch] = useState<BatchEntry[]>([]);
 
   const refresh = useCallback(async () => {
     try { setItems(await loadAll()); setError(""); }
@@ -54,27 +57,44 @@ function MediaLibraryPage() {
     return true;
   }), [items, filter]);
 
-  async function upload(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const files = Array.from((form.elements.namedItem("file") as HTMLInputElement).files ?? []);
-    if (!files.length) { setError("Choose at least one image."); return; }
+  function addFiles(files: File[]) {
+    const { accepted, rejected } = acceptFiles(files);
+    if (rejected.length) setError(rejected.join(" "));
+    if (accepted.length) setBatch((current) => [...current, ...accepted.map((file) => ({ key: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`, file, alt: "", caption: "", credit: "", visibility: "public" as const }))]);
+  }
+  function patch(key: string, change: Partial<BatchEntry>) {
+    setBatch((current) => current.map((entry) => (entry.key === key ? { ...entry, ...change } : entry)));
+  }
+
+  /** Each file is uploaded with its own alt text, caption, credit and visibility. Alt text is required per file. */
+  async function uploadBatch() {
+    const missing = batch.filter((entry) => !entry.alt.trim());
+    if (missing.length) {
+      setBatch((current) => current.map((entry) => (missing.some((item) => item.key === entry.key) ? { ...entry, altError: "Alt text is required. Describe what is in the photo." } : entry)));
+      setError(`${missing.length} photo${missing.length === 1 ? " is" : "s are"} missing alt text.`);
+      return;
+    }
     setUploading(true); setError("");
+    let uploaded = 0;
     try {
       const token = await csrf();
-      const data = new FormData(form);
-      for (const file of files) {
+      for (const entry of batch) {
         const body = new FormData();
-        body.set("file", file);
-        for (const key of ["alt", "caption", "credit", "visibility"]) body.set(key, String(data.get(key) ?? ""));
+        body.set("file", entry.file);
+        body.set("alt", entry.alt.trim());
+        body.set("caption", entry.caption);
+        body.set("credit", entry.credit);
+        body.set("visibility", entry.visibility);
         const response = await fetch("/api/media", { method: "POST", headers: { "X-CSRF-Token": token }, body });
         if (!response.ok) {
           const result = await response.json().catch(() => ({}));
-          throw new Error(result.error ?? `Upload failed for ${file.name}.`);
+          patch(entry.key, { error: result.error ?? "Upload failed. You can retry this photo." });
+          continue;
         }
+        uploaded += 1;
+        setBatch((current) => current.filter((item) => item.key !== entry.key));
       }
-      form.reset();
-      toast(`${files.length} image${files.length === 1 ? "" : "s"} uploaded.`);
+      toast(`${uploaded} image${uploaded === 1 ? "" : "s"} uploaded.`);
       await refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Upload failed.");
@@ -133,17 +153,26 @@ function MediaLibraryPage() {
     <header><h1 className="text-3xl font-semibold">Media</h1><p className="ds-muted mt-2">Every image on your site. Upload, describe, and choose what is public.</p></header>
     {error && <p role="alert" className="ds-card">{error}</p>}
 
-    <section aria-labelledby="upload-heading" className="ds-card grid gap-4">
+    <section aria-labelledby="upload-heading" className="grid gap-4">
       <h2 id="upload-heading" className="text-xl font-semibold">Upload</h2>
-      <form onSubmit={upload} className="grid max-w-2xl gap-4" aria-describedby="upload-note">
-        <p id="upload-note" className="ds-muted text-sm">JPEG, PNG or WebP, up to 8 MiB each. The alt text applies to every file in this upload.</p>
-        <label className="ds-label">Images<input type="file" name="file" multiple accept="image/jpeg,image/png,image/webp" required className="mt-1 block" /></label>
-        <TextField label="Alt text" name="alt" required maxLength={250} />
-        <TextField label="Caption" name="caption" maxLength={500} />
-        <TextField label="Credit" name="credit" maxLength={250} />
-        <Select label="Visibility" name="visibility" defaultValue="public"><option value="public">Public</option><option value="private">Private</option></Select>
-        <div><button type="submit" className="ds-button ds-button-primary" disabled={uploading}>{uploading ? "Uploading…" : "Upload"}</button></div>
-      </form>
+      <DropZone disabled={uploading} onFiles={(files) => addFiles(files)} />
+      <PeopleNotice />
+      {batch.length > 0 && <div className="grid gap-4" aria-label="Review before upload">
+        <p className="text-sm">{batch.length} photo{batch.length === 1 ? "" : "s"} to upload. Each one needs its own alt text.</p>
+        {batch.map((entry, index) => <ReviewCard key={entry.key} index={index} file={entry.file} error={entry.error} onRemove={() => setBatch((current) => current.filter((item) => item.key !== entry.key))}
+          more={<><TextField label="Caption" maxLength={500} value={entry.caption} onChange={(event) => patch(entry.key, { caption: event.target.value })} />
+            <TextField label="Credit" maxLength={250} value={entry.credit} onChange={(event) => patch(entry.key, { credit: event.target.value })} /></>}>
+          <TextField label="Alt text" required maxLength={250} value={entry.alt} error={entry.altError}
+            hint="Describe what is in the photo. This helps Google Images and screen readers."
+            onChange={(event) => patch(entry.key, { alt: event.target.value, altError: undefined })} />
+          <Select label="Visibility" value={entry.visibility} onChange={(event) => patch(entry.key, { visibility: event.target.value as "public" | "private" })}>
+            <option value="public">Public</option><option value="private">Private</option></Select>
+        </ReviewCard>)}
+        <div className="flex flex-wrap gap-3">
+          <button type="button" className="ds-button ds-button-primary" disabled={uploading || batch.length === 0} onClick={() => void uploadBatch()}>{uploading ? "Uploading…" : "Upload all"}</button>
+          <button type="button" className="ds-button ds-button-secondary" disabled={uploading} onClick={() => setBatch([])}>Clear the batch</button>
+        </div>
+      </div>}
     </section>
 
     <section aria-labelledby="library-heading" className="grid gap-4">
