@@ -13,6 +13,15 @@ const image = (letter) => ({
 const state = {
   submissions: [], searches: [],
   resumeEnabled: true,
+  socialLinks: [],
+  identity: [
+    { id: 1, profile: 1, kind: "chapter", slug: "origins", title: "Fixture chapter", body: "Fixture chapter body.", position: 0, is_private: false, status: "published", revision: 1, date_precision: "", year: null, month: null, day: null },
+    { id: 2, profile: 1, kind: "milestone", slug: "launch", title: "Fixture milestone", body: "Fixture milestone body.", position: 0, is_private: false, status: "published", revision: 1, date_precision: "year", year: 2020, month: null, day: null },
+    { id: 3, profile: 1, kind: "philosophy", slug: "principles", title: "Fixture principle", body: "Fixture philosophy body.", position: 0, is_private: false, status: "published", revision: 1, date_precision: "", year: null, month: null, day: null },
+    { id: 4, profile: 1, kind: "pillar", slug: "craft", title: "Fixture pillar", body: "Fixture pillar description.", position: 0, is_private: false, status: "published", revision: 1, date_precision: "", year: null, month: null, day: null },
+    { id: 5, profile: 1, kind: "chapter", slug: "private-note", title: "PRIVATE CHAPTER", body: "SECRET IDENTITY BODY", position: 1, is_private: true, status: "published", revision: 1, date_precision: "", year: null, month: null, day: null },
+  ],
+  nextIdentityId: 10,
   nextArticleId: 10, nextProjectId: 10, nextEntryId: 10, nextMediaId: 10,
   categories: [{ id: 1, slug: "essays", name: "Essays", description: "Fixture category", position: 0 }],
   tags: [{ id: 1, slug: "fixture", name: "Fixture", description: "", position: 0 }],
@@ -168,6 +177,7 @@ const backend = createServer(async (req, res) => {
     if (outage.mode === "reset") { req.socket.destroy(); return; }
     return json(res, { detail: "Fixture outage." }, 503);
   }
+  if (pathname.startsWith("/api/v1/public/") && state.profiles[0]?.status !== "published") return json(res, { detail: "Not found." }, 404);
   if (pathname === "/health") return json(res, { ok: true });
   if (pathname === "/__e2e/state") return json(res, state);
 
@@ -202,11 +212,10 @@ const backend = createServer(async (req, res) => {
     return json(res, { slug: "fixture", display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography." });
   }
   if (pathname === "/api/v1/public/identity/fixture") {
-    return json(res, { display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", portrait: null, sections: [
-      { kind: "chapter", slug: "origins", title: "Fixture chapter", body: "Fixture chapter body.", position: 0, date_precision: "", year: null, month: null, day: null },
-      { kind: "milestone", slug: "launch", title: "Fixture milestone", body: "Fixture milestone body.", position: 0, date_precision: "year", year: 2020, month: null, day: null },
-      { kind: "philosophy", slug: "principles", title: "Fixture principle", body: "Fixture philosophy body.", position: 0, date_precision: "", year: null, month: null, day: null },
-    ] });
+    const sections = state.identity.filter((item) => item.status === "published" && !item.is_private).map((item) => ({
+      kind: item.kind, slug: item.slug, title: item.title, body: item.body, position: item.position,
+      date_precision: item.date_precision, year: item.year, month: item.month, day: item.day }));
+    return json(res, { display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", portrait: null, sections });
   }
   if (pathname === "/api/v1/public/career/fixture") {
     const blank = { start_precision: "", start_year: null, start_month: null, start_day: null, end_precision: "", end_year: null,
@@ -386,7 +395,64 @@ const backend = createServer(async (req, res) => {
     return req.method === "POST" ? json(res, { ...state.profiles[0], id: state.profiles.length + 1 }, 201) : json(res, page(state.profiles));
   }
   const profileDetail = pathname.match(/^\/api\/v1\/admin\/profiles\/(\d+)$/);
-  if (profileDetail) return json(res, state.profiles.find((item) => item.id === Number(profileDetail[1])) ?? { detail: "Not found." });
+  if (profileDetail) {
+    const item = state.profiles.find((entry) => entry.id === Number(profileDetail[1]));
+    if (!item) return json(res, { detail: "Not found." }, 404);
+    if (req.method === "PATCH" || req.method === "POST") {
+      const body = await readBody(req);
+      if (body.expected_revision !== undefined && body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
+      for (const key of ["status", "display_name", "headline", "bio", "publish_at", "slug"]) if (key in body) item[key] = body[key];
+      item.revision += 1;
+    }
+    return json(res, item);
+  }
+
+  // Phase 6a: the Needs attention list, computed from the fixture content (same reasons as the backend).
+  if (pathname === "/api/v1/admin/attention") {
+    const items = [];
+    const profile = state.profiles[0];
+    if (profile && profile.status !== "published") items.push({ kind: "site", id: profile.id, title: profile.display_name, reason_code: "site_offline", reason_text: "Your site is offline, so nothing is public.", fix_url: "/admin/dashboard" });
+    for (const article of state.articles.filter((entry) => entry.status === "published")) {
+      if (!article.cover) items.push({ kind: "article", id: article.id, title: article.title, reason_code: "missing_cover", reason_text: "Add a cover image. It is used for social and search previews.", fix_url: `/admin/insights/${article.id}` });
+      if (!article.excerpt) items.push({ kind: "article", id: article.id, title: article.title, reason_code: "missing_excerpt", reason_text: "Add an excerpt. It appears in search results and link previews.", fix_url: `/admin/insights/${article.id}` });
+      if (!article.meta_description) items.push({ kind: "article", id: article.id, title: article.title, reason_code: "missing_meta_description", reason_text: "Add a meta description. It shapes the search result text.", fix_url: `/admin/insights/${article.id}` });
+    }
+    const counts = {};
+    for (const reason of ["site_offline", "scheduled", "private_media_in_use", "missing_excerpt", "missing_meta_description", "missing_cover", "hidden_credential_link", "contact_delivery_failed"]) {
+      counts[reason] = items.filter((item) => item.reason_code === reason).length;
+    }
+    return json(res, { items, counts });
+  }
+
+  // Phase 6a: identity sections (the Profile page) and social links.
+  if (pathname === "/api/v1/admin/identity" && req.method === "GET") return json(res, { ...page(state.identity), results: state.identity });
+  if (pathname === "/api/v1/admin/identity" && req.method === "POST") {
+    const body = await readBody(req);
+    const item = { ...body, id: state.nextIdentityId++, revision: 1, position: state.identity.length, is_private: body.is_private !== false,
+      status: body.status ?? "draft", date_precision: "", year: null, month: null, day: null };
+    state.identity.push(item);
+    return json(res, item, 201);
+  }
+  if (pathname === "/api/v1/admin/identity/reorder") return json(res, { ok: true });
+  const identityDetail = pathname.match(/^\/api\/v1\/admin\/identity\/(\d+)$/);
+  if (identityDetail) {
+    const item = state.identity.find((entry) => entry.id === Number(identityDetail[1]));
+    if (!item) return json(res, { detail: "Not found." }, 404);
+    if (req.method === "DELETE") { state.identity = state.identity.filter((entry) => entry !== item); return json(res, {}, 204); }
+    if (req.method === "PATCH") {
+      const body = await readBody(req);
+      if (body.expected_revision !== undefined && body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
+      Object.assign(item, body); item.revision += 1;
+    }
+    return json(res, item);
+  }
+  if (pathname === "/api/v1/admin/social-links" && req.method === "GET") return json(res, { ...page(state.socialLinks), results: state.socialLinks });
+  if (pathname === "/api/v1/admin/social-links" && req.method === "POST") {
+    const body = await readBody(req);
+    const item = { ...body, id: state.socialLinks.length + 1, revision: 1 };
+    state.socialLinks.push(item);
+    return json(res, item, 201);
+  }
   if (pathname === "/api/v1/admin/writing/categories") {
     return req.method === "POST" ? json(res, { ...state.categories[0], id: state.categories.length + 1 }, 201) : json(res, page(state.categories));
   }
