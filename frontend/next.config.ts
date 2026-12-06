@@ -80,8 +80,23 @@ const previewHeaders = isPreviewDeployment ? [
   { key: "Cache-Control", value: "private, no-store" },
 ] : [];
 
+// Public reads use the custom `public` cache profile (see lib/public-tags.ts).
+// revalidate: how long a cached public page is served before a background refresh.
+// expire: how long a cached copy can be served at all while the backend is down.
+// PUBLIC_CACHE_REVALIDATE_SECONDS is a build-time test hook (e2e uses a short value
+// to prove stale-on-error); leave it unset in production.
+function boundedSeconds(value: string | undefined, fallback: number, min: number, max: number): number {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= min && parsed <= max ? parsed : fallback;
+}
+const publicRevalidate = boundedSeconds(process.env.PUBLIC_CACHE_REVALIDATE_SECONDS, 900, 1, 86400);
+const publicExpire = 30 * 24 * 60 * 60;
+
 const nextConfig: NextConfig = {
   /* config options here */
+  cacheLife: {
+    public: { stale: 300, revalidate: publicRevalidate, expire: publicExpire },
+  },
   headers() {
     return [
       { source: "/:path*", headers: [
@@ -116,6 +131,9 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_MEDIA_CLOUD_NAME: cloudName ?? "",
   },
   images: {
+    // E2E builds only (E2E_UNOPTIMIZED_IMAGES=1): the fixture's Cloudinary IDs are fake, so the server-side
+    // optimiser logged 404s for every render. Default builds keep the optimiser on.
+    unoptimized: process.env.E2E_UNOPTIMIZED_IMAGES === "1",
     remotePatterns: cloudName ? [{
       protocol: "https",
       hostname: "res.cloudinary.com",

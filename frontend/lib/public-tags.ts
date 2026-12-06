@@ -1,0 +1,27 @@
+/**
+ * Cache tags for public `'use cache'` reads. Every cached public read carries
+ * `all`; the collection tags narrow what a Studio write has to expire.
+ *
+ * A cached function does not re-run its inner cached functions on a hit, so each
+ * function lists every tag it depends on (for example `site` even when it reads
+ * the site through `getPublicSite`).
+ */
+export const PUBLIC_TAGS = {
+  /** Expired by profile, settings, social links and media visibility writes. */
+  all: "public:all",
+  site: "public:site",
+  identity: "public:identity",
+  career: "public:career",
+  portfolio: "public:portfolio",
+  articles: "public:articles",
+  gallery: "public:gallery",
+  professional: "public:professional",
+  editorial: "public:editorial",
+  /** Feeds, sitemaps and llms documents: expired by any write that changes a record they list. */
+  discovery: "public:discovery",
+} as const;
+
+export type PublicTag = (typeof PUBLIC_TAGS)[keyof typeof PUBLIC_TAGS];
+
+/** The cache profile used by every public read. Defined in next.config.ts. */
+export const PUBLIC_CACHE_PROFILE = "public" as const;
