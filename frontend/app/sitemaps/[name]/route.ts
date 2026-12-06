@@ -1,5 +1,6 @@
 import { canonical, siteOrigin } from "@/lib/seo";
 import { getPublicSite, NAVIGATION } from "@/lib/public-site";
+import { getPublicCareer } from "@/lib/public-career";
 import { discoveryFailure, headers, readDiscovery, xml } from "@/lib/discovery";
 import { connection } from "next/server";
 import { isDeferred } from "@/lib/public-fetch";
@@ -25,8 +26,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ nam
     return discoveryFailure({ ok: false, status: 503 }, "Discovery unavailable");
   }
   const navigation = site.ok ? site.data.navigation : [];
-  const entries = name === "pages.xml" ? ["/", "/profile", "/knowledge",
-    ...NAVIGATION.filter((item) => navigation.includes(item.key)).map((item) => item.href)]
+  // The résumé PDF is listed only when the backend says it is enabled (a failed read leaves it out).
+  let resumeEnabled = false;
+  try {
+    const career = await getPublicCareer();
+    resumeEnabled = career.ok && career.data.navigation.includes("resume");
+  } catch { /* not listed */ }
+  const entries = name === "pages.xml" ? ["/", ...NAVIGATION.filter((item) => navigation.includes(item.key)).map((item) => item.href),
+    ...(resumeEnabled ? ["/resume.pdf"] : [])]
     .map((path) => ({ url: canonical(path), updated: "" })) :
     read.data.records.filter((item) => RECORD_KINDS[name].includes(item.kind)).filter((item) => {
       try { return new URL(item.url).origin === siteOrigin(); } catch { return false; }

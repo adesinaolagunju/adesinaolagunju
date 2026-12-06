@@ -53,8 +53,8 @@ export async function getStructuredIdentity(): Promise<Settled<Identity>> {
 
 export function personSchema(identity: Identity) {
   return {
-    "@type": "Person", "@id": `${canonical("/profile")}#person`, name: identity.name,
-    url: canonical("/profile"),
+    "@type": "Person", "@id": `${canonical("/about")}#person`, name: identity.name,
+    url: canonical("/about"),
     ...(identity.description ? { description: identity.description } : {}),
     ...(identity.portrait ? { image: identity.portrait } : {}),
     ...(identity.same_as.length ? { sameAs: identity.same_as } : {}),

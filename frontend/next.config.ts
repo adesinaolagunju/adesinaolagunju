@@ -113,7 +113,6 @@ const nextConfig: NextConfig = {
       { source: "/api/studio/:path*", headers: privateHeaders },
       { source: "/api/media/:path*", headers: privateHeaders },
       { source: "/api/analytics", headers: privateHeaders },
-      { source: "/api/resume/:path*", headers: privateHeaders },
     ];
   },
   async redirects() {
@@ -129,6 +128,22 @@ const nextConfig: NextConfig = {
       { source: "/articles/:slug", destination: "/insights/:slug", permanent: true },
       { source: "/portfolio", destination: "/work", permanent: true },
       { source: "/portfolio/:slug", destination: "/work/:slug", permanent: true },
+      // Phase 5b: identity, career, professional and PDF routes. Permanent (308); anchors are kept where a section exists.
+      { source: "/profile", destination: "/about", permanent: true },
+      { source: "/my-story", destination: "/about#story", permanent: true },
+      { source: "/journey", destination: "/about#timeline", permanent: true },
+      { source: "/philosophy", destination: "/about#philosophy", permanent: true },
+      { source: "/vision", destination: "/about#philosophy", permanent: true },
+      { source: "/influences", destination: "/about#influences", permanent: true },
+      { source: "/education", destination: "/experience#education", permanent: true },
+      { source: "/skills", destination: "/experience#skills", permanent: true },
+      { source: "/certifications", destination: "/experience#credentials", permanent: true },
+      { source: "/resume", destination: "/experience", permanent: true },
+      { source: "/teaching", destination: "/initiatives#teaching", permanent: true },
+      { source: "/speaking", destination: "/initiatives#speaking", permanent: true },
+      { source: "/media", destination: "/initiatives#media", permanent: true },
+      { source: "/knowledge", destination: "/", permanent: true },
+      { source: "/api/resume/:slug", destination: "/resume.pdf", permanent: true },
     ];
   },
   experimental: {
