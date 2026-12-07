@@ -8,6 +8,9 @@ import { getPublicIdentity, type IdentitySection } from "@/lib/public-identity";
 import { getEditorial } from "@/lib/public-editorial";
 import { canonical, getStructuredIdentity, personSchema } from "@/lib/seo";
 
+/** Labels for the philosophy kinds (plain words, no uppercase styling). */
+const KIND_LABEL: Record<string, string> = { mission: "Mission", vision: "Vision", philosophy: "Philosophy", value: "Value", values: "Values" };
+
 const DATE_FORMAT = (item: IdentitySection): string | null => {
   if (!item.date_precision || item.year === null) return null;
   const year = String(item.year).padStart(4, "0");
@@ -74,23 +77,24 @@ export async function AboutPage() {
 
     {milestones.length > 0 && <section id="timeline" className="scroll-mt-28 mt-16">
       <h2 className="text-3xl font-semibold">Timeline</h2>
-      <ol aria-label="Milestones" className="mt-6">{milestones.map((item) => {
+      <ol aria-label="Milestones" className="about-timeline mt-6">{milestones.map((item) => {
         const date = DATE_FORMAT(item);
-        return <li key={item.slug} id={`milestone-${item.slug}`} className="border-t py-6" style={{ borderColor: "var(--border)" }}>
-          {date && <time dateTime={date} className="ds-muted text-sm">{date}</time>}
-          <h3 className="mt-2 text-xl font-semibold">{item.title}</h3>
-          {item.body && <p className="ds-prose mt-3 whitespace-pre-wrap">{item.body}</p>}
+        return <li key={item.slug} id={`milestone-${item.slug}`}>
+          {date ? <time dateTime={date} className="about-timeline-date">{date}</time> : <span className="about-timeline-date" aria-hidden="true" />}
+          <div>
+            <h3>{item.title}</h3>
+            {item.body && <p className="whitespace-pre-wrap">{item.body}</p>}
+          </div>
         </li>;
       })}</ol>
     </section>}
 
     {philosophy.length > 0 && <section id="philosophy" className="scroll-mt-28 mt-16">
       <h2 className="text-3xl font-semibold">Philosophy</h2>
-      {philosophy.map((item) => <article key={item.slug} id={`${item.kind}-${item.slug}`} className="border-t py-7" style={{ borderColor: "var(--border)" }}>
-        <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">{item.kind}</p>
-        <h3 className="mt-2 text-2xl font-semibold">{item.title}</h3>
-        {item.body && <p className="ds-prose mt-4 whitespace-pre-wrap">{item.body}</p>}
-      </article>)}
+      <dl className="about-definitions mt-6">{philosophy.map((item) => <div key={item.slug} id={`${item.kind}-${item.slug}`}>
+        <dt><span className="about-kind">{KIND_LABEL[item.kind] ?? item.kind}</span>{item.title}</dt>
+        {item.body && <dd className="whitespace-pre-wrap">{item.body}</dd>}
+      </div>)}</dl>
     </section>}
 
     {pillars.length > 0 && <section id="pillars" className="scroll-mt-28 mt-16">
