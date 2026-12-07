@@ -1,0 +1,35 @@
+[
+  {
+    "route": "/",
+    "performance": 81,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 939,
+    "cls": 0,
+    "tbtMs": 797,
+    "lcpElement": ""
+  },
+  {
+    "route": "/",
+    "performance": 87,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 920,
+    "cls": 0,
+    "tbtMs": 497,
+    "lcpElement": ""
+  },
+  {
+    "route": "/",
+    "performance": 87,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 920,
+    "cls": 0,
+    "tbtMs": 519,
+    "lcpElement": ""
+  }
+]
