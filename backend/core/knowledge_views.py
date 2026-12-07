@@ -9,7 +9,9 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .media_services import public_url
 from .models import Album, Article, Category, GalleryEntry, Project, SiteProfile, SiteSettings
+from .portfolio_serializers import cover_payload
 from .seo_views import safe_url
 
 
@@ -21,6 +23,8 @@ class DiscoveryRecordSerializer(serializers.Serializer):
     url = serializers.URLField()
     published = serializers.DateTimeField()
     updated = serializers.DateTimeField()
+    # The public cover (articles, case studies) or photo (gallery) image, for sitemap image entries; null otherwise.
+    image = serializers.URLField(allow_null=True)
 
 
 class DiscoveryProfileSerializer(serializers.Serializer):
@@ -28,6 +32,20 @@ class DiscoveryProfileSerializer(serializers.Serializer):
     headline = serializers.CharField(allow_blank=True)
     bio = serializers.CharField(allow_blank=True)
     url = serializers.URLField()
+    # The latest change to the site: its settings, profile or any record (sitemap lastmod for the page list).
+    updated = serializers.DateTimeField()
+
+
+def record_image(kind, row):
+    """The image a sitemap lists for a record: the public, ready cover or photo only (never a private asset)."""
+    if kind == 'article':
+        return public_url(row.cover) if row.cover_id else None
+    if kind == 'project':
+        cover = cover_payload(row)
+        return cover['url'] if cover else None
+    if kind == 'gallery':
+        return public_url(row.asset) if row.asset_id else None
+    return None
 
 
 class PublicDiscoveryView(APIView):
@@ -37,7 +55,7 @@ class PublicDiscoveryView(APIView):
     @extend_schema(exclude=True)
     def get(self, request, slug):
         profile = get_object_or_404(SiteProfile.public, slug=slug)
-        get_object_or_404(SiteSettings, profile=profile)
+        settings_row = get_object_or_404(SiteSettings, profile=profile)
         base = getattr(settings, 'PUBLIC_SITE_URL', '')
         try:
             parsed = urlsplit(base)
@@ -71,8 +89,11 @@ class PublicDiscoveryView(APIView):
                         row.summary if kind == 'project' else (row.caption or row.story))
                 records.append({'id': f'{kind}:{row.pk}', 'kind': kind, 'title': row.title,
                                 'summary': summary[:4000], 'url': url,
-                                'published': row.publish_at, 'updated': row.updated_at})
+                                'published': row.publish_at, 'updated': row.updated_at,
+                                'image': record_image(kind, row)})
+        latest = max([profile.updated_at, settings_row.updated_at] + [record['updated'] for record in records])
         result = {'profile': DiscoveryProfileSerializer({'name': profile.display_name,
-                  'headline': profile.headline, 'bio': profile.bio, 'url': urljoin(base, '/profile')}).data,
+                  'headline': profile.headline, 'bio': profile.bio, 'url': urljoin(base, '/profile'),
+                  'updated': latest}).data,
                   'records': DiscoveryRecordSerializer(records, many=True).data}
         return Response(result, headers={'Cache-Control': 'no-store'})

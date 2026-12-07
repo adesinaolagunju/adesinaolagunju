@@ -39,3 +39,21 @@ class ArticleUpdatedDateTests(TestCase):
         data = APIClient().get('/api/v1/public/articles/dated').json()
         self.assertIn('updated_at', data)
         self.assertTrue(data['updated_at'])
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'], CLOUDINARY_CLOUD_NAME='fixture', PUBLIC_SITE_URL='https://fixture.example')
+class DiscoveryImageTests(TestCase):
+    def test_discovery_records_carry_an_image_key_and_the_profile_a_latest_update(self):
+        owner = get_user_model().objects.create_superuser(username='eight-a-discovery', password='fixture')
+        past = timezone.now() - timedelta(days=3)
+        profile = SiteProfile.objects.create(owner=owner, slug='eight-a-disco', display_name='Fixture', status='published', publish_at=past)
+        publish_site_settings(profile=profile, status='published', publish_at=past)
+        category = Category.objects.create(profile=profile, owner=owner, slug='essays', name='Essays', status='published', publish_at=past)
+        Article.objects.create(profile=profile, category=category, owner=owner, author=owner, slug='no-cover', title='No cover',
+                               status='published', publish_at=past)
+        data = APIClient().get('/api/v1/public/discovery/eight-a-disco').json()
+        self.assertIn('updated', data['profile'])
+        self.assertTrue(data['profile']['updated'])
+        article = next(record for record in data['records'] if record['kind'] == 'article')
+        self.assertIn('image', article)
+        self.assertIsNone(article['image'])
