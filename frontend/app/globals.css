@@ -658,3 +658,11 @@ h1, h2, h3, h4 { font-family: var(--font-heading); }
 .article-author { display: grid; grid-template-columns: minmax(0, 96px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .article-author-portrait { width: 96px; height: auto; }
 .article-author p { margin-top: .25rem; line-height: 1.6; }
+
+/* Photo page (Phase 7c): a large image, caption and meta in the system type, reading width for the story. */
+.gallery-detail { display: grid; gap: 1rem; max-width: 68ch; }
+.gallery-detail h1 { font: 700 clamp(2rem, 4vw, 3rem)/1.15 var(--font-heading); letter-spacing: -.02em; color: var(--navy); }
+.gallery-detail figure { margin: 1rem 0 0; }
+.gallery-detail figure img { width: 100%; height: auto; display: block; }
+.gallery-detail figcaption { margin-top: .5rem; font-size: .9375rem; color: var(--muted); }
+.gallery-story { font-size: 1.125rem; line-height: 1.7; }

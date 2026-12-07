@@ -49,10 +49,12 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       "@id": share, name: photo.title, contentUrl: url, description: photo.caption || photo.alt,
       width: photo.width, height: photo.height }} />}
     <Link className="ds-link" href="/gallery">← Gallery</Link>
-    <article className="gallery-detail"><h1 className="text-4xl font-semibold">{photo.title}</h1>
+    <article className="gallery-detail"><h1>{photo.title}</h1>
       {url && <figure><Image src={url} alt={photo.alt} width={photo.width} height={photo.height} sizes="90vw" priority />
         {photo.caption && <figcaption>{photo.caption}</figcaption>}</figure>}
-      <p className="ds-muted">{[formatPartial(photo, "date"), photo.location, photo.credit].filter(Boolean).join(" · ")}</p>
+      <p className="ds-muted">{[formatPartial(photo, "date"), photo.location].filter(Boolean).join(", ")}</p>
+      {photo.credit && <p className="ds-muted text-sm">Credit: {photo.credit}</p>}
+      {photo.album && <p><Link className="ds-link" href={`/gallery/albums/${encodeURIComponent(photo.album.slug)}`}>{photo.album.name}</Link></p>}
       {photo.story && <p className="gallery-story">{photo.story}</p>}<CopyLink url={share} />
     </article></main>;
 }
