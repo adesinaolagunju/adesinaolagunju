@@ -37,7 +37,7 @@ const state = {
     programmes: [], teaching: [], speaking: [], media: [],
     services: [{ id: 1, revision: 1, profile: 1, slug: "fixture-service", name: "Fixture service", contribution: "Fixture service summary.",
       category: "Web", public_url: "", enquiry_url: "", available: true, position: 0, deliverables: "Fixture design\nFixture build",
-      technologies: "Django\nNext.js", related_projects: [], enquiry_type: "mobile_app", status: "published", publish_at: "2020-01-01T00:00:00Z" }] },
+      technologies: "Django\nNext.js", related_projects: [1], enquiry_type: "mobile_app", status: "published", publish_at: "2020-01-01T00:00:00Z" }] },
   nextTechnologyId: 10,
   nextArticleId: 10, nextProjectId: 10, nextEntryId: 10, nextMediaId: 10,
   categories: [{ id: 1, slug: "essays", name: "Essays", description: "Fixture category", position: 0 }],
@@ -318,7 +318,8 @@ const backend = createServer(async (req, res) => {
       if (body.expected_revision !== state.settings.revision) {
         return json(res, { code: "conflict", message: "This item changed elsewhere.", fields: {}, error: { code: "conflict", message: "This item changed elsewhere.", fields: {} } }, 409);
       }
-      const { expected_revision: _ignored, ...fields } = body;
+      const fields = { ...body };
+      delete fields.expected_revision;
       Object.assign(state.settings, fields, { revision: state.settings.revision + 1 });
       return json(res, state.settings);
     }
