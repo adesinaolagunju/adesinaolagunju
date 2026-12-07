@@ -22,6 +22,9 @@ const state = {
     { id: 5, profile: 1, kind: "chapter", slug: "private-note", title: "PRIVATE CHAPTER", body: "SECRET IDENTITY BODY", position: 1, is_private: true, status: "published", revision: 1, date_precision: "", year: null, month: null, day: null },
   ],
   nextIdentityId: 10,
+  audit: [{ id: "1", actor_username: "fixture-owner", action: "profile.updated", object_type: "profile", object_id: "1", timestamp: "2026-12-06T09:00:00Z", metadata: {} }],
+  settings: { exists: true, revision: 1, show_social_links: true, show_resume: true, contact_email: "", show_contact_email: false,
+    whatsapp_number: "", show_whatsapp: false, location: "", show_location: false },
   inbox: [
     { id: 1, enquiry_type: "web_project", name: "Ada Test", email: "ada@example.com", subject: "Project enquiry", message: "Hello, about a project.", status: "unread", delivery_state: "failed", created_at: "2026-01-02T10:00:00Z" },
     { id: 2, enquiry_type: "job", name: "Grace Test", email: "grace@example.com", subject: "Role question", message: "A question about the role.", status: "read", delivery_state: "sent", created_at: "2026-01-03T10:00:00Z" },
@@ -83,6 +86,12 @@ function escapeHtml(value) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
+
+// Attention seeds: a scheduled article (published, publish time in the future) and a published article with a private cover.
+state.articles.push({ ...state.articles[0], id: 2, title: "Scheduled fixture article", slug: "scheduled-fixture-article", status: "published",
+  publish_at: "2099-01-01T00:00:00Z", revision: 1 });
+state.articles.push({ ...state.articles[0], id: 3, title: "Private image fixture article", slug: "private-image-fixture-article", status: "published",
+  cover: { url: null, alt: "Private image", width: 1, height: 1, caption: "", credit: "", visibility: "private" }, revision: 1 });
 
 function json(res, data, status = 200, headers = {}) {
   res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store", ...headers });
@@ -302,6 +311,19 @@ const backend = createServer(async (req, res) => {
     if (req.method === "DELETE") { state.inbox = state.inbox.filter((entry) => entry.id !== id); return json(res, { deleted: true }); }
     return json(res, { detail: "Method not allowed." }, 405);
   }
+  if (pathname === "/api/v1/admin/profiles/1/settings") {
+    if (req.method === "GET") return json(res, state.settings);
+    if (req.method === "POST") {
+      const body = await readBody(req);
+      if (body.expected_revision !== state.settings.revision) {
+        return json(res, { code: "conflict", message: "This item changed elsewhere.", fields: {}, error: { code: "conflict", message: "This item changed elsewhere.", fields: {} } }, 409);
+      }
+      const { expected_revision: _ignored, ...fields } = body;
+      Object.assign(state.settings, fields, { revision: state.settings.revision + 1 });
+      return json(res, state.settings);
+    }
+    return json(res, { detail: "Method not allowed." }, 405);
+  }
   const professionalAdmin = pathname.match(/^\/api\/v1\/admin\/professional\/(initiatives|programmes|teaching|speaking|media)(?:\/(\d+))?$/);
   if (professionalAdmin) return careerAdminRoute(req, res, professionalAdmin[1], professionalAdmin[2] ? Number(professionalAdmin[2]) : null);
   const careerAdmin = pathname.match(/^\/api\/v1\/admin\/career\/(organizations|experiences|credentials|skill-groups|skills)(?:\/(\d+))?$/);
@@ -309,7 +331,7 @@ const backend = createServer(async (req, res) => {
   if (pathname === "/api/v1/public/career/fixture") {
     const blank = { start_precision: "", start_year: null, start_month: null, start_day: null, end_precision: "", end_year: null,
       end_month: null, end_day: null, verified_url: null, skills: [], media: null };
-    return json(res, { slug: "fixture", display_name: "Fixture author", headline: "Fixture headline", navigation: ["experience", "education", "skills", "certifications", "resume"],
+    return json(res, { slug: "fixture", display_name: "Fixture author", headline: "Fixture headline", navigation: ["experience", "education", "skills", "certifications", ...(state.settings.show_resume ? ["resume"] : [])],
       experiences: [...careerPublicExtras().experiences,
         { slug: "fixture-role", role: "Fixture engineer", organization: "Fixture organisation", employment_type: "", location: "",
           summary: "Fixture role summary.", achievements: [], is_current: false, is_redacted: false, ...blank, start_precision: "year", start_year: 2020 },
@@ -504,6 +526,7 @@ const backend = createServer(async (req, res) => {
   }
 
   // Phase 6a: the Needs attention list, computed from the fixture content (same reasons as the backend).
+  if (pathname === "/api/v1/admin/audit") return json(res, { count: state.audit.length, page: 1, page_size: 20, results: state.audit });
   if (pathname === "/api/v1/admin/attention") {
     const items = [];
     const profile = state.profiles[0];
@@ -514,6 +537,13 @@ const backend = createServer(async (req, res) => {
       if (!article.meta_description) items.push({ kind: "article", id: article.id, title: article.title, reason_code: "missing_meta_description", reason_text: "Add a meta description. It shapes the search result text.", fix_url: `/admin/insights/${article.id}` });
     }
     const counts = {};
+    // Scheduled: published with a future publish time. Private image: published with a private cover (same rules as the backend).
+    for (const article of state.articles.filter((entry) => entry.status === "published" && entry.publish_at && Date.parse(entry.publish_at) > Date.now())) {
+      items.push({ kind: "article", id: article.id, title: article.title, reason_code: "scheduled", reason_text: "Goes live on a later date.", fix_url: `/admin/insights/${article.id}` });
+    }
+    for (const article of state.articles.filter((entry) => entry.status === "published" && entry.cover && entry.cover.visibility === "private")) {
+      items.push({ kind: "article", id: article.id, title: article.title, reason_code: "private_media_in_use", reason_text: "Uses a private image, so the image will not show.", fix_url: `/admin/insights/${article.id}` });
+    }
     for (const reason of ["site_offline", "scheduled", "private_media_in_use", "missing_excerpt", "missing_meta_description", "missing_cover", "hidden_credential_link", "contact_delivery_failed"]) {
       counts[reason] = items.filter((item) => item.reason_code === reason).length;
     }
