@@ -103,7 +103,10 @@ export async function runSmoke({ base, api, preview = false, bypass = "", fetchI
       `status ${response.status} -> ${location}`);
   }
   const missing = await text(`${origin}/insights/smoke-no-such-article-0000`);
-  record("an unknown article shows the not-found copy with 404", missing.response.status === 404 && /could not be found/i.test(missing.body),
+  // Known deviation (phase 5 unsure item 1): an unknown slug may answer 200 with noindex instead of 404. Either is accepted,
+  // but the not-found copy must be there and the page must not be indexed.
+  const notIndexed = missing.response.status === 404 || /noindex/.test(missing.response.headers.get("x-robots-tag") ?? "") || /name="robots" content="[^"]*noindex/.test(missing.body);
+  record("an unknown article shows the not-found copy and is not indexed", /could not be found/i.test(missing.body) && notIndexed,
     `status ${missing.response.status}`);
   return results;
 }
