@@ -18,19 +18,21 @@ export default async function Page() {
   const data = result.data;
   // The album covers come from the album list (the gallery list carries names only). A failed read shows text links.
   const albums = optionalPublic(await readPublicOrUnavailable(getGalleryAlbums())) ?? [];
-  const covers = new Map(albums.map((album) => [album.slug, album.cover]));
+  const byslug = new Map(albums.map((album) => [album.slug, album]));
   return <main id="main-content" tabIndex={-1} className="ds-container py-16"><h1 className="text-4xl font-semibold">Gallery</h1>
     <p className="ds-muted mt-3">Published photographs and their stories.</p>
     {data.albums.length > 0 && <nav aria-label="Albums" className="mt-6">
       <ul className="gallery-albums">
         {data.albums.map((album) => {
-          const cover = covers.get(album.slug);
+          const detail = byslug.get(album.slug);
+          const cover = detail?.cover;
           const url = portfolioMediaUrl(cover?.url);
           return <li key={album.slug}>
             <Link className="ds-link grid gap-2" href={`/gallery/albums/${encodeURIComponent(album.slug)}`}>
               {url && cover ? <Image sizes={"(min-width: 1200px) 320px, 50vw"} src={url} alt={cover.alt} width={Math.min(cover.width, 800)} height={Math.min(cover.height, 600)}
                 className="aspect-[4/3] w-full rounded object-cover" /> : null}
               <span className="gallery-album-title">{album.name}</span>
+              {detail && <span className="ds-muted text-sm">{detail.photo_count} {detail.photo_count === 1 ? "photo" : "photos"}</span>}
             </Link>
           </li>;
         })}

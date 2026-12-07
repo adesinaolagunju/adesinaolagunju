@@ -20,8 +20,17 @@ function Card({ article, feature = false }: { article: Summary; feature?: boolea
   </article>;
 }
 
+/** Tables get a focusable scroll region (keyboard users can scroll them) with a name from the caption, or "Table". */
+function withTableRegions(html: string): string {
+  return html.replace(/<table(\s[^>]*)?>([\s\S]*?)<\/table>/g, (match, attributes: string | undefined, inner: string) => {
+    const caption = /<caption[^>]*>([\s\S]*?)<\/caption>/.exec(inner)?.[1]?.replace(/<[^>]+>/g, "").trim();
+    const label = (caption || "Table").replaceAll('"', "&quot;");
+    return `<div class="article-table-scroll" role="region" tabindex="0" aria-label="${label}"><table${attributes ?? ""}>${inner}</table></div>`;
+  });
+}
+
 function highlighted(html: string): string {
-  return html.replace(/<\/?h1(?=[\s>])/g, (tag) => tag.replace("h1", "h2")).replace(/<pre><code class="language-([a-zA-Z0-9+#._-]+)">([\s\S]*?)<\/code><\/pre>/g, (match, language: string, code: string) => {
+  return withTableRegions(html).replace(/<\/?h1(?=[\s>])/g, (tag) => tag.replace("h1", "h2")).replace(/<pre><code class="language-([a-zA-Z0-9+#._-]+)">([\s\S]*?)<\/code><\/pre>/g, (match, language: string, code: string) => {
     if (!hljs.getLanguage(language)) return match;
     const plain = code.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
     return `<pre><code class="hljs language-${language}">${hljs.highlight(plain, { language, ignoreIllegals: true }).value}</code></pre>`;

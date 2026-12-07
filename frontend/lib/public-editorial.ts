@@ -22,7 +22,7 @@ export async function getEditorial(kind: "influences" | "services"): Promise<Set
 export type PublicService = {
   name: string; slug: string; summary: string; category: string; public_url: string;
   enquiry_url: string; available: boolean; deliverables: string[]; technologies: string[];
-  related_projects: { title: string; slug: string }[];
+  related_projects: { title: string; slug: string; cover: { url: string; alt: string; width: number; height: number } | null }[];
   enquiry_type: "web_project" | "mobile_app" | "other";
 };
 

@@ -17,8 +17,8 @@ export async function AlbumPage({ slug }: { slug: string }) {
     {coverUrl && album.cover && <Image sizes={"(min-width: 1200px) 1200px, 100vw"} src={coverUrl} alt={album.cover.alt} width={Math.min(album.cover.width, 1600)}
       height={Math.min(album.cover.height, 1000)} className="portfolio-image mt-6" priority />}
     <header className="mt-6">
-      <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">Album</p>
-      <h1 className="mt-3 text-4xl font-semibold">{album.name}</h1>
+      <p className="ds-muted">Album, {album.photo_count} {album.photo_count === 1 ? "photo" : "photos"}</p>
+      <h1 className="mt-3">{album.name}</h1>
       {album.description && <p className="ds-muted mt-4 max-w-3xl whitespace-pre-line">{album.description}</p>}
     </header>
     <div className="mt-10"><GalleryGrid items={entries} /></div>

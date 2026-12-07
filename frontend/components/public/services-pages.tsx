@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import { portfolioMediaUrl } from "@/lib/portfolio";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 import { safeExternalUrl } from "@/lib/career";
 import { readPublicOrUnavailable } from "@/lib/public-fetch";
@@ -16,8 +18,13 @@ function ServiceCard({ item }: { item: PublicService }) {
       <ul className="service-list">{item.deliverables.map((entry) => <li key={entry}>{entry}</li>)}</ul></section>}
     {item.technologies.length > 0 && <ul className="portfolio-tech-list mt-4" aria-label="Technologies">{item.technologies.map((entry) => <li key={entry}>{entry}</li>)}</ul>}
     {item.related_projects.length > 0 && <section className="mt-6"><h3 className="text-lg font-semibold">Related case studies</h3>
-      <ul className="mt-2 grid gap-1">{item.related_projects.map((project) => <li key={project.slug}>
-        <Link className="ds-link" href={`/work/${encodeURIComponent(project.slug)}`}>{project.title}</Link></li>)}</ul></section>}
+      <ul className="service-related">{item.related_projects.map((project) => {
+        const src = portfolioMediaUrl(project.cover?.url);
+        return <li key={project.slug} className="service-related-item">
+          {src && project.cover && <Image src={src} alt={project.cover.alt} width={Math.min(project.cover.width, 320)} height={Math.min(project.cover.height, 200)}
+            sizes="(min-width: 768px) 160px, 40vw" className="service-related-image" />}
+          <Link className="ds-link" href={`/work/${encodeURIComponent(project.slug)}`}>{project.title}</Link></li>;
+      })}</ul></section>}
     {link && <a href={link} className="ds-link mt-4 inline-block text-sm" target="_blank" rel="noopener noreferrer">Public reference<span className="sr-only"> for {item.name}</span></a>}
     <p className="mt-6"><Link className="ds-button ds-button-primary" href={`/contact?type=${encodeURIComponent(item.enquiry_type)}`}>Discuss your project</Link></p>
   </article>;
