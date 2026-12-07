@@ -45,7 +45,10 @@ def public_item(item, kind):
             if item.metric_verified and item.metric_label and item.metric_value else None}
     if kind == 'programmes':
         data.update({'launch_date': item.launch_date, 'duration_weeks': item.duration_weeks,
-                     'areas': item.areas, 'certificates': item.certificates})
+                     'areas': item.areas, 'certificates': item.certificates,
+                     # The published initiative this programme belongs to (its slug and title), or None.
+                     'initiative': Initiative.public.filter(pk=item.initiative_id).values('slug', 'title').first()
+                     if item.initiative_id else None})
     if kind == 'initiatives':
         data['stage'] = item.stage
     if kind == 'speaking':
