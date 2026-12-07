@@ -22,6 +22,10 @@ const state = {
     { id: 5, profile: 1, kind: "chapter", slug: "private-note", title: "PRIVATE CHAPTER", body: "SECRET IDENTITY BODY", position: 1, is_private: true, status: "published", revision: 1, date_precision: "", year: null, month: null, day: null },
   ],
   nextIdentityId: 10,
+  inbox: [
+    { id: 1, enquiry_type: "web_project", name: "Ada Test", email: "ada@example.com", subject: "Project enquiry", message: "Hello, about a project.", status: "unread", delivery_state: "failed", created_at: "2026-01-02T10:00:00Z" },
+    { id: 2, enquiry_type: "job", name: "Grace Test", email: "grace@example.com", subject: "Role question", message: "A question about the role.", status: "read", delivery_state: "sent", created_at: "2026-01-03T10:00:00Z" },
+  ],
   career: { organizations: [], experiences: [], credentials: [], "skill-groups": [], skills: [], nextId: 10,
     initiatives: [{ id: 1, revision: 1, profile: 1, slug: "fixture-initiative", title: "Fixture initiative", description: "Fixture initiative description.",
       start_date: null, end_date: null, public_url: "", image: null, video_id: "", attachment: null, video_rights_approved: false,
@@ -286,6 +290,17 @@ const backend = createServer(async (req, res) => {
   if (pathname.match(/^\/api\/v1\/admin\/editorial\/services(?:\/\d+)?$/)) {
     const serviceId = pathname.match(/\/(\d+)$/);
     return careerAdminRoute(req, res, "services", serviceId ? Number(serviceId[1]) : null);
+  }
+  const contactAdmin = pathname.match(/^\/api\/v1\/admin\/contact\/messages(?:\/(\d+)(\/retry)?)?$/);
+  if (contactAdmin) {
+    const id = contactAdmin[1] ? Number(contactAdmin[1]) : null;
+    if (id === null && req.method === "GET") return json(res, page(state.inbox));
+    const item = state.inbox.find((entry) => entry.id === id);
+    if (!item) return json(res, { detail: "Not found." }, 404);
+    if (contactAdmin[2] && req.method === "POST") { item.delivery_state = "sent"; return json(res, item); }
+    if (req.method === "PATCH") { const body = await readBody(req); if (body.status) item.status = body.status; return json(res, item); }
+    if (req.method === "DELETE") { state.inbox = state.inbox.filter((entry) => entry.id !== id); return json(res, { deleted: true }); }
+    return json(res, { detail: "Method not allowed." }, 405);
   }
   const professionalAdmin = pathname.match(/^\/api\/v1\/admin\/professional\/(initiatives|programmes|teaching|speaking|media)(?:\/(\d+))?$/);
   if (professionalAdmin) return careerAdminRoute(req, res, professionalAdmin[1], professionalAdmin[2] ? Number(professionalAdmin[2]) : null);

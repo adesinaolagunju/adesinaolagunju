@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
-import { ContactInbox } from "@/components/admin/contact-inbox";
+import { InboxPage } from "@/components/admin/inbox/inbox-page";
+
 export const metadata: Metadata = { title: "Inbox · Studio" };
-export default function Page() { return <ContactInbox />; }
+
+export default function Page() {
+  return <InboxPage />;
+}

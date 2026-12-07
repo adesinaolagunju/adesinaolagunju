@@ -36,6 +36,13 @@ function isActive(pathname: string, href: string) {
 /** Unread inbox messages, for the badge. A failed read shows no badge rather than a wrong count. */
 function useUnreadCount(enabled: boolean) {
   const [count, setCount] = useState(0);
+  const [version, setVersion] = useState(0);
+  // The inbox announces each change, so the badge follows read, archive and delete without a page reload.
+  useEffect(() => {
+    const bump = () => setVersion((current) => current + 1);
+    window.addEventListener("studio:inbox-changed", bump);
+    return () => window.removeEventListener("studio:inbox-changed", bump);
+  }, []);
   useEffect(() => {
     if (!enabled) return;
     let active = true;
@@ -43,7 +50,7 @@ function useUnreadCount(enabled: boolean) {
       .then((data) => { if (active) setCount(data.results.filter((item) => item.status === "unread").length); })
       .catch(() => { if (active) setCount(0); });
     return () => { active = false; };
-  }, [enabled]);
+  }, [enabled, version]);
   return count;
 }
 
