@@ -24,6 +24,8 @@ export type PublicContact = { email: string; whatsapp: string; location: string 
 export type PublicSite = {
   slug: string;
   display_name: string;
+  /** The short headline from the profile. Used in the footer; empty when not set. */
+  headline: string;
   navigation: NavigationKey[];
   social_links: { label: string; url: string }[];
   contact: PublicContact;
@@ -64,5 +66,6 @@ export async function getPublicSite(): Promise<Settled<PublicSite>> {
   const whatsappRaw = typeof contactRaw.whatsapp === "string" ? contactRaw.whatsapp.replace(/\D/g, "") : "";
   const whatsapp = /^\d{8,15}$/.test(whatsappRaw) ? whatsappRaw : "";
   const location = typeof contactRaw.location === "string" ? contactRaw.location.slice(0, 200) : "";
-  return { ok: true, data: { slug, display_name: data.display_name as string, navigation, social_links, contact: { email, whatsapp, location } } };
+  const headline = typeof data.headline === "string" ? data.headline.slice(0, 300) : "";
+  return { ok: true, data: { slug, display_name: data.display_name as string, headline, navigation, social_links, contact: { email, whatsapp, location } } };
 }

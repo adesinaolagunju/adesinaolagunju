@@ -42,7 +42,7 @@ export function SearchDialog() {
   }
 
   return <>
-    <button ref={trigger} type="button" className="public-theme" onClick={open} aria-haspopup="dialog">Search</button>
+    <button ref={trigger} type="button" className="public-search-trigger" onClick={open} aria-haspopup="dialog">Search</button>
     <dialog ref={dialog} className="search-dialog" aria-labelledby="search-dialog-title"
       onClose={() => trigger.current?.focus()} onKeyDown={(event) => {
         if (event.key === "Escape") { event.preventDefault(); close(); }
