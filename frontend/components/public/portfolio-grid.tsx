@@ -16,22 +16,20 @@ function Cover({ project, priority = false }: { project: PublicProjectSummary; p
     height={Math.min(project.cover.height, 800)} priority={priority} />;
 }
 
-function ProjectCard({ project, featured = false, priority = false }: {
-  project: PublicProjectSummary; featured?: boolean; priority?: boolean;
+function ProjectRow({ project, reversed = false, priority = false }: {
+  project: PublicProjectSummary; reversed?: boolean; priority?: boolean;
 }) {
-  return <article id={`project-${project.slug}`} className={`portfolio-card${featured ? " portfolio-card-featured" : ""}`}>
-    <Link href={`/work/${project.slug}`} className="portfolio-card-link">
-      <Cover project={project} priority={priority} />
-      <div className="portfolio-card-body">
-        <p className="ds-muted text-xs font-bold uppercase tracking-[.14em]">{project.category}{project.work_type ? <> · <span className="career-badge">{workTypeLabel(project.work_type)}</span></> : null}</p>
-        <h2 className="mt-2 text-xl font-semibold">{project.title}</h2>
-        {project.summary && <p className="ds-muted mt-2 text-sm">{project.summary}</p>}
-        <p className="ds-muted mt-3 text-xs">{formatRange(project) || "Dates withheld"}</p>
-        {project.technologies.length > 0 && <ul className="career-tags mt-3">{project.technologies.map((item) =>
-          <li key={item.slug}>{item.name}</li>)}</ul>}
-        <span className="ds-link mt-4 inline-block text-sm">Read case study</span>
-      </div>
-    </Link>
+  return <article id={`project-${project.slug}`} className={`portfolio-row${reversed ? " is-reversed" : ""}`}>
+    <div className="portfolio-row-media"><Cover project={project} priority={priority} /></div>
+    <div className="portfolio-row-text">
+      <p className="ds-muted text-sm">{project.category}{project.work_type ? <> <span className="career-badge">{workTypeLabel(project.work_type)}</span></> : null}</p>
+      <h2 className="text-2xl font-semibold"><Link href={`/work/${project.slug}`}>{project.title}</Link></h2>
+      {project.summary && <p className="mt-1">{project.summary}</p>}
+      <p className="ds-muted text-sm">{formatRange(project) || "Dates withheld"}</p>
+      {project.technologies.length > 0 && <ul className="portfolio-tech-list" aria-label="Technologies">{project.technologies.map((item) =>
+        <li key={item.slug}>{item.name}</li>)}</ul>}
+      <Link href={`/work/${project.slug}`} className="ds-link">Read the case study</Link>
+    </div>
   </article>;
 }
 
@@ -42,32 +40,29 @@ export function PortfolioGrid({ portfolio }: { portfolio: PublicPortfolio }) {
     (!category || project.category === category) &&
     (!technology || project.technologies.some((item) => item.slug === technology))),
   [portfolio.projects, category, technology]);
-  const featured = visible.find((project) => project.featured);
-  const rest = visible.filter((project) => project.slug !== featured?.slug);
   const countLabel = `${visible.length} case ${visible.length === 1 ? "study" : "studies"}`;
 
   return <>
     <div className="portfolio-filters" role="group" aria-label="Filter case studies">
       <div className="portfolio-filter-row"><span className="portfolio-filter-label">Category</span>
-        <button type="button" className={`portfolio-chip${category === "" ? " is-active" : ""}`}
+        <button type="button" className="portfolio-toggle"
           aria-pressed={category === ""} onClick={() => setCategory("")}>All</button>
         {portfolio.categories.map((item) => <button key={item} type="button"
-          className={`portfolio-chip${category === item ? " is-active" : ""}`}
+          className="portfolio-toggle"
           aria-pressed={category === item} onClick={() => setCategory(item)}>{item}</button>)}
       </div>
       <div className="portfolio-filter-row"><span className="portfolio-filter-label">Technology</span>
-        <button type="button" className={`portfolio-chip${technology === "" ? " is-active" : ""}`}
+        <button type="button" className="portfolio-toggle"
           aria-pressed={technology === ""} onClick={() => setTechnology("")}>All</button>
         {portfolio.technologies.map((item) => <button key={item.slug} type="button"
-          className={`portfolio-chip${technology === item.slug ? " is-active" : ""}`}
+          className="portfolio-toggle"
           aria-pressed={technology === item.slug} onClick={() => setTechnology(item.slug)}>{item.name}</button>)}
       </div>
       <p className="ds-muted text-sm" role="status">{countLabel}</p>
     </div>
     {visible.length === 0 ? <p className="ds-muted mt-8">No case studies match these filters.</p> :
-      <div className="portfolio-grid">
-        {featured && <ProjectCard key={featured.slug} project={featured} featured priority />}
-        {rest.map((project) => <ProjectCard key={project.slug} project={project} />)}
+      <div className="portfolio-rows">
+        {visible.map((project, index) => <ProjectRow key={project.slug} project={project} reversed={index % 2 === 1} priority={index === 0} />)}
       </div>}
   </>;
 }

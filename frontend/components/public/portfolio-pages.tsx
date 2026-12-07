@@ -27,7 +27,7 @@ function ExternalLink({ link }: { link: PublicLink }) {
 
 function SectionBlock({ section }: { section: PublicSection }) {
   return <section id={`section-${section.slug}`} className="portfolio-section">
-    <p className="ds-muted text-xs font-bold uppercase tracking-[.16em]">{section.kind}</p>
+    <p className="ds-muted text-sm">{section.kind}</p>
     <h2 className="mt-2 text-2xl font-semibold">{section.title}</h2>
     <p className="ds-prose mt-3 whitespace-pre-wrap">{section.body}</p>
   </section>;
@@ -36,7 +36,7 @@ function SectionBlock({ section }: { section: PublicSection }) {
 function MetricList({ metrics }: { metrics: PublicMetric[] }) {
   if (!metrics.length) return null;
   return <dl className="portfolio-metrics">{metrics.map((metric) => <div key={metric.label} className="ds-card">
-    <dt className="ds-muted text-xs font-bold uppercase tracking-[.12em]">{metric.label}</dt>
+    <dt className="ds-muted text-sm">{metric.label}</dt>
     <dd className="mt-2">
       <span className="text-2xl font-semibold">{metric.value}</span>
       {metric.evidence_note && <span className="ds-muted mt-2 block text-sm">Evidence: {metric.evidence_note}</span>}
@@ -66,7 +66,7 @@ export function PortfolioPageContent({ portfolio, preview = false }: { portfolio
   return <Main {...(!preview ? { id: "main-content", tabIndex: -1 } : {})} className={preview ? "" : "ds-container flex-1 py-16 sm:py-24"}>
     {!preview && <PortfolioNav />}
     <header className={preview ? "portfolio-hero" : "portfolio-hero mt-10"}>
-      <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">Engineering portfolio</p>
+      <p className="ds-muted">Engineering portfolio</p>
       <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Selected case studies</h1>
       {portfolio.headline && <p className="editorial ds-muted mt-4 text-xl">{portfolio.headline}</p>}
       {!preview && <p className="ds-muted mt-3 text-sm">Public work only. Private and confidential material is never rendered here.</p>}
@@ -93,7 +93,7 @@ export async function CaseStudyPage({ slug }: { slug: string }) {
     <PortfolioNav />
     <article className="mt-10">
       <header className="portfolio-hero">
-        <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">{project.category}{project.work_type ? <> · <span className="career-badge">{workTypeLabel(project.work_type)}</span></> : null}</p>
+        <p className="ds-muted">{project.category}{project.work_type ? <> · <span className="career-badge">{workTypeLabel(project.work_type)}</span></> : null}</p>
         <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{project.title}</h1>
         <p className="ds-muted mt-3">{formatRange(project) || "Dates withheld"}{project.is_ongoing ? " · Ongoing" : ""}</p>
         {project.summary && <p className="editorial ds-muted mt-5 text-xl">{project.summary}</p>}
@@ -123,20 +123,17 @@ export async function CaseStudyPage({ slug }: { slug: string }) {
           <Gallery items={project.media} />
         </div>
         <aside className="portfolio-aside" aria-label="Project facts">
-          <section className="ds-card">
-            <h2 className="text-lg font-semibold">Stack</h2>
-            {project.technologies.length ? <ul className="career-tags mt-3">{project.technologies.map((item) =>
-              <li key={item.slug}>{item.name}</li>)}</ul> : <p className="ds-muted mt-2 text-sm">Not published.</p>}
-          </section>
-          <section className="ds-card">
-            <h2 className="text-lg font-semibold">Outcomes and evidence</h2>
-            {project.metrics.length ? <div className="mt-3"><MetricList metrics={project.metrics} /></div>
-              : <p className="ds-muted mt-2 text-sm">No public metrics.</p>}
-          </section>
-          {project.links.length > 0 && <section className="ds-card">
-            <h2 className="text-lg font-semibold">External links</h2>
-            <ul className="mt-3 grid gap-2">{project.links.map((item) => <li key={`${item.label}-${item.url}`}>
-              <ExternalLink link={item} /></li>)}</ul>
+          <dl className="portfolio-facts">
+            <div><dt>Role</dt><dd>{project.role || "Not published"}</dd></div>
+            <div><dt>Work type</dt><dd>{workTypeLabel(project.work_type)}</dd></div>
+            <div><dt>Dates</dt><dd>{formatRange(project) || "Dates withheld"}{project.is_ongoing ? " (ongoing)" : ""}</dd></div>
+            {project.technologies.length > 0 && <div><dt>Technologies</dt><dd><ul className="career-tags">{project.technologies.map((item) =>
+              <li key={item.slug}>{item.name}</li>)}</ul></dd></div>}
+            {project.links.map((item) => <div key={`${item.label}-${item.url}`}><dt>{item.label}</dt><dd><ExternalLink link={item} /></dd></div>)}
+          </dl>
+          {project.metrics.length > 0 && <section className="portfolio-evidence" aria-labelledby="evidence-heading">
+            <h2 id="evidence-heading" className="text-xl font-semibold">Outcomes and evidence</h2>
+            <MetricList metrics={project.metrics} />
           </section>}
         </aside>
       </div>
@@ -148,9 +145,8 @@ export async function CaseStudyPage({ slug }: { slug: string }) {
           <span className="ds-muted text-sm"> · {item.category}</span>
         </li>)}</ul>
       </section>}
-      <section className="mt-12 ds-card p-6" aria-labelledby="case-study-cta"><h2 id="case-study-cta" className="text-xl font-semibold">Need something similar?</h2>
-        <p className="ds-muted mt-2 text-sm">Tell me what you are building and what it needs to do.</p>
-        <p className="mt-4"><Link className="ds-button ds-button-primary" href="/contact?type=web">Let&apos;s talk</Link></p>
+      <section className="portfolio-closing" aria-labelledby="case-study-cta"><h2 id="case-study-cta">Need something similar? Let&apos;s talk.</h2>
+        <p className="mt-4"><Link className="ds-button ds-button-primary" href="/contact?type=web_project">Let&apos;s talk</Link></p>
       </section>
       <p className="mt-12"><Link className="ds-link" href="/work">Back to all case studies</Link></p>
     </article>
