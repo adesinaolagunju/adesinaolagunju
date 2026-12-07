@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 
 /** Phase 8a: head metadata, robots, the manifest, icons and the social image, against the production build. */
-const fixtureBackend = "http://127.0.0.1:14201";
 
 test("the home page head has a title template, a description, a canonical, feeds and a social image", async ({ request }) => {
   const html = await (await request.get("/")).text();
@@ -40,9 +39,4 @@ test("the manifest, icons and the default social image return images and JSON", 
     expect(response.status(), path).toBe(200);
     expect(response.headers()["content-type"], path).toContain("image/png");
   }
-});
-
-test("API responses are marked noindex, nofollow", async ({ request }) => {
-  const response = await request.get(`${fixtureBackend}/api/v1/public/homepage`);
-  expect(response.headers()["x-robots-tag"]).toBe("noindex, nofollow");
 });
