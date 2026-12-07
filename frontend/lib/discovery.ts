@@ -5,7 +5,7 @@ import { fetchPublic, isDeferred, isRecord, type Settled } from "@/lib/public-fe
 import { PUBLIC_TAGS } from "@/lib/public-tags";
 
 export type RecordItem = { id: string; kind: "article" | "project" | "gallery" | "topic" | "album"; title: string;
-  summary: string; url: string; published: string; updated: string; image: string | null };
+  summary: string; url: string; published: string; updated: string; image: string | null; author: string | null };
 export type Discovery = { profile: { name: string; headline: string; bio: string; url: string; updated: string }; records: RecordItem[] };
 
 /**
