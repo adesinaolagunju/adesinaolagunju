@@ -26,6 +26,14 @@ class HomeCardSerializer(serializers.Serializer):
     image = HomeMediaSerializer(allow_null=True)
 
 
+class HomeProjectCardSerializer(HomeCardSerializer):
+    work_type = serializers.CharField()
+
+
+class HomeInitiativeCardSerializer(HomeCardSerializer):
+    stage = serializers.CharField()
+
+
 class HomePillarSerializer(serializers.Serializer):
     title = serializers.CharField()
     body = serializers.CharField(allow_blank=True)
@@ -47,10 +55,10 @@ class HomepageSerializer(serializers.Serializer):
     headline = serializers.CharField(allow_blank=True)
     bio = serializers.CharField(allow_blank=True)
     portrait = HomeMediaSerializer(allow_null=True)
-    projects = HomeCardSerializer(many=True)
+    projects = HomeProjectCardSerializer(many=True)
     articles = HomeArticleCardSerializer(many=True)
     photos = HomeCardSerializer(many=True)
-    initiatives = HomeCardSerializer(many=True)
+    initiatives = HomeInitiativeCardSerializer(many=True)
     programmes = HomeCardSerializer(many=True)
     milestones = HomeTextSerializer(many=True)
     philosophy = HomeTextSerializer(allow_null=True)
@@ -100,11 +108,11 @@ class PublicHomepageView(APIView):
         data = {
             'name': profile.display_name, 'headline': profile.headline, 'bio': profile.bio,
             'portrait': media(portrait.asset) if portrait else None,
-            'projects': [{'title': x.title, 'slug': x.slug, 'description': x.summary, 'image': covers.get(x.pk)} for x in projects],
+            'projects': [{'title': x.title, 'slug': x.slug, 'description': x.summary, 'image': covers.get(x.pk), 'work_type': x.work_type} for x in projects],
             'articles': [{'title': x.title, 'slug': x.slug, 'description': x.excerpt, 'image': media(x.cover),
                           'published_at': x.publish_at, 'reading_time': x.reading_time} for x in articles],
             'photos': [{'title': x.title, 'slug': x.slug, 'description': x.caption, 'image': media(x.asset)} for x in photos if media(x.asset)],
-            'initiatives': [{'title': x.title, 'slug': x.slug, 'description': x.description, 'image': media(x.image)} for x in initiatives],
+            'initiatives': [{'title': x.title, 'slug': x.slug, 'description': x.description, 'image': media(x.image), 'stage': x.stage} for x in initiatives],
             'programmes': [{'title': x.title, 'slug': x.slug, 'description': x.description, 'image': media(x.image)} for x in programmes],
             'milestones': [{'title': x.title, 'body': x.body, 'year': x.year} for x in milestones],
             'philosophy': {'title': philosophy.title, 'body': philosophy.body} if philosophy else None,

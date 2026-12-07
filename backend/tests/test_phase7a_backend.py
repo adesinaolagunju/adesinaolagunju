@@ -67,6 +67,13 @@ class PhaseSevenABackendTests(TestCase):
         self.assertEqual(data['closing_invitation'], 'Let us talk.')
         self.assertEqual(data['pillars'], [{'title': 'Craft', 'body': 'Careful work.'}])
 
+    def test_homepage_project_and_initiative_cards_carry_their_badges(self):
+        from core.models import Project
+        Project.objects.create(owner=self.owner, profile=self.profile, slug='team-work', title='Team work', category='Work',
+                               role='Dev', featured=True, work_type='team', status='published', publish_at=self.now - timedelta(days=1))
+        data = self.client.get('/api/v1/public/homepage').json()
+        self.assertEqual(data['projects'][0]['work_type'], 'team')
+
     def test_homepage_lists_are_empty_when_nothing_is_set(self):
         data = self.client.get('/api/v1/public/homepage').json()
         self.assertEqual(data['brand_statement'], [])

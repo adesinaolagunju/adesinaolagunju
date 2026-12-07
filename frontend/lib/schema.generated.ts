@@ -473,6 +473,13 @@ export interface components {
             description: string;
             image: components["schemas"]["HomeMedia"] | null;
         };
+        HomeInitiativeCard: {
+            title: string;
+            slug: string;
+            description: string;
+            image: components["schemas"]["HomeMedia"] | null;
+            stage: string;
+        };
         HomeMedia: {
             /** Format: uri */
             url: string;
@@ -488,6 +495,13 @@ export interface components {
             title: string;
             body: string;
         };
+        HomeProjectCard: {
+            title: string;
+            slug: string;
+            description: string;
+            image: components["schemas"]["HomeMedia"] | null;
+            work_type: string;
+        };
         HomeText: {
             title: string;
             body: string;
@@ -498,10 +512,10 @@ export interface components {
             headline: string;
             bio: string;
             portrait: components["schemas"]["HomeMedia"] | null;
-            projects: components["schemas"]["HomeCard"][];
+            projects: components["schemas"]["HomeProjectCard"][];
             articles: components["schemas"]["HomeArticleCard"][];
             photos: components["schemas"]["HomeCard"][];
-            initiatives: components["schemas"]["HomeCard"][];
+            initiatives: components["schemas"]["HomeInitiativeCard"][];
             programmes: components["schemas"]["HomeCard"][];
             milestones: components["schemas"]["HomeText"][];
             philosophy: components["schemas"]["HomeText"] | null;
