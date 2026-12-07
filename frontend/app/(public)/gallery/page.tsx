@@ -1,8 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import { GalleryBrowser } from "@/components/public/gallery-grid";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
-import { getGalleryList } from "@/lib/public-gallery";
-import { readPublicOrUnavailable } from "@/lib/public-fetch";
+import { getGalleryAlbums, getGalleryList } from "@/lib/public-gallery";
+import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
+import { portfolioMediaUrl } from "@/lib/portfolio";
 import { pageMetadata } from "@/lib/seo";
 
 export const instant = false;
@@ -14,10 +16,25 @@ export default async function Page() {
   const result = await readPublicOrUnavailable(getGalleryList(""));
   if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/" parentLabel="Home" />;
   const data = result.data;
+  // The album covers come from the album list (the gallery list carries names only). A failed read shows text links.
+  const albums = optionalPublic(await readPublicOrUnavailable(getGalleryAlbums())) ?? [];
+  const covers = new Map(albums.map((album) => [album.slug, album.cover]));
   return <main id="main-content" tabIndex={-1} className="ds-container py-16"><h1 className="text-4xl font-semibold">Gallery</h1>
     <p className="ds-muted mt-3">Published photographs and their stories.</p>
-    {data.albums.length > 0 && <nav aria-label="Albums" className="ds-muted mt-4 flex flex-wrap gap-4 text-sm">
-      {data.albums.map((album) => <Link key={album.slug} className="ds-link" href={`/gallery/albums/${encodeURIComponent(album.slug)}`}>{album.name}</Link>)}
+    {data.albums.length > 0 && <nav aria-label="Albums" className="mt-6">
+      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {data.albums.map((album) => {
+          const cover = covers.get(album.slug);
+          const url = portfolioMediaUrl(cover?.url);
+          return <li key={album.slug}>
+            <Link className="ds-link grid gap-2" href={`/gallery/albums/${encodeURIComponent(album.slug)}`}>
+              {url && cover ? <Image src={url} alt={cover.alt} width={Math.min(cover.width, 800)} height={Math.min(cover.height, 600)}
+                className="aspect-[4/3] w-full rounded object-cover" /> : null}
+              <span className="font-medium">{album.name}</span>
+            </Link>
+          </li>;
+        })}
+      </ul>
     </nav>}
     <div className="mt-8"><GalleryBrowser entries={data.entries} albums={data.albums} /></div>
   </main>;
