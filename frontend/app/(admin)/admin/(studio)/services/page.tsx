@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { EditorialEditor } from "@/components/admin/editorial-editor";
+import { ServicesEditor } from "@/components/admin/services/services-editor";
 
 export const metadata: Metadata = { title: "Services · Studio" };
 
 export default function ServicesRoute() {
-  return <EditorialEditor fixedKind="services" />;
+  return <ServicesEditor />;
 }
