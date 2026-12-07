@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { NavigationKey } from "@/lib/public-site";
@@ -20,25 +20,22 @@ const items: { key: NavigationKey; label: string; href: string }[] = [
 describe("Navigation", () => {
   it("marks only the active route for assistive technology", () => {
     render(<Navigation items={items} />);
-    const current = screen.getAllByRole("link", { name: "Insights" });
-    expect(current).toHaveLength(2);
-    for (const link of current) expect(link).toHaveAttribute("aria-current", "page");
-    for (const link of screen.getAllByRole("link", { name: "About" })) {
-      expect(link).not.toHaveAttribute("aria-current");
-    }
+    const insights = screen.getByRole("link", { name: "Insights" });
+    expect(insights).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "About" })).not.toHaveAttribute("aria-current");
   });
 
-  it("closes the mobile menu on Escape and returns focus to the summary", async () => {
+  it("opens the menu sheet, closes it on Escape and returns focus to the Menu button", async () => {
     const user = userEvent.setup();
-    const { container } = render(<Navigation items={items} />);
-    const details = container.querySelector<HTMLDetailsElement>("details.public-mobile-nav")!;
-    const summary = details.querySelector("summary")!;
-    await user.click(summary);
-    expect(details.open).toBe(true);
-    fireEvent.keyDown(details, { key: "Escape" });
-    expect(details.open).toBe(false);
-    expect(summary).toHaveFocus();
-    await waitFor(() => expect(summary).toHaveAccessibleName("Menu, open navigation"));
+    render(<Navigation items={items} />);
+    const menu = screen.getByRole("button", { name: "Menu" });
+    await user.click(menu);
+    const dialog = screen.getByRole("dialog", { name: "Site menu" });
+    expect(dialog).toBeInTheDocument();
+    await waitFor(() => expect(within(dialog).getByRole("link", { name: "About" })).toHaveFocus());
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Site menu" })).toBeNull();
+    expect(menu).toHaveFocus();
   });
 
   it("renders nothing when navigation is unconfigured", () => {

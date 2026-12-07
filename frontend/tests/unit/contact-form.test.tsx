@@ -36,7 +36,7 @@ describe("ContactForm", () => {
     await user.click(screen.getByLabelText(/I consent/));
     await user.click(screen.getByRole("button", { name: "Send message" }));
 
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Thank you"));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Message sent. I'll reply to"));
     const [url, options] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/contact");
     expect(options.method).toBe("POST");
