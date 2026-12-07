@@ -7,7 +7,7 @@ vi.mock("next/image", () => ({ default: () => null }));
 
 const empty: Homepage = {
   name: "Fixture author", headline: "", bio: "", portrait: null, projects: [], articles: [], photos: [], initiatives: [],
-  programmes: [], milestones: [], philosophy: null, enquiry_url: "", brand_statement: [], highlights: [], closing_invitation: "", pillars: [],
+  programmes: [], milestones: [], philosophy: null, enquiry_url: "", brand_statement: [], highlights: [], closing_invitation: "", story_excerpt: "", pillars: [],
 };
 
 describe("home sections hide when their data is empty", () => {

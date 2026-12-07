@@ -146,7 +146,7 @@ export function HomepageContent({ data }: { data: Homepage }) {
     <CredibilityStrip items={data.highlights} />
     <Pillars items={data.pillars} />
     <SelectedWork items={data.projects.slice(0, 3)} />
-    <Journey bio="" milestones={data.milestones.slice(0, 5)} />
+    <Journey bio={data.story_excerpt} milestones={data.milestones.slice(0, 5)} />
     <LatestInsights items={data.articles.slice(0, 3)} />
     <Initiatives items={data.initiatives.slice(0, 3)} programmes={data.programmes.slice(0, 2)} />
     <Closing text={data.closing_invitation} enquiryHref="/contact" />

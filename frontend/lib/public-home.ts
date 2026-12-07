@@ -17,6 +17,8 @@ export type Homepage = { name: string; headline: string; bio: string; portrait: 
   /** Up to five verified facts. */
   highlights: string[];
   closing_invitation: string;
+  /** The first published story chapter, cut at a sentence end. Empty when there is no chapter. */
+  story_excerpt: string;
   pillars: { title: string; body: string }[];
 };
 
