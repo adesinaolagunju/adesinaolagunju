@@ -353,10 +353,18 @@ const backend = createServer(async (req, res) => {
   if (pathname === "/api/v1/public/homepage") {
     return json(res, {
       name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", portrait: null,
-      projects: state.projects.map(publicProject).slice(0, 3),
-      articles: state.articles.filter((item) => item.status === "published").map(publicArticle).slice(0, 3),
+      projects: state.projects.slice(0, 3).map((item) => ({
+        title: item.title, slug: item.slug, description: item.summary, image: null, work_type: item.work_type ?? "independent" })),
+      articles: state.articles.filter((item) => item.status === "published").slice(0, 3).map((item) => ({
+        title: item.title, slug: item.slug, description: item.excerpt, image: null, published_at: item.publish_at ?? null, reading_time: 4 })),
       photos: state.galleryEntries.filter((entry) => entry.status === "published" && assetIsPublic(entry)).map(publicEntry).slice(0, 3),
-      initiatives: [], programmes: [], milestones: [], philosophy: null, enquiry_url: "/contact",
+      initiatives: state.career.initiatives.filter((item) => item.status === "published").map((item) => ({
+        title: item.title, slug: item.slug, description: item.description, image: null, stage: item.stage })),
+      programmes: [], milestones: [{ title: "Fixture milestone", body: "Fixture milestone body.", year: 2020 }], philosophy: null, enquiry_url: "/contact",
+      brand_statement: ["Engineer.", "Writer.", "Teacher."],
+      highlights: ["Built three products", "Shipped two public services", "Taught a cohort of students", "Published a series of essays"],
+      closing_invitation: "",
+      pillars: [{ title: "Craft", body: "Careful work, done in the open." }],
     });
   }
   const archive = pathname.match(/^\/api\/v1\/public\/articles\/(topic|tag)\/([a-z0-9-]+)$/);
