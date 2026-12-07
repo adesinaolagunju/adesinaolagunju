@@ -54,7 +54,7 @@ export function CertificateGallery({ credentials }: { credentials: PublicCredent
       {visible.map((item) => {
         const url = safeMediaUrl(item.media?.url);
         return <li key={item.slug} className="ds-card certificate-card">
-          {url && item.media ? <Image src={url} alt={item.media.alt} width={Math.min(item.media.width, 600)} height={Math.min(item.media.height, 400)} className="certificate-thumb" /> : <div className="certificate-placeholder" aria-hidden="true">Certificate</div>}
+          {url && item.media ? <Image sizes={"(min-width: 768px) 240px, 50vw"} src={url} alt={item.media.alt} width={Math.min(item.media.width, 600)} height={Math.min(item.media.height, 400)} className="certificate-thumb" /> : <div className="certificate-placeholder" aria-hidden="true">Certificate</div>}
           <h2 className="mt-4 text-xl font-semibold">{item.title}</h2>
           <p className="ds-muted text-sm">{item.issuer ?? "Issuer not published"}{formatPartial(item, "issued") ? ` · ${formatPartial(item, "issued")}` : ""}</p>
           {item.skills.length > 0 && <ul className="certificate-tags">{item.skills.map((entry) => <li key={entry.slug}>{entry.name}</li>)}</ul>}
@@ -71,7 +71,7 @@ export function CertificateGallery({ credentials }: { credentials: PublicCredent
           <div><h2 id="certificate-title" className="text-2xl font-semibold">{active.title}</h2><p className="ds-muted text-sm">{active.issuer ?? "Issuer not published"}</p></div>
           <button type="button" className="ds-button ds-button-secondary" onClick={close} autoFocus aria-label="Close certificate viewer">Close</button>
         </div>
-        {activeUrl && active.media ? <div className="certificate-stage"><Image src={activeUrl} alt={active.media.alt} width={active.media.width} height={active.media.height} className="certificate-large" /></div> : <p className="ds-muted mt-6">No certificate image has been published.</p>}
+        {activeUrl && active.media ? <div className="certificate-stage"><Image sizes={"(min-width: 768px) 240px, 50vw"} src={activeUrl} alt={active.media.alt} width={active.media.width} height={active.media.height} className="certificate-large" /></div> : <p className="ds-muted mt-6">No certificate image has been published.</p>}
         {active.media?.caption && <p className="ds-muted mt-4">{active.media.caption}</p>}
         {active.media?.credit && <p className="ds-muted text-sm">Credit: {active.media.credit}</p>}
         {active.description && <p className="ds-prose mt-4 whitespace-pre-wrap">{active.description}</p>}

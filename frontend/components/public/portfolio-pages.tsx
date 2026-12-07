@@ -52,7 +52,7 @@ function Gallery({ items }: { items: PublicProjectDetail["media"] }) {
       const url = portfolioMediaUrl(item.url);
       if (!url) return null;
       return <figure key={`${item.url}-${index}`}>
-        <Image src={url} alt={item.alt} width={Math.min(item.width, 1200)} height={Math.min(item.height, 800)} className="portfolio-image" />
+        <Image sizes={"(min-width: 1200px) 1200px, 100vw"} src={url} alt={item.alt} width={Math.min(item.width, 1200)} height={Math.min(item.height, 800)} className="portfolio-image" />
         {(item.caption || item.credit) && <figcaption className="ds-muted mt-2 text-sm">
           {[item.caption, item.credit].filter(Boolean).join(" · ")}
         </figcaption>}
@@ -100,7 +100,7 @@ export async function CaseStudyPage({ slug }: { slug: string }) {
         <p className="ds-muted mt-4 text-sm"><strong>Role:</strong> {project.role}</p>
       </header>
       {coverUrl && project.cover && <div className="portfolio-hero-media">
-        <Image src={coverUrl} alt={project.cover.alt} width={Math.min(project.cover.width, 1600)}
+        <Image sizes={"(min-width: 1200px) 1200px, 100vw"} src={coverUrl} alt={project.cover.alt} width={Math.min(project.cover.width, 1600)}
           height={Math.min(project.cover.height, 1000)} className="portfolio-image" priority />
         {(project.cover.caption || project.cover.credit) && <p className="ds-muted mt-2 text-sm">
           {[project.cover.caption, project.cover.credit].filter(Boolean).join(" · ")}

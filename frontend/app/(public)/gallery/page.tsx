@@ -28,7 +28,7 @@ export default async function Page() {
           const url = portfolioMediaUrl(cover?.url);
           return <li key={album.slug}>
             <Link className="ds-link grid gap-2" href={`/gallery/albums/${encodeURIComponent(album.slug)}`}>
-              {url && cover ? <Image src={url} alt={cover.alt} width={Math.min(cover.width, 800)} height={Math.min(cover.height, 600)}
+              {url && cover ? <Image sizes={"(min-width: 1200px) 320px, 50vw"} src={url} alt={cover.alt} width={Math.min(cover.width, 800)} height={Math.min(cover.height, 600)}
                 className="aspect-[4/3] w-full rounded object-cover" /> : null}
               <span className="font-medium">{album.name}</span>
             </Link>

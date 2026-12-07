@@ -18,7 +18,7 @@ const labels: Record<CareerMode, string> = {
 function MediaThumb({ media }: { media: PublicExperience["media"] }) {
   const url = safeMediaUrl(media?.url);
   if (!url || !media) return null;
-  return <Image src={url} alt={media.alt} width={Math.min(media.width, 480)} height={Math.min(media.height, 320)} className="career-thumb" />;
+  return <Image sizes={"(min-width: 768px) 480px, 100vw"} src={url} alt={media.alt} width={Math.min(media.width, 480)} height={Math.min(media.height, 320)} className="career-thumb" />;
 }
 
 function ExperienceItem({ item }: { item: PublicExperience }) {

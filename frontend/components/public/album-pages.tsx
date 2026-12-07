@@ -14,7 +14,7 @@ export async function AlbumPage({ slug }: { slug: string }) {
   const coverUrl = portfolioMediaUrl(album.cover?.url);
   return <main id="main-content" tabIndex={-1} className="ds-container py-16">
     <Link className="ds-link" href="/gallery">← Gallery</Link>
-    {coverUrl && album.cover && <Image src={coverUrl} alt={album.cover.alt} width={Math.min(album.cover.width, 1600)}
+    {coverUrl && album.cover && <Image sizes={"(min-width: 1200px) 1200px, 100vw"} src={coverUrl} alt={album.cover.alt} width={Math.min(album.cover.width, 1600)}
       height={Math.min(album.cover.height, 1000)} className="portfolio-image mt-6" priority />}
     <header className="mt-6">
       <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">Album</p>

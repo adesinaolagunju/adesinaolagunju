@@ -43,7 +43,7 @@ export async function ArticleDetail({ slug }: { slug: string }) {
       <p className="ds-muted">By {article.author} · <time dateTime={article.published_at}>{new Date(article.published_at).toLocaleDateString("en-GB", { timeZone: "UTC", dateStyle: "long" })}</time> · {article.reading_time} min read</p>
       <CopyLink url={canonical} />
     </header>
-    {cover && article.cover && <figure className="article-hero-image"><Image src={cover} alt={article.cover.alt} width={article.cover.width} height={article.cover.height} priority />
+    {cover && article.cover && <figure className="article-hero-image"><Image src={cover} alt={article.cover.alt} width={article.cover.width} height={article.cover.height} sizes="(min-width: 1200px) 900px, 100vw" priority />
       {(article.cover.caption || article.cover.credit) && <figcaption>{[article.cover.caption, article.cover.credit].filter(Boolean).join(" · ")}</figcaption>}</figure>}
     <div className="article-layout"><div className="article-main">
       {headings.length > 0 && <details className="article-toc-mobile"><summary>On this page</summary><Toc headings={headings} /></details>}

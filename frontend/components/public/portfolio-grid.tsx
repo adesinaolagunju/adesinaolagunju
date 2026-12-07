@@ -12,7 +12,7 @@ function Cover({ project, priority = false }: { project: PublicProjectSummary; p
       <span>Screenshot withheld</span>
     </div>;
   }
-  return <Image className="portfolio-cover" src={url} alt={project.cover.alt} width={Math.min(project.cover.width, 1200)}
+  return <Image sizes={"(min-width: 768px) 58vw, 100vw"} className="portfolio-cover" src={url} alt={project.cover.alt} width={Math.min(project.cover.width, 1200)}
     height={Math.min(project.cover.height, 800)} priority={priority} />;
 }
 
