@@ -9,10 +9,11 @@ test("recent edits use the audit shape; scheduled and private-image attention it
   await expect(page.getByText("Profile updated")).toBeVisible();
   await expect(page.getByText("fixture-owner")).toBeVisible();
 
-  await expect(page.getByRole("heading", { name: "Scheduled", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Scheduled fixture article" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Private images in use", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Private image fixture article" })).toBeVisible();
+  // Group headings carry a count, for example "Scheduled (1)"; each item shows its title and a Fix link.
+  await expect(page.getByRole("heading", { name: /^Scheduled \(/ })).toBeVisible();
+  await expect(page.getByText("Scheduled fixture article").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Private images in use/ })).toBeVisible();
+  await expect(page.getByText("Private image fixture article").first()).toBeVisible();
 
   for (const id of [2, 3]) {
     await page.goto(`/admin/insights/${id}`);
@@ -23,6 +24,6 @@ test("recent edits use the audit shape; scheduled and private-image attention it
   }
 
   await page.goto("/admin/dashboard");
-  await expect(page.getByRole("link", { name: "Scheduled fixture article" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Private image fixture article" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /^Scheduled \(/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /^Private images in use/ })).toHaveCount(0);
 });
