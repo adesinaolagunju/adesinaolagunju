@@ -22,7 +22,15 @@ const state = {
     { id: 5, profile: 1, kind: "chapter", slug: "private-note", title: "PRIVATE CHAPTER", body: "SECRET IDENTITY BODY", position: 1, is_private: true, status: "published", revision: 1, date_precision: "", year: null, month: null, day: null },
   ],
   nextIdentityId: 10,
-  career: { organizations: [], experiences: [], credentials: [], "skill-groups": [], skills: [], nextId: 10 },
+  career: { organizations: [], experiences: [], credentials: [], "skill-groups": [], skills: [], nextId: 10,
+    initiatives: [{ id: 1, revision: 1, profile: 1, slug: "fixture-initiative", title: "Fixture initiative", description: "Fixture initiative description.",
+      start_date: null, end_date: null, public_url: "", image: null, video_id: "", attachment: null, video_rights_approved: false,
+      attachment_rights_approved: false, metric_label: "", metric_value: "", metric_verified: false, stage: "experiment", status: "published",
+      publish_at: "2020-01-01T00:00:00Z" }],
+    programmes: [], teaching: [], speaking: [], media: [],
+    services: [{ id: 1, revision: 1, profile: 1, slug: "fixture-service", name: "Fixture service", contribution: "Fixture service summary.",
+      category: "Web", public_url: "", enquiry_url: "", available: true, position: 0, deliverables: "Fixture design\nFixture build",
+      technologies: "Django\nNext.js", related_projects: [], enquiry_type: "mobile_app", status: "published", publish_at: "2020-01-01T00:00:00Z" }] },
   nextTechnologyId: 10,
   nextArticleId: 10, nextProjectId: 10, nextEntryId: 10, nextMediaId: 10,
   categories: [{ id: 1, slug: "essays", name: "Essays", description: "Fixture category", position: 0 }],
@@ -275,6 +283,12 @@ const backend = createServer(async (req, res) => {
       date_precision: item.date_precision, year: item.year, month: item.month, day: item.day }));
     return json(res, { display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", portrait: null, sections });
   }
+  if (pathname.match(/^\/api\/v1\/admin\/editorial\/services(?:\/\d+)?$/)) {
+    const serviceId = pathname.match(/\/(\d+)$/);
+    return careerAdminRoute(req, res, "services", serviceId ? Number(serviceId[1]) : null);
+  }
+  const professionalAdmin = pathname.match(/^\/api\/v1\/admin\/professional\/(initiatives|programmes|teaching|speaking|media)(?:\/(\d+))?$/);
+  if (professionalAdmin) return careerAdminRoute(req, res, professionalAdmin[1], professionalAdmin[2] ? Number(professionalAdmin[2]) : null);
   const careerAdmin = pathname.match(/^\/api\/v1\/admin\/career\/(organizations|experiences|credentials|skill-groups|skills)(?:\/(\d+))?$/);
   if (careerAdmin) return careerAdminRoute(req, res, careerAdmin[1], careerAdmin[2] ? Number(careerAdmin[2]) : null);
   if (pathname === "/api/v1/public/career/fixture") {
@@ -385,16 +399,23 @@ const backend = createServer(async (req, res) => {
       category: "", public_url: "", book_title: "", book_url: "", position: 0 }] });
   }
   if (pathname === "/api/v1/public/services") {
-    return json(res, { results: [{ name: "Fixture service", slug: "fixture-service", summary: "Fixture service summary.",
-      category: "Web", public_url: "", enquiry_url: "", available: true, position: 0,
-      deliverables: ["Fixture design", "Fixture build"], technologies: ["Django", "Next.js"],
-      related_projects: [{ title: "Fixture project", slug: "fixture-project" }], enquiry_type: "mobile_app" }] });
+    // Published services come from the admin state. Related case studies are published projects with the same ids.
+    return json(res, { results: state.career.services.filter((item) => item.status === "published").map((item) => ({
+      name: item.name, slug: item.slug, summary: item.contribution, category: item.category, public_url: item.public_url,
+      enquiry_url: item.enquiry_url, available: item.available, position: item.position,
+      deliverables: String(item.deliverables).split("\n").filter(Boolean), technologies: String(item.technologies).split("\n").filter(Boolean),
+      related_projects: (item.related_projects ?? []).map((id) => state.projects.find((project) => project.id === id)).filter(Boolean)
+        .map((project) => ({ title: project.title, slug: project.slug })),
+      enquiry_type: item.enquiry_type })) });
   }
   const professional = pathname.match(/^\/api\/v1\/public\/professional\/([a-z-]+)$/);
   if (professional) {
     if (professional[1] !== "initiatives") return json(res, { results: [] });
-    return json(res, { results: [{ title: "Fixture initiative", slug: "fixture-initiative", description: "Fixture initiative description.",
-      start_date: null, end_date: null, public_url: "", image: null, video_id: "", attachment_url: null, metric: null, stage: "experiment" }] });
+    // Published initiatives come from the admin state, so a stage change in the editor shows here.
+    return json(res, { results: state.career.initiatives.filter((item) => item.status === "published").map((item) => ({
+      title: item.title, slug: item.slug, description: item.description, start_date: item.start_date, end_date: item.end_date,
+      public_url: item.public_url, image: null, video_id: item.video_id, attachment_url: null,
+      metric: item.metric_label ? { label: item.metric_label, value: item.metric_value } : null, stage: item.stage })) });
   }
   if (pathname === "/api/v1/public/structured-identity/fixture") {
     return json(res, { slug: "fixture", name: "Fixture author", headline: "Fixture headline", description: "Fixture biography.",

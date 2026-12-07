@@ -183,7 +183,7 @@ function ExperienceBody({ id }: { id: string }) {
         ...(tab === "education" ? { organization, organization_name: "" } : {}),
         ...(tab === "credentials" ? { organization, issuer_name: "" } : {}),
         slug: text(form.slug) || slugify(text(form.role) || text(form.degree) || text(form.title)),
-        status: mode === "publish" ? "published" : mode === "unpublish" ? "draft" : mode === "draft" ? "draft" : text(form.status) || "draft",
+        status: mode === "publish" ? "published" : mode === "unpublish" || (mode === "draft" && !selected) ? "draft" : text(form.status) || "draft",
         publish_at: toUtcDateTime(text(form.publish_local), selected && typeof selected.publish_at === "string" ? selected.publish_at : null),
       };
       delete payload.publish_local;
