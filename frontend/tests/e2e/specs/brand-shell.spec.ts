@@ -72,3 +72,15 @@ test("a failed contact message shows an error next to the form", async ({ page }
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Your message could not be sent." })).toBeVisible();
 });
+
+test("the search dialog opens on the Search button, closes on Escape and returns focus to the button", async ({ page }) => {
+  await page.goto("/");
+  const search = page.getByRole("button", { name: "Search", exact: true }).first();
+  await search.click();
+  const dialog = page.getByRole("dialog", { name: "Search the site" });
+  await expect(dialog).toBeVisible();
+  await expect(page.getByLabel("Search terms")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(search).toBeFocused();
+});
