@@ -60,3 +60,8 @@ class ReadyView(APIView):
         return Response(HealthSerializer({
             'status': 'ok', 'timestamp': timezone.now(), 'request_id': request.request_id,
         }).data)
+
+
+def robots(request):
+    """The API host's robots.txt: no crawler may fetch it. Only the frontend is indexed."""
+    return HttpResponse('User-agent: *\nDisallow: /\n', content_type='text/plain; charset=utf-8')

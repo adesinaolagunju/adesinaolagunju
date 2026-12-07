@@ -58,3 +58,12 @@ class DiscoveryImageTests(TestCase):
         self.assertIn('image', article)
         self.assertIsNone(article['image'])
         self.assertEqual(article['author'], 'eight-a-discovery')
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'])
+class ApiRobotsTests(SimpleTestCase):
+    def test_api_host_robots_disallows_every_crawler(self):
+        response = APIClient().get('/robots.txt')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/plain; charset=utf-8')
+        self.assertEqual(response.content.decode(), 'User-agent: *\nDisallow: /\n')
