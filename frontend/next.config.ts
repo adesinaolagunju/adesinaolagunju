@@ -173,6 +173,9 @@ const nextConfig: NextConfig = {
     // E2E builds only (E2E_UNOPTIMIZED_IMAGES=1): the fixture's Cloudinary IDs are fake, so the server-side
     // optimiser logged 404s for every render. Default builds keep the optimiser on.
     unoptimized: process.env.E2E_UNOPTIMIZED_IMAGES === "1",
+    // Cloudinary delivery: f_auto, q_auto and a width per request (lib/cloudinary-loader.ts).
+    loader: "custom",
+    loaderFile: "./lib/cloudinary-loader.ts",
     remotePatterns: cloudName ? [{
       protocol: "https",
       hostname: "res.cloudinary.com",
