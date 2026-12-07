@@ -1,6 +1,14 @@
 """Phase 8a backend: every API response is marked noindex, nofollow (the website is indexed, not the API)."""
-from django.test import SimpleTestCase, override_settings
+from datetime import timedelta
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.test import SimpleTestCase, TestCase, override_settings
+from django.utils import timezone
 from rest_framework.test import APIClient
+
+from core.models import Article, Category, SiteProfile
+from tests.helpers import publish_site_settings
 
 
 @override_settings(ALLOWED_HOSTS=['testserver'])
@@ -16,3 +24,18 @@ class ApiNoindexTests(SimpleTestCase):
     def test_non_api_responses_are_not_marked(self):
         response = APIClient().get('/health')
         self.assertIsNone(response.get('X-Robots-Tag'))
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'], CLOUDINARY_CLOUD_NAME='fixture')
+class ArticleUpdatedDateTests(TestCase):
+    def test_public_article_carries_updated_at(self):
+        owner = get_user_model().objects.create_superuser(username='eight-a-owner', password='fixture')
+        past = timezone.now() - timedelta(days=3)
+        profile = SiteProfile.objects.create(owner=owner, slug='eight-a', display_name='Fixture', status='published', publish_at=past)
+        publish_site_settings(profile=profile, status='published', publish_at=past)
+        category = Category.objects.create(profile=profile, owner=owner, slug='essays', name='Essays', status='published', publish_at=past)
+        Article.objects.create(profile=profile, category=category, owner=owner, author=owner, slug='dated', title='Dated',
+                               status='published', publish_at=past)
+        data = APIClient().get('/api/v1/public/articles/dated').json()
+        self.assertIn('updated_at', data)
+        self.assertTrue(data['updated_at'])

@@ -919,6 +919,8 @@ export interface components {
                 [key: string]: unknown;
             };
             readonly author: string;
+            /** Format: date-time */
+            readonly updated_at: string;
             readonly related: components["schemas"]["PublicArticleSummary"][];
         };
         PublicReference: {

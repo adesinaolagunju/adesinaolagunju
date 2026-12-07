@@ -79,6 +79,7 @@ class PublicArticleDetailSerializer(PublicArticleSummarySerializer):
     class Meta(PublicArticleSummarySerializer.Meta):
         fields = PublicArticleSummarySerializer.Meta.fields + (
             'body', 'body_schema_version', 'safe_html', 'plain_text', 'headings', 'references', 'seo', 'author',
+            'updated_at',
         )
 
     @extend_schema_field(PublicReferenceSerializer(many=True))
