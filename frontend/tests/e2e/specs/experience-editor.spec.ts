@@ -51,7 +51,7 @@ test("add a job with a new organisation, publish it, and show a credential link 
   actions += 1;
   await page.getByRole("button", { name: "Update", exact: true }).click();
   actions += 1;
-  await expect(page.getByText(/^Saved\./)).toBeVisible();
+  await expect(page.getByText(/^Published\./)).toBeVisible();
   expect(actions).toBeGreaterThan(0);
 
   await page.goto("/experience");
