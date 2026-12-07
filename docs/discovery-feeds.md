@@ -4,7 +4,7 @@ Set `PUBLIC_SITE_URL` in Django and `NEXT_PUBLIC_SITE_URL` in Next.js to the sam
 
 `GET /api/v1/public/discovery/<slug>` requires published approved profile and settings and returns only publication-filtered articles, non-confidential projects and consented public-ready gallery entries. Draft, archived, scheduled-future and noindex articles are excluded. The API caps each type at 5,000 records; feeds publish at most 100 articles and the curated full text at most 100 entries per type. These bounds are not pagination; sites exceeding them require additional work before claiming a complete sitemap.
 
-`/sitemap.xml` is a sitemap index, with `/sitemaps/pages.xml`, `/sitemaps/articles.xml`, `/sitemaps/projects.xml` and `/sitemaps/gallery.xml`. Segments use absolute canonical URLs; external article canonical overrides are excluded from the site's sitemap. `/feed.xml` is RSS 2.0 and `/feed.json` is JSON Feed 1.1. `/knowledge`, `/llms.txt` and `/llms-full.txt` contain curated public data only. The optional `llms.txt` convention is not a standard guarantee that AI services will ingest, cite or train on the content.
+`/sitemap.xml` is a sitemap index, with `/sitemaps/pages.xml`, `/sitemaps/articles.xml`, `/sitemaps/projects.xml` and `/sitemaps/gallery.xml`. Segments use absolute canonical URLs; external article canonical overrides are excluded from the site's sitemap. `/feed.xml` is RSS 2.0 and `/feed.json` is JSON Feed 1.1. `/llms.txt` and `/llms-full.txt` contain curated public data only. The optional `llms.txt` convention is not a standard guarantee that AI services will ingest, cite or train on the content.
 
 ## Crawler policy and owner decision
 

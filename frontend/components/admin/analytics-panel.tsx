@@ -80,9 +80,9 @@ export function AnalyticsPanel() {
       </Card>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card><h2 className="text-lg font-semibold">Top articles</h2>{!overview.top_articles.length ? <p className="ds-muted mt-4">No public article views in this range.</p> :
-          <ol className="mt-4 space-y-3">{overview.top_articles.map((item) => <li key={item.slug} className="flex justify-between gap-4"><Link className="ds-link" href={`/articles/${item.slug}`}>{item.title}</Link><span>{item.views}</span></li>)}</ol>}</Card>
+          <ol className="mt-4 space-y-3">{overview.top_articles.map((item) => <li key={item.slug} className="flex justify-between gap-4"><Link className="ds-link" href={`/insights/${item.slug}`}>{item.title}</Link><span>{item.views}</span></li>)}</ol>}</Card>
         <Card><h2 className="text-lg font-semibold">Top projects</h2>{!overview.top_projects.length ? <p className="ds-muted mt-4">No public project views in this range.</p> :
-          <ol className="mt-4 space-y-3">{overview.top_projects.map((item) => <li key={item.slug} className="flex justify-between gap-4"><Link className="ds-link" href={`/portfolio/${item.slug}`}>{item.title}</Link><span>{item.views}</span></li>)}</ol>}</Card>
+          <ol className="mt-4 space-y-3">{overview.top_projects.map((item) => <li key={item.slug} className="flex justify-between gap-4"><Link className="ds-link" href={`/work/${item.slug}`}>{item.title}</Link><span>{item.views}</span></li>)}</ol>}</Card>
       </div>
       <Card><h2 className="text-lg font-semibold">Administrative audit</h2>
         {!audit.results.length ? <p className="ds-muted mt-4">No administrative mutations recorded in this range.</p> :
