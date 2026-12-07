@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { FOOTER_EXTRA_KEYS, HEADER_KEYS, NAVIGATION, type NavigationKey, type PublicSite } from "@/lib/public-site";
 import { Navigation } from "./navigation";
-import { SearchDialog } from "./search-dialog";
+import { SearchLauncher } from "./search-launcher";
 import { AnalyticsBeacon } from "./analytics-beacon";
 import { CopyrightYear } from "./copyright-year";
 
@@ -16,7 +16,7 @@ export function PublicShell({ site, children }: { site: PublicSite | null; child
     <a href="#main-content" className="skip-link">Skip to content</a>
     <header className="public-header"><div className="ds-container public-header-inner">
       <Link href="/" className="public-wordmark">{name}</Link>
-      <div className="public-header-actions"><Suspense fallback={null}><Navigation items={items} /></Suspense><SearchDialog /></div>
+      <div className="public-header-actions"><Suspense fallback={null}><Navigation items={items} /></Suspense><SearchLauncher /></div>
     </div></header>
     {children}
     <footer className="public-footer">

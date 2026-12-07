@@ -5,10 +5,13 @@ import { useEffect, useRef, useState } from "react";
 
 type Result = { group: string; title: string; url: string };
 
-export function SearchDialog() {
+/**
+ * The search dialog. It is loaded on the first click of the Search button (SearchLauncher), mounted open, and
+ * unmounted when it closes, so public pages carry none of this code until someone searches.
+ */
+export default function SearchDialog({ onClosed }: { onClosed: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Result[]>([]);
   const [status, setStatus] = useState("");
@@ -32,19 +35,18 @@ export function SearchDialog() {
     return () => { clearTimeout(timer); controller.abort(); };
   }, [query]);
 
-  function open() {
+  // Mounted once per open: show the modal and focus the field.
+  useEffect(() => {
     dialog.current?.showModal();
     input.current?.focus();
-  }
+  }, []);
   function close() {
     dialog.current?.close();
-    trigger.current?.focus();
   }
 
   return <>
-    <button ref={trigger} type="button" className="public-search-trigger" onClick={open} aria-haspopup="dialog">Search</button>
     <dialog ref={dialog} className="search-dialog" aria-labelledby="search-dialog-title"
-      onClose={() => trigger.current?.focus()} onKeyDown={(event) => {
+      onClose={onClosed} onKeyDown={(event) => {
         if (event.key === "Escape") { event.preventDefault(); close(); }
       }}>
       <div className="search-dialog-header"><h2 id="search-dialog-title">Search the site</h2>
