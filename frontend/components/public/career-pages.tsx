@@ -52,7 +52,7 @@ function EducationItem({ item }: { item: PublicEducation }) {
 }
 
 function SkillsList({ groups }: { groups: PublicSkillGroup[] }) {
-  return <div className="career-skill-grid">{groups.map((group) => <section key={group.slug} id={`skills-${group.slug}`} className="ds-card">
+  return <div className="career-skill-grid">{groups.map((group) => <section key={group.slug} id={`skills-${group.slug}`} className="skill-group">
     <h2 className="text-xl font-semibold">{group.name}</h2>
     {group.description && <p className="ds-muted mt-2">{group.description}</p>}
     <ul className="career-tags mt-4">{group.skills.map((skill) => <li key={skill.slug}>{skill.name}</li>)}</ul>
@@ -77,7 +77,7 @@ export function CareerPageContent({ mode, career, preview = false }: { mode: Car
   const Main = preview ? "div" : "main";
   return <Main {...(!preview ? { id: "main-content", tabIndex: -1 } : {})} className={preview ? "" : "ds-container flex-1 py-16 sm:py-24"}>
     <div className={preview ? "max-w-4xl" : "mt-10 max-w-4xl"}>
-      <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">{labels[mode]}</p>
+      <p className="ds-muted">{labels[mode]}</p>
       <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{mode === "resume" ? career.display_name : labels[mode]}</h1>
       {career.headline && <p className="editorial ds-muted mt-4 text-xl">{career.headline}</p>}
 
@@ -110,7 +110,7 @@ export async function ExperiencePage() {
     { id: "credentials", label: "Credentials", show: career.credentials.length > 0 },
   ].filter((item) => item.show);
   return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
-    <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">Experience</p>
+    <p className="ds-muted">Experience</p>
     <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{career.display_name}</h1>
     {career.headline && <p className="editorial ds-muted mt-4 text-xl">{career.headline}</p>}
     <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
