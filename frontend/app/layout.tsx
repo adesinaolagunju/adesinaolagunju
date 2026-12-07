@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { getPublicSite } from "@/lib/public-site";
 import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
-import { clipDescription, getStructuredIdentity } from "@/lib/seo";
+import { clipDescription, feedAlternates, getStructuredIdentity } from "@/lib/seo";
 import { Inter, Montserrat, Playfair_Display } from "next/font/google";
 import "./globals.css";
 
@@ -33,6 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: name,
     openGraph: { siteName: name, locale: "en_GB", type: "website" },
     twitter: { card: "summary_large_image" },
+    alternates: { types: feedAlternates(name) },
     verification,
   };
 }

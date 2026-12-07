@@ -17,9 +17,18 @@ export function canonical(path: string): string {
   return new URL(path, siteOrigin()).href;
 }
 
+/** The feeds every public page advertises in its head (Next writes them as <link rel="alternate">). */
+export function feedAlternates(siteName: string): Record<string, { title: string; url: string }[]> {
+  const title = siteName ? `${siteName} — Insights` : "Insights";
+  return {
+    "application/rss+xml": [{ title, url: canonical("/feed.xml") }],
+    "application/feed+json": [{ title, url: canonical("/feed.json") }],
+  };
+}
+
 export function pageMetadata(title: string, path: string, description?: string): Metadata {
   const url = canonical(path);
-  return { title, ...(description ? { description } : {}), alternates: { canonical: url },
+  return { title, ...(description ? { description } : {}), alternates: { canonical: url, types: feedAlternates("") },
     openGraph: { type: "website", title, url, ...(description ? { description } : {}) },
     twitter: { card: "summary", title, ...(description ? { description } : {}) } };
 }
