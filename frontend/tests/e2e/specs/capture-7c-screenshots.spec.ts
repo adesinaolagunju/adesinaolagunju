@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import path from "node:path";
 import { mkdirSync } from "node:fs";
 import { signIn } from "../helpers/studio";
