@@ -29,14 +29,14 @@ export function normalise(url) {
   return parsed.href.replace(/\/$/, "");
 }
 
-async function get(url, { redirect = "manual" } = {}) {
-  const response = await fetch(url, { redirect, signal: AbortSignal.timeout(TIMEOUT_MS), headers: { "User-Agent": "seo-audit" } });
+async function get(url, { redirect = "manual", headers = {} } = {}) {
+  const response = await fetch(url, { redirect, signal: AbortSignal.timeout(TIMEOUT_MS), headers: { "User-Agent": "seo-audit", ...headers } });
   const body = response.status >= 300 && response.status < 400 ? "" : await response.text().catch(() => "");
   return { status: response.status, headers: response.headers, body, location: response.headers.get("location") };
 }
 
 /** Every <a href> and <img> of a page, plus the head checks. Pure over the HTML, so it can be tested. */
-export function auditHtml(html, url) {
+export function auditHtml(html, url, { preview = false } = {}) {
   const errors = [];
   const warnings = [];
   const pageErrors = (message) => errors.push(message);
@@ -59,7 +59,7 @@ export function auditHtml(html, url) {
     else if (normalise(canonicals[0]) !== normalise(url)) pageErrors(`canonical ${canonicals[0]} is not this page`);
   }
   const robots = /<meta name="robots" content="([^"]*)"/.exec(html)?.[1] ?? "";
-  if (/noindex/i.test(robots)) pageErrors(`robots is "${robots}" (a sitemap URL must be indexable)`);
+  if (/noindex/i.test(robots) && !preview) pageErrors(`robots is "${robots}" (a sitemap URL must be indexable)`);
   if (!/<html[^>]*\slang="[a-zA-Z-]+"/.test(html)) pageErrors("html has no lang");
   const ogImage = /<meta property="og:image" content="([^"]*)"/.exec(html)?.[1];
   const images = [...html.matchAll(/<img\b[^>]*>/g)].map((match) => match[0]);
@@ -75,13 +75,15 @@ export function auditHtml(html, url) {
 }
 
 /** Runs the audit against `base`. `fetchImpl` is injectable for tests. */
-export async function runAudit(base, { fetchImpl = get, log = () => {}, imageOrigin = null } = {}) {
+export async function runAudit(base, { fetchImpl = get, log = () => {}, imageOrigin = null, preview = false, bypass = "" } = {}) {
+  // Vercel Deployment Protection: the bypass token is sent with every request when given.
+  const extra = bypass ? { "x-vercel-protection-bypass": bypass } : {};
   const origin = new URL(base).origin;
-  const sitemapIndex = await fetchImpl(`${origin}/sitemap.xml`, { redirect: "follow" });
+  const sitemapIndex = await fetchImpl(`${origin}/sitemap.xml`, { redirect: "follow", headers: extra });
   const children = locs(sitemapIndex.body);
   const sitemapUrls = [];
   for (const child of children.length ? children : [`${origin}/sitemaps/pages.xml`]) {
-    const response = await fetchImpl(child, { redirect: "follow" });
+    const response = await fetchImpl(child, { redirect: "follow", headers: extra });
     if (response.status === 200) sitemapUrls.push(...locs(response.body));
     else sitemapUrls.push(`!${child} ${response.status}`);
   }
@@ -91,7 +93,7 @@ export async function runAudit(base, { fetchImpl = get, log = () => {}, imageOri
   const linkStatus = new Map();
   const checkLink = async (href) => {
     if (linkStatus.has(href)) return linkStatus.get(href);
-    const response = await fetchImpl(href, { redirect: "manual" });
+    const response = await fetchImpl(href, { redirect: "manual", headers: extra });
     const ok = response.status === 200 || (response.status >= 300 && response.status < 400);
     linkStatus.set(href, { status: response.status, ok });
     return linkStatus.get(href);
@@ -102,13 +104,13 @@ export async function runAudit(base, { fetchImpl = get, log = () => {}, imageOri
       const url = queue.shift();
       if (url.startsWith("!")) { pages.push({ url, errors: [`sitemap could not be read: ${url.slice(1)}`], warnings: [] }); continue; }
       log(url);
-      const response = await fetchImpl(url, { redirect: "manual" });
+      const response = await fetchImpl(url, { redirect: "manual", headers: extra });
       let finalResponse = response;
       // One redirect hop is expected for some URLs (a warning, not an error); the hop must end at a 200.
       const redirectWarnings = [];
       if (response.status >= 300 && response.status < 400) {
         redirectWarnings.push(`redirect ${response.status} from a sitemap URL to ${response.location}`);
-        finalResponse = await fetchImpl(new URL(response.location, url).href, { redirect: "manual" });
+        finalResponse = await fetchImpl(new URL(response.location, url).href, { redirect: "manual", headers: extra });
       }
       if (finalResponse.status !== 200) {
         pages.push({ url, status: finalResponse.status, errors: [`status ${finalResponse.status} (expected 200)`], warnings: redirectWarnings });
@@ -121,7 +123,7 @@ export async function runAudit(base, { fetchImpl = get, log = () => {}, imageOri
         pages.push({ url, status: 200, contentType: kind, errors: kind === "none" ? ["no content type"] : [], warnings: redirectWarnings });
         continue;
       }
-      const audit = auditHtml(finalResponse.body, url);
+      const audit = auditHtml(finalResponse.body, url, { preview });
       const errors = [...audit.errors];
       const warnings = [...redirectWarnings, ...audit.warnings];
       if (audit.title) {
@@ -135,7 +137,7 @@ export async function runAudit(base, { fetchImpl = get, log = () => {}, imageOri
         // Local runs may fetch Cloudinary images through the fixture's image host (imageOrigin); the report keeps the real URL.
         const imageUrl = imageOrigin && new URL(audit.ogImage).hostname === "res.cloudinary.com"
           ? new URL(new URL(audit.ogImage).pathname + new URL(audit.ogImage).search, imageOrigin).href : audit.ogImage;
-        const image = await fetchImpl(imageUrl, { redirect: "follow" });
+        const image = await fetchImpl(imageUrl, { redirect: "follow", headers: extra });
         const type = image.headers?.get?.("content-type") ?? "";
         if (image.status !== 200 || !type.startsWith("image/")) errors.push(`og:image ${audit.ogImage} is ${image.status} ${type}`);
       }
@@ -188,7 +190,11 @@ async function main() {
   const outDir = resolve(outIndex >= 0 ? args[outIndex + 1] : join(fileURLToPath(new URL(".", import.meta.url)), "../../report/70-current-state-audit/assets/phase-8b"));
   const imageIndex = args.indexOf("--image-origin");
   const imageOrigin = imageIndex >= 0 ? args[imageIndex + 1] : null;
-  const result = await runAudit(base, { log: () => {}, imageOrigin });
+  const bypassIndex = args.indexOf("--bypass-token");
+  const bypass = bypassIndex >= 0 ? args[bypassIndex + 1] : "";
+  const preview = args.includes("--preview");
+  const result = await runAudit(base, { log: () => {}, imageOrigin, preview, bypass });
+  result.preview = preview;
   await mkdir(outDir, { recursive: true });
   await writeFile(join(outDir, "seo-audit.json"), JSON.stringify(result, null, 2) + "\n");
   await writeFile(join(outDir, "seo-audit.md"), markdownSummary(result));
