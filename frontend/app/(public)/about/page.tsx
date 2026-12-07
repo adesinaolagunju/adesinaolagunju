@@ -10,7 +10,8 @@ export async function generateMetadata() {
   // Never throws: a failed read falls back to the generic title (phase 4b rule).
   const identity = optionalPublic(await readPublicOrUnavailable(getStructuredIdentity()));
   const name = identity?.name || "this site";
-  return pageMetadata(identity ? `About ${identity.name}` : "About", "/about", routeDescription([identity?.headline ?? "", identity?.description ?? ""], name));
+  const metadata = pageMetadata(identity ? `About ${identity.name}` : "About", "/about", routeDescription([identity?.headline ?? "", identity?.description ?? ""], name));
+  return { ...metadata, openGraph: { ...metadata.openGraph, type: "profile" } };
 }
 
 export default function Page() {

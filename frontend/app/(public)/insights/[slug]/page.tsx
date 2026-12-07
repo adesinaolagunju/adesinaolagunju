@@ -1,7 +1,7 @@
-import { publicName, routeDescription } from "@/lib/seo";
+import { publicName, routeDescription, cardImage, coverImage, feedAlternates } from "@/lib/seo";
 import type { Metadata } from "next";
 import { ArticleDetail } from "@/components/public/article-pages";
-import { articleCanonical, getArticleIndex, getReadingArticle, getReadingArticleMetadata } from "@/lib/public-articles";
+import { articleCanonical, articleUpdatedAt, getArticleIndex, getReadingArticle, getReadingArticleMetadata } from "@/lib/public-articles";
 import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
 import { staticParams } from "@/lib/static-params";
 import { safeMediaUrl } from "@/lib/career";
@@ -31,13 +31,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const name = await publicName();
   const description = routeDescription([typeof seo.meta_description === "string" && seo.meta_description ? seo.meta_description : article.excerpt, `${article.title}, an article by ${article.author} on ${name}.`], name);
   const url = typeof seo.canonical_url === "string" && seo.canonical_url ? seo.canonical_url : articleCanonical(article.slug);
-  const image = safeMediaUrl(article.cover?.url);
-  return { title, description, alternates: { canonical: url },
-    openGraph: { type: "article", title, description, url, publishedTime: article.published_at,
-      ...(image && article.cover ? { images: [{ url: image, width: article.cover.width, height: article.cover.height, alt: article.cover.alt }] } : {}) },
-    twitter: { card: image ? "summary_large_image" : "summary", title, description, ...(image ? { images: [image] } : {}) },
+  const coverUrl = safeMediaUrl(article.cover?.url);
+  const image = coverUrl && article.cover ? coverImage(coverUrl, article.cover.alt) : cardImage(`/insights/${encodeURIComponent(article.slug)}`, title);
+  return { title, description, alternates: { canonical: url, types: feedAlternates("") },
+    openGraph: { type: "article", title, description, url, images: [image], publishedTime: article.published_at ?? undefined,
+      modifiedTime: articleUpdatedAt(article) ?? undefined, authors: [article.author], section: article.topic?.name, tags: article.tags.map((tag) => tag.name) },
+    twitter: { card: "summary_large_image", title, description, images: [image.url] },
     robots: seo.noindex === true ? { index: false, follow: true } : undefined };
 }
+
 export default async function Page({ params }: Props) {
   const slug = (await params).slug;
   const article = optionalPublic(await readPublicOrUnavailable(getReadingArticle(slug)));

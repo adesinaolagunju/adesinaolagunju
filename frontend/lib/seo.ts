@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { Metadata } from "next";
 import { fetchPublic, isRecord, optionalPublic, readPublicOrUnavailable, type Settled, isDeferred } from "@/lib/public-fetch";
 import { PUBLIC_TAGS } from "@/lib/public-tags";
+import { cloudinaryCropUrl } from "@/lib/cloudinary-loader";
 import { getPublicSite } from "./public-site";
 
 export function siteOrigin(): string {
@@ -26,14 +27,26 @@ export function feedAlternates(siteName: string): Record<string, { title: string
   };
 }
 
-export function pageMetadata(title: string, path: string, description?: string): Metadata {
+export type SocialImage = { url: string; width: number; height: number; alt: string };
+
+/** A 1200x630 cover, cropped by Cloudinary when it is hosted there. */
+export function coverImage(url: string, alt: string): SocialImage {
+  return { url: cloudinaryCropUrl(url), width: 1200, height: 630, alt };
+}
+
+/** The generated card of a route segment (its opengraph-image route). */
+export function cardImage(path: string, alt: string): SocialImage {
+  return { url: canonical(`${path}/opengraph-image`), width: 1200, height: 630, alt };
+}
+
+export function pageMetadata(title: string, path: string, description?: string, image?: SocialImage): Metadata {
   const url = canonical(path);
-  // Every page links the default social image (1200x630). Pages that define their own openGraph object would
-  // otherwise drop the file-based image, so it is named explicitly here.
-  const image = { url: canonical("/opengraph-image"), width: 1200, height: 630, alt: title };
+  // Every page names its social image (1200x630): the item's cover or card, else the default. Pages that define their
+  // own openGraph object would otherwise drop the file-based image, so it is always named here.
+  const card = image ?? { url: canonical("/opengraph-image"), width: 1200, height: 630, alt: title };
   return { title, ...(description ? { description } : {}), alternates: { canonical: url, types: feedAlternates("") },
-    openGraph: { type: "website", title, url, images: [image], ...(description ? { description } : {}) },
-    twitter: { card: "summary_large_image", title, images: [image.url], ...(description ? { description } : {}) } };
+    openGraph: { type: "website", title, url, images: [card], ...(description ? { description } : {}) },
+    twitter: { card: "summary_large_image", title, images: [card.url], ...(description ? { description } : {}) } };
 }
 
 type Identity = {

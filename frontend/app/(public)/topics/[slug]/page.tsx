@@ -1,4 +1,4 @@
-import { publicName, routeDescription } from "@/lib/seo";
+import { publicName, routeDescription, cardImage } from "@/lib/seo";
 import { TopicPage } from "@/components/public/topic-pages";
 import { getArticleIndex, getArticleIndexMetadata } from "@/lib/public-articles";
 import { readPublicOrUnavailable } from "@/lib/public-fetch";
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const topic = result.data.topics.find((item) => item.slug === slug);
   if (!topic) return { title: "Topic not found", robots: { index: false } };
   const name = await publicName();
-  return pageMetadata(topic.name, `/topics/${encodeURIComponent(slug)}`, routeDescription([topic.description, `Articles about ${topic.name} from ${name}.`], name));
+  return pageMetadata(topic.name, `/topics/${encodeURIComponent(slug)}`, routeDescription([topic.description, `Articles about ${topic.name} from ${name}.`], name), cardImage(`/topics/${encodeURIComponent(slug)}`, topic.name));
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

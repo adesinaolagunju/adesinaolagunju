@@ -19,3 +19,15 @@ export function cloudinaryImageUrl(src: string, width: number, quality?: number)
 export default function cloudinaryLoader({ src, width, quality }: { src: string; width: number; quality?: number }): string {
   return cloudinaryImageUrl(src, width, quality);
 }
+
+/**
+ * A 1200x630 JPEG crop of a Cloudinary image for link previews (JPEG: every crawler reads it). Other URLs are
+ * returned unchanged.
+ */
+export function cloudinaryCropUrl(src: string, width = 1200, height = 630): string {
+  const match = CLOUDINARY.exec(src);
+  if (!match) return src;
+  const [, cloud, rest] = match;
+  if (/^[a-z]+_/.test(rest.split("/")[0])) return src;
+  return `https://res.cloudinary.com/${cloud}/image/upload/c_fill,g_auto,w_${width},h_${height},f_jpg,q_auto/${rest}`;
+}

@@ -1,4 +1,4 @@
-import { publicName, routeDescription } from "@/lib/seo";
+import { publicName, routeDescription, cardImage, coverImage } from "@/lib/seo";
 import { AlbumPage } from "@/components/public/album-pages";
 import { getGalleryAlbumMetadata, getGalleryAlbums } from "@/lib/public-gallery";
 import { readPublicOrUnavailable } from "@/lib/public-fetch";
@@ -21,11 +21,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!result.ok) return "unavailable" in result ? { title: "Album" } : { title: "Album not found", robots: { index: false } };
   const { album } = result.data;
   const name = await publicName();
-  const metadata = pageMetadata(album.name, `/gallery/albums/${encodeURIComponent(slug)}`, routeDescription([album.description, `Photographs in ${album.name} from ${name}.`], name));
-  // The album cover is the link-preview image when there is one.
-  if (!album.cover) return metadata;
-  const images = [{ url: album.cover.url, width: album.cover.width, height: album.cover.height, alt: album.cover.alt }];
-  return { ...metadata, openGraph: { ...metadata.openGraph, images }, twitter: { ...metadata.twitter, card: "summary_large_image", images: [album.cover.url] } };
+  const path = `/gallery/albums/${encodeURIComponent(slug)}`;
+  const image = album.cover ? coverImage(album.cover.url, album.cover.alt) : cardImage(path, album.name);
+  return pageMetadata(album.name, path, routeDescription([album.description, `Photographs in ${album.name} from ${name}.`], name), image);
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

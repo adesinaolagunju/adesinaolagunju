@@ -4,7 +4,7 @@ import Link from "next/link";
 import hljs from "highlight.js";
 import { CopyLink, ReadingProgress } from "./article-interactions";
 import { safeMediaUrl } from "@/lib/career";
-import { articleCanonical, getReadingArticle, type Summary } from "@/lib/public-articles";
+import { articleCanonical, articleUpdatedAt, getReadingArticle, type Summary } from "@/lib/public-articles";
 import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
 import { getHomepage } from "@/lib/public-home";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
@@ -53,13 +53,15 @@ export async function ArticleDetail({ slug }: { slug: string }) {
     : null;
   const canonical = typeof article.seo.canonical_url === "string" && article.seo.canonical_url
     ? article.seo.canonical_url : articleCanonical(article.slug);
+  const updated = articleUpdatedAt(article);
   return <main id="main-content" tabIndex={-1} className="ds-container article-reading">
     <ReadingProgress /><Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Insights", href: "/insights" }, { label: article.title }]} />
-    <Link className="ds-link" href="/insights">← All articles</Link><ReadingProgress /><Link className="ds-link" href="/insights">← All articles</Link>
+    <Link className="ds-link" href="/insights">← All articles</Link>
     <article><header className="article-header"><p className="ds-muted text-sm">{article.topic ? <Link className="ds-link" href={`/topics/${encodeURIComponent(article.topic.slug)}`}>{article.topic.name}</Link> : null}</p><h1>{article.title}</h1>
       {article.subtitle && <p className="article-subtitle">{article.subtitle}</p>}
       <p className="article-byline">By {article.author}</p>
       <p className="ds-muted text-sm"><time dateTime={article.published_at}>{new Date(article.published_at).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })}</time>, {article.reading_time} min read</p>
+      {updated && <p className="ds-muted text-sm">Updated <time dateTime={updated}>{new Date(updated).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })}</time></p>}
       <CopyLink url={canonical} />
     </header>
     {cover && article.cover && <figure className="article-hero-image"><Image src={cover} alt={article.cover.alt} width={article.cover.width} height={article.cover.height} sizes="(min-width: 1200px) 900px, 100vw" priority />
