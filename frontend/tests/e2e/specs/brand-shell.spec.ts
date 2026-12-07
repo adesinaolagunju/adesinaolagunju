@@ -55,7 +55,7 @@ test("a contact message shows a success line that names the reply address", asyn
   await page.getByLabel("Name").fill("Ada Reader");
   await page.getByLabel("Email").fill("ada@example.com");
   await page.getByLabel("Subject").fill("Hello there");
-  await page.getByLabel("Message").fill("A short message for the fixture.");
+  await page.getByLabel("Message", { exact: true }).fill("A short message for the fixture.");
   await page.getByRole("checkbox", { name: /consent/i }).check();
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("Message sent. I'll reply to ada@example.com soon.")).toBeVisible();
@@ -67,8 +67,8 @@ test("a failed contact message shows an error next to the form", async ({ page }
   await page.getByLabel("Name").fill("Ada Reader");
   await page.getByLabel("Email").fill("ada@example.com");
   await page.getByLabel("Subject").fill("Hello there");
-  await page.getByLabel("Message").fill("A short message for the fixture.");
+  await page.getByLabel("Message", { exact: true }).fill("A short message for the fixture.");
   await page.getByRole("checkbox", { name: /consent/i }).check();
   await page.getByRole("button", { name: "Send message" }).click();
-  await expect(page.getByRole("alert")).toContainText("Your message could not be sent.");
+  await expect(page.getByRole("alert").filter({ hasText: "Your message could not be sent." })).toBeVisible();
 });

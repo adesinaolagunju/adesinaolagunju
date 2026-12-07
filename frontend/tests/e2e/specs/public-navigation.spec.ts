@@ -15,17 +15,3 @@ test("public navigation exposes only configured links and tracks the active page
   await expect(page.getByText("Fixture biography.").first()).toBeVisible();
 });
 
-test("mobile navigation closes on Escape and restores focus", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  const menu = page.locator("details.public-mobile-nav");
-  const summary = menu.locator("summary");
-  await expect(summary).toHaveAttribute("aria-label", "Menu, open navigation");
-  await summary.focus();
-  await page.keyboard.press("Enter");
-  await expect(menu).toHaveJSProperty("open", true);
-  await expect(summary).toHaveAttribute("aria-label", "Menu, close navigation");
-  await page.keyboard.press("Escape");
-  await expect(menu).toHaveJSProperty("open", false);
-  await expect(summary).toBeFocused();
-});

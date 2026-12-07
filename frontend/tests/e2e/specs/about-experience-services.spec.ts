@@ -155,7 +155,7 @@ test.describe("/initiatives, /services and /contact", () => {
     await page.getByLabel("Message", { exact: true }).fill("An isolated fixture enquiry message.");
     await page.getByLabel(/I consent/).check();
     await page.getByRole("button", { name: "Send message" }).click();
-    await expect(page.getByRole("status")).toContainText("Thank you");
+    await expect(page.getByRole("status")).toContainText("Message sent. I'll reply to");
     const state = (await (await request.get(`${fixture}/__e2e/state`)).json()) as { submissions: { enquiry_type: string }[] };
     expect(state.submissions.at(-1)?.enquiry_type).toBe("mobile_app");
   });
