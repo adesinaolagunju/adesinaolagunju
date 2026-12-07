@@ -7,7 +7,7 @@ import { ConflictDialog } from "@/components/admin/ui/conflict-dialog";
 import { DateWithPrecision, TextArea, TextField, Select, Toggle, type DateValue } from "@/components/admin/ui/fields";
 import { ImageField } from "@/components/admin/ui/image-field";
 import { MoreOptions } from "@/components/admin/ui/more-options";
-import { useUnsavedGuard } from "@/components/admin/ui/editor-shell";
+import { EditorShell } from "@/components/admin/ui/editor-shell";
 import { loadMediaIndex } from "@/components/admin/media/media-index";
 import type { MediaAsset } from "@/components/admin/media-library";
 import { useStudioToast } from "@/components/admin/studio-shell";
@@ -59,13 +59,13 @@ export function asForm(row: Row): Form {
 }
 
 /** A combobox: type to filter the existing organisations, or type a new name and it is created on save. */
-export function OrganisationCombobox({ id, label, value, onChange, orgs, hint }: {
-  id: string; label: string; value: string; onChange: (next: string) => void; orgs: Org[]; hint: string;
+export function OrganisationCombobox({ id, label, value, onChange, orgs, hint, error }: {
+  id: string; label: string; value: string; onChange: (next: string) => void; orgs: Org[]; hint: string; error?: string;
 }) {
   const matches = orgs.filter((org) => value.trim() && org.name.toLowerCase().includes(value.trim().toLowerCase())).slice(0, 6);
   const exact = orgs.some((org) => org.name.toLowerCase() === value.trim().toLowerCase());
   return <div className="grid gap-2">
-    <TextField id={id} label={label} hint={hint} value={value} onChange={(event) => onChange(event.target.value)} autoComplete="off"
+    <TextField id={id} label={label} hint={hint} error={error} value={value} onChange={(event) => onChange(event.target.value)} autoComplete="off"
       aria-autocomplete="list" aria-controls={`${id}-options`} />
     {matches.length > 0 && <ul id={`${id}-options`} role="listbox" aria-label={`${label} matches`} className="flex flex-wrap gap-2">
       {matches.map((org) => <li key={org.id}><button type="button" role="option" aria-selected={org.name === value} className="ds-button ds-button-secondary"
@@ -130,8 +130,8 @@ function ExperienceBody({ id }: { id: string }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [conflict, setConflict] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string[]>>({});
   const dirty = JSON.stringify({ ...form, orgName }) !== JSON.stringify({ ...initial, orgName: initial.organization_name ?? "" });
-  useUnsavedGuard(dirty);
   const endpoint = endpointFor(tab);
 
   async function loadAll() {
@@ -170,9 +170,11 @@ function ExperienceBody({ id }: { id: string }) {
     setSelected(row); setForm(next); setInitial(next); setOrgName(text(next.organization_name)); setError(""); setMessage("");
   }
 
-  async function save(publish: boolean, event?: FormEvent<HTMLFormElement>) {
+  /** mode: "draft" keeps the entry unpublished, "publish" makes it live, "unpublish" takes it down, "keep" leaves status as it is. */
+  async function save(mode: "draft" | "publish" | "unpublish" | "keep", event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
-    setSaving(true); setError(""); setMessage("");
+    const publish = mode === "publish";
+    setSaving(true); setError(""); setMessage(""); setErrors({});
     try {
       const organization = tab === "skills" ? null : await resolveOrganisation(profile, orgName, orgs);
       const payload: Form = {
@@ -181,7 +183,7 @@ function ExperienceBody({ id }: { id: string }) {
         ...(tab === "education" ? { organization, organization_name: "" } : {}),
         ...(tab === "credentials" ? { organization, issuer_name: "" } : {}),
         slug: text(form.slug) || slugify(text(form.role) || text(form.degree) || text(form.title)),
-        status: publish ? "published" : text(form.status) || "draft",
+        status: mode === "publish" ? "published" : mode === "unpublish" ? "draft" : mode === "draft" ? "draft" : text(form.status) || "draft",
         publish_at: toUtcDateTime(text(form.publish_local), selected && typeof selected.publish_at === "string" ? selected.publish_at : null),
       };
       delete payload.publish_local;
@@ -191,11 +193,12 @@ function ExperienceBody({ id }: { id: string }) {
         ? await studioRequest<Row>(`${endpoint}/${selected.id}`, "PATCH", payload)
         : await studioRequest<Row>(endpoint, "POST", payload);
       setSelected(result); setForm(asForm(result)); setInitial(asForm(result)); setOrgName(text(result.organization_name));
-      setMessage(publish ? "Published. It shows on the public site when the profile is published and due." : "Saved.");
+      setMessage(publish ? "Published. It shows on the public site when the profile is published and due." : mode === "unpublish" ? "Unpublished." : "Saved.");
       toast("Experience saved.");
       await loadAll();
     } catch (reason) {
       if (reason instanceof StudioError && reason.status === 409) setConflict(true);
+      else if (reason instanceof StudioError && reason.fields && Object.keys(reason.fields).length) { setErrors(reason.fields); setError("Check the highlighted fields."); }
       else setError(reason instanceof Error ? reason.message : "Unable to save this entry.");
     } finally { setSaving(false); }
   }
@@ -238,11 +241,13 @@ function ExperienceBody({ id }: { id: string }) {
               </li>)}</ul>}
           </section>
           <section className="ds-card">
-            <h2 className="text-xl font-semibold">{selected ? "Edit entry" : "New entry"}</h2>
-            <form onSubmit={(event) => void save(false, event)} className="mt-4 grid gap-5" noValidate>
+            <EditorShell title={selected ? label(selected) : "New entry"} status={text(form.status) || "draft"} publishAt={typeof selected?.publish_at === "string" ? selected.publish_at : null}
+              dirty={dirty} busy={saving} actions={{ saveDraft: () => void save("draft"), publish: () => void save("publish"),
+                unpublish: () => void save("unpublish"), viewOnSite: tab === "credentials" ? "/experience#credentials" : "/experience" }}>
+            <form onSubmit={(event) => void save("keep", event)} className="grid gap-5" noValidate>
               {tab === "jobs" && <>
-                <OrganisationCombobox id="exp-org" label="Organisation" value={orgName} onChange={setOrgName} orgs={orgs} hint="Pick an existing organisation or type a new one." />
-                <TextField label="Role" required value={text(form.role)} error={undefined} onChange={(e) => set("role", e.target.value)} />
+                <OrganisationCombobox id="exp-org" label="Organisation" value={orgName} onChange={setOrgName} orgs={orgs} hint="Pick an existing organisation or type a new one." error={errors.organization?.[0]} />
+                <TextField label="Role" required value={text(form.role)} error={errors.role?.[0]} onChange={(e) => set("role", e.target.value)} />
                 <Select label="Employment type" value={text(form.employment_type)} onChange={(e) => set("employment_type", e.target.value)}>
                   <option value="">Not stated</option>{EMPLOYMENT.map((item) => <option key={item} value={item}>{item}</option>)}</Select>
                 <DateWithPrecision label="Start" value={dateOf(form, "start")} onChange={(value) => setForm((c) => withDate(c, "start", value))} />
@@ -263,11 +268,11 @@ function ExperienceBody({ id }: { id: string }) {
               </>}
               {tab === "credentials" && <>
                 <OrganisationCombobox id="exp-org" label="Issuer" value={orgName} onChange={setOrgName} orgs={orgs} hint="Pick an existing issuer or type a new one." />
-                <TextField label="Credential name" value={text(form.title)} onChange={(e) => set("title", e.target.value)} />
+                <TextField label="Credential name" value={text(form.title)} error={errors.title?.[0]} onChange={(e) => set("title", e.target.value)} />
                 <DateWithPrecision label="Issued" value={dateOf(form, "issued")} onChange={(value) => setForm((c) => withDate(c, "issued", value))} />
                 <ImageField id="exp-credential-image" label="Certificate image" value={typeof form.media_asset_id === "number" ? media.get(form.media_asset_id) ?? null : null}
                   onChange={(asset) => set("media_asset_id", asset?.id ?? null)} hint="Public credentials need a ready public image." />
-                <TextField label="Verification URL" value={text(form.verified_url)} onChange={(e) => set("verified_url", e.target.value)} />
+                <TextField label="Verification URL" value={text(form.verified_url)} error={errors.verified_url?.[0]} onChange={(e) => set("verified_url", e.target.value)} />
                 <Toggle id="exp-verified" label="Verified" checked={verified} hint="Unverified links are hidden from the public site."
                   onChange={(value) => set("verification_status", value ? "verified" : "unverified")} />
                 <SkillChips skills={skills} value={Array.isArray(form.skills) ? form.skills as number[] : []} onChange={(ids) => set("skills", ids)} />
@@ -292,15 +297,9 @@ function ExperienceBody({ id }: { id: string }) {
                 <TextArea label="Achievements (one per line)" value={lines(form.achievements)} onChange={(e) => set("achievements", toLines(e.target.value))} />
                 <TextField label="Verified URL" value={text(form.verified_url)} onChange={(e) => set("verified_url", e.target.value)} />
               </MoreOptions>}
-              <Select label="Status" value={text(form.status) || "draft"} onChange={(e) => set("status", e.target.value)}>
-                <option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></Select>
               <TextField label="Publish at (optional)" type="datetime-local" value={text(form.publish_local)} onChange={(e) => set("publish_local", e.target.value)} />
-              <div className="flex flex-wrap items-center gap-3">
-                <button type="submit" disabled={saving || !dirty} className="ds-button ds-button-primary">{saving ? "Saving…" : "Save entry"}</button>
-                <button type="button" disabled={saving} className="ds-button ds-button-secondary" onClick={() => void save(true)}>Publish</button>
-                {dirty && <span className="ds-muted text-sm">Unsaved changes</span>}
-              </div>
             </form>
+            </EditorShell>
           </section>
         </>}
     </div>
@@ -352,13 +351,12 @@ function SkillsTab({ profile, groups, skills, onChanged, onError }: {
       const members = skills.filter((skill) => (skill as Choice & { group?: number }).group === group.id);
       return <div key={group.id} className="grid gap-3 border-t border-[color:var(--border)] pt-4">
         <h3 className="font-semibold">{group.name}</h3>
-        <ul className="grid gap-2">{members.map((skill) => <li key={skill.id} className="flex flex-wrap items-center gap-3">
-          <span>{skill.name}</span>
-          <label className="ds-label flex items-center gap-2">Move to
-            <select className="ds-input" value={(skill as Choice & { group?: number }).group} onChange={(event) => void move(skill as Choice & { group?: number; revision?: number }, Number(event.target.value))}
-              aria-label={`Move ${skill.name} to a group`}>
-              {groups.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-            </select></label>
+        <ul className="grid gap-2">{members.map((skill) => <li key={skill.id} className="flex flex-wrap items-center gap-2">
+          <span className="mr-2">{skill.name}</span>
+          <span className="ds-muted text-sm">Move to:</span>
+          {groups.filter((option) => option.id !== group.id).map((option) => <button key={option.id} type="button" className="ds-button ds-button-secondary"
+            aria-label={`Move ${skill.name} to ${option.name}`} onClick={() => void move(skill as Choice & { group?: number; revision?: number }, option.id)}>{option.name}</button>)}
+          {groups.length < 2 && <span className="ds-muted text-sm">Add another group to move this skill.</span>}
         </li>)}</ul>
         <form onSubmit={(event) => void addSkill(group, event)} className="flex flex-wrap items-end gap-3">
           <TextField label={`Add a skill to ${group.name}`} value={skillName[group.id] ?? ""} onChange={(e) => setSkillName({ ...skillName, [group.id]: e.target.value })} />
