@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { getPublicSite } from "@/lib/public-site";
+import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
+import { clipDescription, getStructuredIdentity } from "@/lib/seo";
 import { Inter, Montserrat, Playfair_Display } from "next/font/google";
 import "./globals.css";
 
@@ -8,11 +11,31 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"], weight: ["40
 const montserrat = Montserrat({ variable: "--font-montserrat", subsets: ["latin"], weight: ["600", "700"], display: "swap", adjustFontFallback: true });
 const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"], weight: ["600"], display: "swap", adjustFontFallback: true });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: "Personal website",
-  description: "A personal website.",
-};
+/**
+ * Site-wide metadata from the published site and identity (cached). Titles and descriptions come from the owner's
+ * content; the fallbacks use only the display name and headline. Pages add their own title (the template adds the name).
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const site = optionalPublic(await readPublicOrUnavailable(getPublicSite()));
+  const identity = optionalPublic(await readPublicOrUnavailable(getStructuredIdentity()));
+  const name = site?.display_name || "Home";
+  const headline = site?.headline || "";
+  const description = clipDescription(identity?.description || [name, headline].filter(Boolean).join(" — "));
+  const verification: NonNullable<Metadata["verification"]> = {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    yandex: process.env.YANDEX_VERIFICATION || undefined,
+    other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
+  };
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+    title: { default: headline ? `${name} — ${headline}` : name, template: `%s | ${name}` },
+    description,
+    applicationName: name,
+    openGraph: { siteName: name, locale: "en_GB", type: "website" },
+    twitter: { card: "summary_large_image" },
+    verification,
+  };
+}
 
 // Light mode only for launch: the theme colour and colour scheme are fixed.
 export const viewport: Viewport = {

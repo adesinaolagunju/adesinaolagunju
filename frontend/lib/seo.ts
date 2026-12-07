@@ -74,3 +74,12 @@ export function personSchema(identity: Identity) {
       ({ "@type": "CreativeWork", name: item.title, url: canonical(item.path) })) } : {}),
   };
 }
+
+/** A description of at most `max` characters, cut at a word boundary (no ellipsis; the text is trimmed, never invented). */
+export function clipDescription(text: string, max = 160): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max + 1);
+  const space = cut.lastIndexOf(" ");
+  return (space > 0 ? cut.slice(0, space) : clean.slice(0, max)).replace(/[\s,;:.-]+$/, "");
+}
