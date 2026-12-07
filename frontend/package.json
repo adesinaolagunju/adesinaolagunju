@@ -15,6 +15,7 @@
     "test:unit:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "preflight:canonical": "node scripts/check-canonical-origin.mjs",
+    "preflight:deploy": "node scripts/check-deploy-env.mjs",
     "verify:launch": "node scripts/verify-production-launch.mjs",
     "gen:api": "node scripts/gen-api.mjs",
     "gen:api:check": "node scripts/gen-api.mjs --check",
