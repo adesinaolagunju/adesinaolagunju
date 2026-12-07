@@ -72,7 +72,7 @@ test.describe("insights, topics, tags, work and gallery", () => {
     expect((await request.get("/work")).status()).toBe(200);
     const study = await (await request.get("/work/fixture-project")).text();
     expect(study).toContain("Fixture project");
-    expect(study).toContain('href="/contact?type=web"');
+    expect(study).toContain('href="/contact?type=web_project"');
   });
 });
 
