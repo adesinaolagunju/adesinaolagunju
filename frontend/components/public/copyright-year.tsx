@@ -1,14 +1,11 @@
-"use client";
-
-import { useSyncExternalStore } from "react";
-
-const subscribe = () => () => {};
+import { cacheLife } from "next/cache";
 
 /**
- * The current year. Static pages cannot read the clock at build time, so the prerendered HTML has no year;
- * the browser fills it in on load (the year is absent without JavaScript).
+ * The current year, cached for about a day. It is part of the prerendered HTML, so the year shows without
+ * JavaScript and the page stays static.
  */
-export function CopyrightYear() {
-  const year = useSyncExternalStore(subscribe, () => String(new Date().getFullYear()), () => "");
-  return <span suppressHydrationWarning>{year}</span>;
+export async function CopyrightYear() {
+  "use cache";
+  cacheLife({ stale: 3600, revalidate: 86400, expire: 172800 });
+  return <>{new Date().getFullYear()}</>;
 }
