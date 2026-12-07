@@ -5,10 +5,20 @@ import { PUBLIC_TAGS } from "@/lib/public-tags";
 
 export type HomeImage = { url: string; alt: string; width: number; height: number; focal_x: number; focal_y: number };
 export type HomeCard = { title: string; slug: string; description: string; image: HomeImage | null };
+export type HomeProject = HomeCard & { work_type: string };
+export type HomeArticle = HomeCard & { published_at: string | null; reading_time: number };
+export type HomeInitiative = HomeCard & { stage: string };
 export type Homepage = { name: string; headline: string; bio: string; portrait: HomeImage | null;
-  projects: HomeCard[]; articles: HomeCard[]; photos: HomeCard[]; initiatives: HomeCard[]; programmes: HomeCard[];
+  projects: HomeProject[]; articles: HomeArticle[]; photos: HomeCard[]; initiatives: HomeInitiative[]; programmes: HomeCard[];
   milestones: { title: string; body: string; year?: number | null }[]; philosophy: { title: string; body: string } | null;
-  enquiry_url: string };
+  enquiry_url: string;
+  /** Up to three lines, verified facts only. */
+  brand_statement: string[];
+  /** Up to five verified facts. */
+  highlights: string[];
+  closing_invitation: string;
+  pillars: { title: string; body: string }[];
+};
 
 function validHomepage(value: unknown): value is Homepage {
   return isRecord(value) && typeof value.name === "string" && Array.isArray(value.projects) &&
