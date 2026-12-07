@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { getPublicSite } from "@/lib/public-site";
 import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
-import { clipDescription, feedAlternates, getStructuredIdentity } from "@/lib/seo";
+import { feedAlternates, getStructuredIdentity, routeDescription } from "@/lib/seo";
 import { Inter, Montserrat, Playfair_Display } from "next/font/google";
 import "./globals.css";
 
@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const identity = optionalPublic(await readPublicOrUnavailable(getStructuredIdentity()));
   const name = site?.display_name || "Home";
   const headline = site?.headline || "";
-  const description = clipDescription(identity?.description || [name, headline].filter(Boolean).join(" — "));
+  const description = routeDescription([identity?.description ?? "", headline], name);
   const verification: NonNullable<Metadata["verification"]> = {
     google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
     yandex: process.env.YANDEX_VERIFICATION || undefined,
