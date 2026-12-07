@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/public/breadcrumbs";
 import Link from "next/link";
 import { InsightsCard } from "@/components/public/insights-card";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
@@ -15,6 +16,7 @@ export async function TopicPage({ slug }: { slug: string }) {
   if (!topic) return <PublicNotFound parentHref="/insights" parentLabel="Insights" />;
   const articles = result.data.results.filter((article) => article.topic?.slug === slug);
   return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
+    <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Insights", href: "/insights" }, { label: topic.name }]} />
     <Link className="ds-link text-sm" href="/insights">← Insights</Link>
     <header className="insights-intro mt-10">
       <p className="ds-muted">Topic</p>
@@ -35,6 +37,7 @@ export async function TagPage({ slug }: { slug: string }) {
   if (!tag) return <PublicNotFound parentHref="/insights" parentLabel="Insights" />;
   const articles = result.data.results.filter((article) => article.tags.some((item) => item.slug === slug));
   return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
+    <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Insights", href: "/insights" }, { label: tag.name }]} />
     <Link className="ds-link text-sm" href="/insights">← Insights</Link>
     <header className="insights-intro mt-10">
       <p className="ds-muted">Tag</p>

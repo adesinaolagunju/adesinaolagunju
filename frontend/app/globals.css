@@ -671,3 +671,9 @@ h1, h2, h3, h4 { font-family: var(--font-heading); }
 .article-prose caption { caption-side: top; text-align: left; font-size: .9375rem; color: var(--muted); padding: 0 0 .5rem; }
 .home-section { padding-block: 2.5rem; }
 @media (min-width: 768px) { .home-section { padding-block: 4rem; } }
+
+/* Visible breadcrumbs (Phase 8a). Quiet text, the current page is not a link. */
+.breadcrumbs ol { list-style: none; padding: 0; margin: 0 0 1.25rem; display: flex; flex-wrap: wrap; gap: .25rem .5rem; font-size: .9375rem; color: var(--muted); }
+.breadcrumbs li + li::before { content: "/"; margin-right: .5rem; color: var(--line); }
+.breadcrumbs a { color: var(--green); text-decoration: underline; text-underline-offset: .2em; }
+.breadcrumbs [aria-current="page"] { color: var(--ink); }

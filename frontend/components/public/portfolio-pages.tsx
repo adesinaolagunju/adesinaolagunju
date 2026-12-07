@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/public/breadcrumbs";
 import Image from "next/image";
 import Link from "next/link";
 import { PortfolioGrid } from "@/components/public/portfolio-grid";
@@ -90,6 +91,7 @@ export async function CaseStudyPage({ slug }: { slug: string }) {
   const coverUrl = portfolioMediaUrl(project.cover?.url);
 
   return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
+    <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Work", href: "/work" }, { label: project.title }]} />
     <PortfolioNav />
     <article className="mt-10">
       <header className="portfolio-hero">

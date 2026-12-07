@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/public/breadcrumbs";
 import Image from "next/image";
 import Link from "next/link";
 import hljs from "highlight.js";
@@ -53,7 +54,8 @@ export async function ArticleDetail({ slug }: { slug: string }) {
   const canonical = typeof article.seo.canonical_url === "string" && article.seo.canonical_url
     ? article.seo.canonical_url : articleCanonical(article.slug);
   return <main id="main-content" tabIndex={-1} className="ds-container article-reading">
-    <ReadingProgress /><Link className="ds-link" href="/insights">← All articles</Link>
+    <ReadingProgress /><Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Insights", href: "/insights" }, { label: article.title }]} />
+    <Link className="ds-link" href="/insights">← All articles</Link><ReadingProgress /><Link className="ds-link" href="/insights">← All articles</Link>
     <article><header className="article-header"><p className="ds-muted text-sm">{article.topic ? <Link className="ds-link" href={`/topics/${encodeURIComponent(article.topic.slug)}`}>{article.topic.name}</Link> : null}</p><h1>{article.title}</h1>
       {article.subtitle && <p className="article-subtitle">{article.subtitle}</p>}
       <p className="article-byline">By {article.author}</p>

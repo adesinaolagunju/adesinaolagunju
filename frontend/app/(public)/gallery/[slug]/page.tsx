@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/public/breadcrumbs";
 import { publicName, routeDescription } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
@@ -50,6 +51,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     {url && <JsonLd value={{ "@context": "https://schema.org", "@type": "ImageObject",
       "@id": share, name: photo.title, contentUrl: url, description: photo.caption || photo.alt,
       width: photo.width, height: photo.height }} />}
+    <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Gallery", href: "/gallery" }, { label: photo.title }]} />
     <Link className="ds-link" href="/gallery">← Gallery</Link>
     <article className="gallery-detail"><h1>{photo.title}</h1>
       {url && <figure><Image src={url} alt={photo.alt} width={photo.width} height={photo.height} sizes="90vw" priority />

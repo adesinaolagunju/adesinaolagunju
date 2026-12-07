@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/public/breadcrumbs";
 import Link from "next/link";
 import { GalleryGrid } from "@/components/public/gallery-grid";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
@@ -13,6 +14,7 @@ export async function AlbumPage({ slug }: { slug: string }) {
   const { album, entries } = result.data;
   const coverUrl = portfolioMediaUrl(album.cover?.url);
   return <main id="main-content" tabIndex={-1} className="ds-container py-16">
+    <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Gallery", href: "/gallery" }, { label: album.name }]} />
     <Link className="ds-link" href="/gallery">← Gallery</Link>
     {coverUrl && album.cover && <Image sizes={"(min-width: 1200px) 1200px, 100vw"} src={coverUrl} alt={album.cover.alt} width={Math.min(album.cover.width, 1600)}
       height={Math.min(album.cover.height, 1000)} className="portfolio-image mt-6" priority />}
