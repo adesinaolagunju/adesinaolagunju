@@ -49,7 +49,7 @@ describe("runAudit", () => {
     const responses: Record<string, { status: number; body?: string; headers?: Record<string, string> }> = {
       [`${base}/sitemap.xml`]: { status: 200, body: `<sitemapindex><sitemap><loc>${base}/sitemaps/pages.xml</loc></sitemap></sitemapindex>` },
       [`${base}/sitemaps/pages.xml`]: { status: 200, body: `<urlset><url><loc>${URL_}</loc></url></urlset>` },
-      [URL_]: { status: 200, body: page({ body: '<h1>About</h1><a href="/missing">x</a><img src="/a.png" alt="x"/>' }) },
+      [URL_]: { status: 200, headers: { "content-type": "text/html; charset=utf-8" }, body: page({ body: '<h1>About</h1><a href="/missing">x</a><img src="/a.png" alt="x"/>' }) },
       [`${base}/opengraph-image`]: { status: 200, headers: { "content-type": "image/png" } },
       [`${base}/missing`]: { status: 404 },
     };
@@ -64,6 +64,17 @@ describe("runAudit", () => {
     expect(about.errors.join(" ")).toMatch(/broken internal links: https:\/\/owner\.example\/missing \(404\)/);
     expect(result.summary.errors).toBeGreaterThan(0);
     expect(markdownSummary(result)).toContain("Errors:");
+  });
+
+  it("checks a non-HTML sitemap entry (the résumé PDF) by status and type only", async () => {
+    const base = "https://owner.example";
+    const fetchImpl = async (url: string) => url === `${base}/sitemap.xml`
+      ? { status: 200, body: `<sitemapindex><sitemap><loc>${base}/sitemaps/pages.xml</loc></sitemap></sitemapindex>`, headers: { get: () => null } }
+      : url === `${base}/sitemaps/pages.xml` ? { status: 200, body: `<urlset><url><loc>${base}/resume.pdf</loc></url></urlset>`, headers: { get: () => null } }
+      : { status: 200, body: "%PDF-1.7", headers: { get: (name: string) => name === "content-type" ? "application/pdf" : null } };
+    const result = await runAudit(base, { fetchImpl });
+    expect(result.pages[0].errors).toEqual([]);
+    expect(result.pages[0].contentType).toBe("application/pdf");
   });
 
   it("flags a sitemap URL that does not return 200", async () => {

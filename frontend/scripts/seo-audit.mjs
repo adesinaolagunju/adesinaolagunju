@@ -75,7 +75,7 @@ export function auditHtml(html, url) {
 }
 
 /** Runs the audit against `base`. `fetchImpl` is injectable for tests. */
-export async function runAudit(base, { fetchImpl = get, log = () => {} } = {}) {
+export async function runAudit(base, { fetchImpl = get, log = () => {}, imageOrigin = null } = {}) {
   const origin = new URL(base).origin;
   const sitemapIndex = await fetchImpl(`${origin}/sitemap.xml`, { redirect: "follow" });
   const children = locs(sitemapIndex.body);
@@ -114,6 +114,13 @@ export async function runAudit(base, { fetchImpl = get, log = () => {} } = {}) {
         pages.push({ url, status: finalResponse.status, errors: [`status ${finalResponse.status} (expected 200)`], warnings: redirectWarnings });
         continue;
       }
+      const type = finalResponse.headers?.get?.("content-type") ?? "";
+      if (!type.startsWith("text/html")) {
+        // A non-HTML sitemap entry (the résumé PDF): its status and type are the whole check.
+        const kind = type.split(";")[0] || "none";
+        pages.push({ url, status: 200, contentType: kind, errors: kind === "none" ? ["no content type"] : [], warnings: redirectWarnings });
+        continue;
+      }
       const audit = auditHtml(finalResponse.body, url);
       const errors = [...audit.errors];
       const warnings = [...redirectWarnings, ...audit.warnings];
@@ -125,7 +132,10 @@ export async function runAudit(base, { fetchImpl = get, log = () => {} } = {}) {
       }
       if (!audit.ogImage) errors.push("no og:image");
       else {
-        const image = await fetchImpl(audit.ogImage, { redirect: "follow" });
+        // Local runs may fetch Cloudinary images through the fixture's image host (imageOrigin); the report keeps the real URL.
+        const imageUrl = imageOrigin && new URL(audit.ogImage).hostname === "res.cloudinary.com"
+          ? new URL(new URL(audit.ogImage).pathname + new URL(audit.ogImage).search, imageOrigin).href : audit.ogImage;
+        const image = await fetchImpl(imageUrl, { redirect: "follow" });
         const type = image.headers?.get?.("content-type") ?? "";
         if (image.status !== 200 || !type.startsWith("image/")) errors.push(`og:image ${audit.ogImage} is ${image.status} ${type}`);
       }
@@ -176,7 +186,9 @@ async function main() {
   if (!base) { console.error("Usage: npm run seo:audit -- --base <origin>"); process.exit(2); }
   const outIndex = args.indexOf("--out-dir");
   const outDir = resolve(outIndex >= 0 ? args[outIndex + 1] : join(fileURLToPath(new URL(".", import.meta.url)), "../../report/70-current-state-audit/assets/phase-8b"));
-  const result = await runAudit(base, { log: () => {} });
+  const imageIndex = args.indexOf("--image-origin");
+  const imageOrigin = imageIndex >= 0 ? args[imageIndex + 1] : null;
+  const result = await runAudit(base, { log: () => {}, imageOrigin });
   await mkdir(outDir, { recursive: true });
   await writeFile(join(outDir, "seo-audit.json"), JSON.stringify(result, null, 2) + "\n");
   await writeFile(join(outDir, "seo-audit.md"), markdownSummary(result));
