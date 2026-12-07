@@ -37,13 +37,13 @@ export function InsightsBrowser({ articles, topics, tags }: {
       <label className="ds-label">Search<input className="ds-input" type="search" value={search} placeholder="Title or excerpt"
         maxLength={150} onChange={(event) => setSearch(event.target.value)} /></label>
       <div className="portfolio-filter-row"><span className="portfolio-filter-label">Topic</span>
-        <button type="button" className={`portfolio-chip ${!topic ? "is-active" : ""}`} aria-pressed={!topic} onClick={() => setTopic("")}>All</button>
-        {topics.map((item) => <button key={item.slug} type="button" className={`portfolio-chip ${topic === item.slug ? "is-active" : ""}`}
+        <button type="button" className="portfolio-toggle" aria-pressed={!topic} onClick={() => setTopic("")}>All</button>
+        {topics.map((item) => <button key={item.slug} type="button" className="portfolio-toggle"
           aria-pressed={topic === item.slug} onClick={() => setTopic(item.slug)}>{item.name}</button>)}
       </div>
       <div className="portfolio-filter-row"><span className="portfolio-filter-label">Tag</span>
-        <button type="button" className={`portfolio-chip ${!tag ? "is-active" : ""}`} aria-pressed={!tag} onClick={() => setTag("")}>All</button>
-        {tags.map((item) => <button key={item.slug} type="button" className={`portfolio-chip ${tag === item.slug ? "is-active" : ""}`}
+        <button type="button" className="portfolio-toggle" aria-pressed={!tag} onClick={() => setTag("")}>All</button>
+        {tags.map((item) => <button key={item.slug} type="button" className="portfolio-toggle"
           aria-pressed={tag === item.slug} onClick={() => setTag(item.slug)}>{item.name}</button>)}
       </div>
       <nav aria-label="Topic pages" className="ds-muted mt-4 flex flex-wrap gap-4 text-sm">
@@ -52,6 +52,6 @@ export function InsightsBrowser({ articles, topics, tags }: {
     </section>
     <p className="ds-muted mt-6 text-sm" aria-live="polite">{visible.length} of {articles.length} published articles.</p>
     {visible.length === 0 ? <p className="ds-muted mt-10">No public articles match these filters.</p> :
-      <div className="writing-grid mt-6">{visible.map((article) => <InsightsCard key={article.slug} article={article} />)}</div>}
+      <ol className="insight-list mt-6">{visible.map((article) => <li key={article.slug}><InsightsCard article={article} /></li>)}</ol>}
   </>;
 }

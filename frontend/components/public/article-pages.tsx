@@ -13,7 +13,7 @@ function Card({ article, feature = false }: { article: Summary; feature?: boolea
   return <article className={`article-card${feature ? " article-card-feature" : ""}`}>
     {cover && article.cover && <Image src={cover} alt={article.cover.alt} width={article.cover.width}
       height={article.cover.height} sizes="(min-width: 800px) 40vw, 90vw" className="article-card-image" />}
-    <div><p className="article-kicker">{feature ? "Featured story · " : ""}{article.topic?.name}</p>
+    <div><p className="ds-muted text-sm">{feature ? "Featured story" : ""}{feature && article.topic ? ", " : ""}{article.topic?.name}</p>
       <h2><Link href={articleHref(article.slug)}>{article.title}</Link></h2>
       <p>{article.excerpt}</p><p className="ds-muted text-sm">{new Date(article.published_at).toLocaleDateString("en-GB", { timeZone: "UTC", dateStyle: "long" })} · {article.reading_time} min read</p>
     </div>
@@ -38,9 +38,10 @@ export async function ArticleDetail({ slug }: { slug: string }) {
     ? article.seo.canonical_url : articleCanonical(article.slug);
   return <main id="main-content" tabIndex={-1} className="ds-container article-reading">
     <ReadingProgress /><Link className="ds-link" href="/insights">← All articles</Link>
-    <article><header className="article-header"><p className="article-kicker">{article.topic ? <Link href={`/topics/${encodeURIComponent(article.topic.slug)}`}>{article.topic.name}</Link> : null}</p><h1>{article.title}</h1>
+    <article><header className="article-header"><p className="ds-muted text-sm">{article.topic ? <Link className="ds-link" href={`/topics/${encodeURIComponent(article.topic.slug)}`}>{article.topic.name}</Link> : null}</p><h1>{article.title}</h1>
       {article.subtitle && <p className="article-subtitle">{article.subtitle}</p>}
-      <p className="ds-muted">By {article.author} · <time dateTime={article.published_at}>{new Date(article.published_at).toLocaleDateString("en-GB", { timeZone: "UTC", dateStyle: "long" })}</time> · {article.reading_time} min read</p>
+      <p className="article-byline">By {article.author}</p>
+      <p className="ds-muted text-sm"><time dateTime={article.published_at}>{new Date(article.published_at).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })}</time>, {article.reading_time} min read</p>
       <CopyLink url={canonical} />
     </header>
     {cover && article.cover && <figure className="article-hero-image"><Image src={cover} alt={article.cover.alt} width={article.cover.width} height={article.cover.height} sizes="(min-width: 1200px) 900px, 100vw" priority />

@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+const noSubscribe = () => () => {};
+const canNativeShare = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
 
 export function ReadingProgress() {
   const [progress, setProgress] = useState(0);
@@ -21,8 +24,15 @@ export function ReadingProgress() {
 
 export function CopyLink({ url }: { url: string }) {
   const [status, setStatus] = useState("");
-  return <div><button type="button" className="ds-button ds-button-secondary" onClick={async () => {
-    try { await navigator.clipboard.writeText(url); setStatus("Link copied."); }
-    catch { setStatus("Copy the link from your address bar."); }
-  }}>Copy link</button><span role="status" className="ds-muted text-sm"> {status}</span></div>;
+  // The native share sheet exists only where the browser has one; there are no third-party scripts.
+  const shareable = useSyncExternalStore(noSubscribe, canNativeShare, () => false);
+  return <div className="article-share">
+    <button type="button" className="ds-button ds-button-secondary" onClick={async () => {
+      try { await navigator.clipboard.writeText(url); setStatus("Link copied."); }
+      catch { setStatus("Copy the link from your address bar."); }
+    }}>Copy link</button>
+    {shareable && <button type="button" className="ds-button ds-button-secondary" onClick={async () => {
+      try { await navigator.share({ url }); } catch { /* the reader cancelled the share sheet */ }
+    }}>Share</button>}
+    <span role="status" className="ds-muted text-sm">{status}</span></div>;
 }
