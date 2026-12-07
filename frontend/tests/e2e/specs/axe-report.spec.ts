@@ -22,6 +22,8 @@ type Finding = { impact: string; id: string; help: string; nodes: number };
 const findings: Record<string, { viewport: string; findings: Finding[] }[]> = {};
 
 async function scan(page: Page, route: string, viewport: string) {
+  // Scan the loaded page: Studio editors render their headings after the first data request.
+  await page.waitForLoadState("networkidle");
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]).analyze();
   (findings[route] ??= []).push({
     viewport,
