@@ -28,9 +28,12 @@ export function feedAlternates(siteName: string): Record<string, { title: string
 
 export function pageMetadata(title: string, path: string, description?: string): Metadata {
   const url = canonical(path);
+  // Every page links the default social image (1200x630). Pages that define their own openGraph object would
+  // otherwise drop the file-based image, so it is named explicitly here.
+  const image = { url: canonical("/opengraph-image"), width: 1200, height: 630, alt: title };
   return { title, ...(description ? { description } : {}), alternates: { canonical: url, types: feedAlternates("") },
-    openGraph: { type: "website", title, url, ...(description ? { description } : {}) },
-    twitter: { card: "summary", title, ...(description ? { description } : {}) } };
+    openGraph: { type: "website", title, url, images: [image], ...(description ? { description } : {}) },
+    twitter: { card: "summary_large_image", title, images: [image.url], ...(description ? { description } : {}) } };
 }
 
 type Identity = {

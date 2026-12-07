@@ -3,11 +3,20 @@ import { getHomepage } from "@/lib/public-home";
 import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 import { JsonLd } from "@/components/public/json-ld";
-import { canonical, getStructuredIdentity, pageMetadata } from "@/lib/seo";
+import { canonical, clipDescription, getStructuredIdentity, pageMetadata } from "@/lib/seo";
+import { getPublicSite } from "@/lib/public-site";
+import type { Metadata } from "next";
 
 export const instant = false;
 
-export function generateMetadata() { return pageMetadata("Home", "/"); }
+/** The home page uses the site title as an absolute title (the template is for other pages). */
+export async function generateMetadata(): Promise<Metadata> {
+  const site = optionalPublic(await readPublicOrUnavailable(getPublicSite()));
+  const name = site?.display_name || "Home";
+  const headline = site?.headline || "";
+  const metadata = pageMetadata(name, "/", clipDescription(site?.headline ? `${name} — ${site.headline}` : name));
+  return { ...metadata, title: { absolute: headline ? `${name} — ${headline}` : name } };
+}
 
 export default async function Home() {
   const result = await readPublicOrUnavailable(getHomepage());
