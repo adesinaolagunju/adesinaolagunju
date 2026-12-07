@@ -56,7 +56,7 @@ class PublicProfileSerializer(serializers.ModelSerializer):
 class ProfilePreviewSerializer(serializers.ModelSerializer):
     class Meta:
         model = SiteProfile
-        fields = ('id', 'slug', 'display_name', 'headline', 'bio', 'status', 'publish_at', 'revision')
+        fields = ('id', 'slug', 'display_name', 'headline', 'bio', 'brand_statement', 'highlights', 'closing_invitation', 'status', 'publish_at', 'revision')
         read_only_fields = fields
 
 

@@ -10,7 +10,7 @@ import { useStudioToast } from "@/components/admin/studio-shell";
 import type { MediaAsset } from "@/components/admin/media-library";
 import { studioRequest, StudioError } from "@/lib/studio-client";
 
-type Profile = { id: number; slug: string; display_name: string; headline: string; bio: string; status: string; revision: number;
+type Profile = { id: number; slug: string; display_name: string; headline: string; bio: string; brand_statement: string; highlights: string; closing_invitation: string; status: string; revision: number;
   portrait?: MediaAsset | null };
 type Kind = "chapter" | "milestone" | "philosophy" | "value" | "mission" | "vision" | "pillar" | "acknowledgement";
 type Section = { id: number; profile: number; kind: Kind; slug: string; title: string; body: string; position: number;
@@ -101,7 +101,8 @@ function ProfileEditor({ profile, onChanged }: { profile: Profile; onChanged: ()
 }
 
 function BasicsSection({ profile, onSaved, onConflict }: { profile: Profile; onSaved: (message: string) => void; onConflict: (unsaved: unknown) => void }) {
-  const [values, setValues] = useState({ display_name: profile.display_name, headline: profile.headline, bio: profile.bio, slug: profile.slug });
+  const [values, setValues] = useState({ display_name: profile.display_name, headline: profile.headline, bio: profile.bio, slug: profile.slug,
+    brand_statement: profile.brand_statement ?? "", highlights: profile.highlights ?? "", closing_invitation: profile.closing_invitation ?? "" });
   const [portrait, setPortrait] = useState<MediaAsset | null>(profile.portrait ?? null);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
@@ -109,7 +110,8 @@ function BasicsSection({ profile, onSaved, onConflict }: { profile: Profile; onS
     event.preventDefault();
     setBusy(true);
     try {
-      await studioRequest(`/api/studio/profiles/${profile.id}`, "PATCH", { display_name: values.display_name, headline: values.headline, bio: values.bio, expected_revision: profile.revision });
+      await studioRequest(`/api/studio/profiles/${profile.id}`, "PATCH", { display_name: values.display_name, headline: values.headline, bio: values.bio,
+        brand_statement: values.brand_statement, highlights: values.highlights, closing_invitation: values.closing_invitation, expected_revision: profile.revision });
       setErrors({});
       onSaved("Basics saved.");
     } catch (reason) {
@@ -133,6 +135,12 @@ function BasicsSection({ profile, onSaved, onConflict }: { profile: Profile; onS
       <TextField label="Display name" required maxLength={150} value={values.display_name} error={errors.display_name?.[0]} onChange={(event) => setValues({ ...values, display_name: event.target.value })} />
       <TextField label="Headline" maxLength={250} value={values.headline} error={errors.headline?.[0]} onChange={(event) => setValues({ ...values, headline: event.target.value })} />
       <TextArea label="Short bio" value={values.bio} error={errors.bio?.[0]} onChange={(event) => setValues({ ...values, bio: event.target.value })} />
+      <TextArea label="Brand statement" hint="Up to three short lines, one per row. Shown on the home page. Verified facts only; no invented numbers." value={values.brand_statement}
+        error={errors.brand_statement?.[0]} onChange={(event) => setValues({ ...values, brand_statement: event.target.value })} />
+      <TextArea label="Highlights" hint="Up to five verified facts, one per line. Shown as a short strip on the home page." value={values.highlights}
+        error={errors.highlights?.[0]} onChange={(event) => setValues({ ...values, highlights: event.target.value })} />
+      <TextField label="Closing invitation" hint="One line at the end of the home page. Leave empty for the default." maxLength={200} value={values.closing_invitation}
+        error={errors.closing_invitation?.[0]} onChange={(event) => setValues({ ...values, closing_invitation: event.target.value })} />
       <ImageField id="profile-portrait" label="Portrait" value={portrait} onChange={(asset) => void setPortraitAsset(asset)} error={errors.portrait?.[0]} />
       {errors.form && <p role="alert" className="text-sm text-red-700">{errors.form[0]}</p>}
       <div><button type="submit" className="ds-button ds-button-primary" disabled={busy}>{busy ? "Saving…" : "Save basics"}</button></div>
