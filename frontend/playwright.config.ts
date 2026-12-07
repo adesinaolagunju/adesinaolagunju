@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const port = 14200;
 const backendPort = 14201;
+const imagePort = 14203;
 const origin = `http://127.0.0.1:${port}`;
 const fixtureEnv = {
   BACKEND_URL: `http://127.0.0.1:${backendPort}`,
@@ -24,6 +25,9 @@ export default defineConfig({
   reporter: [["list"], ["html", { outputFolder: "./playwright-report", open: "never" }]],
   use: {
     baseURL: origin,
+    // Cloudinary-shaped image URLs resolve to the isolated image host (tests/e2e/image-host.mjs).
+    ignoreHTTPSErrors: true,
+    launchOptions: { args: [`--host-resolver-rules=MAP res.cloudinary.com 127.0.0.1:${imagePort}`] },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "off",
@@ -37,6 +41,13 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 30_000,
       env: { E2E_BACKEND_PORT: String(backendPort) },
+    },
+    {
+      command: "node tests/e2e/image-host.mjs",
+      url: `https://127.0.0.1:${imagePort}/health`,
+      ignoreHTTPSErrors: true,
+      reuseExistingServer: false,
+      timeout: 30_000,
     },
     {
       command: `npm run start -- -p ${port}`,
