@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- loosely typed audit results, used only by the unit tests */
 export declare const TITLE_MIN: number;
 export declare const DESCRIPTION_MIN: number;
 export declare const DESCRIPTION_MAX: number;
