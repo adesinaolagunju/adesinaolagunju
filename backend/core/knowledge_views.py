@@ -25,6 +25,8 @@ class DiscoveryRecordSerializer(serializers.Serializer):
     updated = serializers.DateTimeField()
     # The public cover (articles, case studies) or photo (gallery) image, for sitemap image entries; null otherwise.
     image = serializers.URLField(allow_null=True)
+    # The article's author, as its page shows it (full name, else username); null for other kinds.
+    author = serializers.CharField(allow_null=True)
 
 
 class DiscoveryProfileSerializer(serializers.Serializer):
@@ -90,7 +92,8 @@ class PublicDiscoveryView(APIView):
                 records.append({'id': f'{kind}:{row.pk}', 'kind': kind, 'title': row.title,
                                 'summary': summary[:4000], 'url': url,
                                 'published': row.publish_at, 'updated': row.updated_at,
-                                'image': record_image(kind, row)})
+                                'image': record_image(kind, row),
+                                'author': (row.author.get_full_name().strip() or row.author.username) if kind == 'article' else None})
         latest = max([profile.updated_at, settings_row.updated_at] + [record['updated'] for record in records])
         result = {'profile': DiscoveryProfileSerializer({'name': profile.display_name,
                   'headline': profile.headline, 'bio': profile.bio, 'url': urljoin(base, '/profile'),

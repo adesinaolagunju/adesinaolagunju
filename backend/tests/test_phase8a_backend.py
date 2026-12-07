@@ -57,3 +57,4 @@ class DiscoveryImageTests(TestCase):
         article = next(record for record in data['records'] if record['kind'] == 'article')
         self.assertIn('image', article)
         self.assertIsNone(article['image'])
+        self.assertEqual(article['author'], 'eight-a-discovery')
