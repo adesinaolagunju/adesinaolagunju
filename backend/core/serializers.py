@@ -66,8 +66,21 @@ class ProfileUpdateSerializer(serializers.Serializer):
     display_name = serializers.CharField(max_length=150, required=False)
     headline = serializers.CharField(max_length=250, allow_blank=True, required=False)
     bio = serializers.CharField(allow_blank=True, required=False)
+    brand_statement = serializers.CharField(max_length=600, allow_blank=True, required=False)
+    highlights = serializers.CharField(max_length=1200, allow_blank=True, required=False)
+    closing_invitation = serializers.CharField(max_length=200, allow_blank=True, required=False)
     status = serializers.ChoiceField(choices=SiteProfile.Status.choices, required=False)
     publish_at = serializers.DateTimeField(allow_null=True, required=False)
+
+    def validate_brand_statement(self, value):
+        if len([line for line in value.splitlines() if line.strip()]) > 3:
+            raise serializers.ValidationError('Use at most three lines for the brand statement.')
+        return value
+
+    def validate_highlights(self, value):
+        if len([line for line in value.splitlines() if line.strip()]) > 5:
+            raise serializers.ValidationError('Use at most five highlights, one per line.')
+        return value
 
 
 class PublicIdentityMediaSerializer(serializers.Serializer):

@@ -222,6 +222,10 @@ class SiteProfile(Publication, Slugged):
     display_name = models.CharField(max_length=150)
     headline = models.CharField(max_length=250, blank=True)
     bio = models.TextField(blank=True)
+    # Phase 7a: home page copy. Verified facts only; the Studio hints say so. Line limits are enforced by the serializer.
+    brand_statement = models.TextField(blank=True, max_length=600, help_text='One line per row, up to three rows.')
+    highlights = models.TextField(blank=True, max_length=1200, help_text='One verified fact per line, up to five.')
+    closing_invitation = models.CharField(max_length=200, blank=True)
 
 
 class SiteSettings(Publication):

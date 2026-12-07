@@ -26,6 +26,16 @@ class HomeCardSerializer(serializers.Serializer):
     image = HomeMediaSerializer(allow_null=True)
 
 
+class HomePillarSerializer(serializers.Serializer):
+    title = serializers.CharField()
+    body = serializers.CharField(allow_blank=True)
+
+
+class HomeArticleCardSerializer(HomeCardSerializer):
+    published_at = serializers.DateTimeField(allow_null=True)
+    reading_time = serializers.IntegerField()
+
+
 class HomeTextSerializer(serializers.Serializer):
     title = serializers.CharField()
     body = serializers.CharField(allow_blank=True)
@@ -38,13 +48,17 @@ class HomepageSerializer(serializers.Serializer):
     bio = serializers.CharField(allow_blank=True)
     portrait = HomeMediaSerializer(allow_null=True)
     projects = HomeCardSerializer(many=True)
-    articles = HomeCardSerializer(many=True)
+    articles = HomeArticleCardSerializer(many=True)
     photos = HomeCardSerializer(many=True)
     initiatives = HomeCardSerializer(many=True)
     programmes = HomeCardSerializer(many=True)
     milestones = HomeTextSerializer(many=True)
     philosophy = HomeTextSerializer(allow_null=True)
     enquiry_url = serializers.URLField(allow_blank=True)
+    brand_statement = serializers.ListField(child=serializers.CharField())
+    highlights = serializers.ListField(child=serializers.CharField())
+    closing_invitation = serializers.CharField(allow_blank=True)
+    pillars = HomePillarSerializer(many=True)
 
 
 def media(asset):
@@ -87,12 +101,18 @@ class PublicHomepageView(APIView):
             'name': profile.display_name, 'headline': profile.headline, 'bio': profile.bio,
             'portrait': media(portrait.asset) if portrait else None,
             'projects': [{'title': x.title, 'slug': x.slug, 'description': x.summary, 'image': covers.get(x.pk)} for x in projects],
-            'articles': [{'title': x.title, 'slug': x.slug, 'description': x.excerpt, 'image': media(x.cover)} for x in articles],
+            'articles': [{'title': x.title, 'slug': x.slug, 'description': x.excerpt, 'image': media(x.cover),
+                          'published_at': x.publish_at, 'reading_time': x.reading_time} for x in articles],
             'photos': [{'title': x.title, 'slug': x.slug, 'description': x.caption, 'image': media(x.asset)} for x in photos if media(x.asset)],
             'initiatives': [{'title': x.title, 'slug': x.slug, 'description': x.description, 'image': media(x.image)} for x in initiatives],
             'programmes': [{'title': x.title, 'slug': x.slug, 'description': x.description, 'image': media(x.image)} for x in programmes],
             'milestones': [{'title': x.title, 'body': x.body, 'year': x.year} for x in milestones],
             'philosophy': {'title': philosophy.title, 'body': philosophy.body} if philosophy else None,
             'enquiry_url': enquiry,
+            'brand_statement': [line.strip() for line in profile.brand_statement.splitlines() if line.strip()][:3],
+            'highlights': [line.strip() for line in profile.highlights.splitlines() if line.strip()][:5],
+            'closing_invitation': profile.closing_invitation,
+            'pillars': [{'title': x.title, 'body': x.body} for x in
+                        IdentitySection.public.filter(profile=profile, kind='pillar').order_by('position', 'id')[:3]],
         }
         return Response(HomepageSerializer(data).data, headers={'Cache-Control': 'no-store'})

@@ -57,7 +57,7 @@ def update_profile(*, profile_id, expected_revision, actor, changes):
     old_slug = profile.slug
     old_public = _visible(profile)
     for name, value in changes.items():
-        if name not in {'slug', 'display_name', 'headline', 'bio', 'status', 'publish_at'}:
+        if name not in {'slug', 'display_name', 'headline', 'bio', 'brand_statement', 'highlights', 'closing_invitation', 'status', 'publish_at'}:
             raise ValueError('Unsupported field.')
         setattr(profile, name, value)
     profile.revision += 1
