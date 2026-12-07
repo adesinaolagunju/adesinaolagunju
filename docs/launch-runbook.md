@@ -71,10 +71,22 @@ Vercel and Render deploy from the branch they are linked to, so check their sett
    - Cloudinary (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`), `RESEND_API_KEY`,
      `DEFAULT_FROM_EMAIL`, `CONTACT_RECEIVER_EMAIL`.
 3. Deploy. In Render, use **Manual Deploy → Deploy latest commit** (auto-deploy is off by design).
-4. Read the deploy log. The start command runs `python manage.py migrate --noinput` first, then gunicorn. You should see
-   the migrations applied (or "No migrations to apply" on a second deploy).
+4. **Before the first deploy with the new code**, open the Render **Shell** for the service and run the read-only
+   report from phase 4 (it writes nothing):
+
+   ```
+   python manage.py report_visibility_migration
+   python manage.py showmigrations core | tail -5
+   ```
+
+   Keep the counts it prints. Check them before you go on: count (a2) is the gallery entries that the migration demotes
+   to draft because they have no consent. If that number is more than you expect, stop and fix the consent data first.
+5. Deploy. The start command runs `python manage.py migrate --noinput` first, then gunicorn. You should see the
+   migrations applied (or "No migrations to apply" on a second deploy). Migrations `0028` (drops the newsletter data),
+   `0029` and `0030` run on this deploy: step 1 is your protection.
 
 **Check it worked:**
+- `python manage.py showmigrations core | tail -5` (in the Render Shell) shows `[X]` for the newest migrations.
 - `curl -s https://API_HOST/api/v1/health/ready` returns HTTP 200 (`curl -sI` shows the status line).
 - `curl -sI https://API_HOST/api/v1/health/ready` includes `x-robots-tag: noindex, nofollow`.
 - `curl -s https://API_HOST/robots.txt` prints `User-agent: *` and `Disallow: /`.
@@ -141,13 +153,23 @@ Then deploy a Preview (open a pull request, or use **Deployments → Redeploy** 
    ```
 
    Phase 7c missed the speed targets on mobile. Expect the same unless the client work has changed; the numbers are
-   the decision input, not a pass or fail for launch.
+   the decision input, not a pass or fail for launch. Gallery layout shift was once 0.177 in a 7c run: note it if it
+   shows again.
+6. Check the real images and the real content:
+   - Publish a real article **with a cover image**. Open its page in a browser, open the developer tools, and check
+     the cover's image address: it should be a `res.cloudinary.com` address with `f_auto` and `q_auto` in it.
+   - Share that article's address in a link preview tool (for example the Facebook Sharing Debugger or the LinkedIn
+     Post Inspector). The preview image should be the cover cropped to a wide 1200×630 card.
+   - Change an article's title in the Studio, reload the public page within a minute. The new title must show. This
+     checks the cache refresh (phase 4 unsure item 5 and phase 6 unsure item 1: the cache handler has not been seen on Vercel).
+   - Change one media item's visibility in the Studio (for example from public to private) and check the asset in the
+     Cloudinary console (phase 4 unsure item 1: the rename was only tested against mocks). Change it back.
 5. Enter real content in the Studio on the preview (your profile, one published article, one case study, one photo).
    Open the public pages on your phone and on a desktop browser. Read the text; click the navigation; check the
    images load.
 
 **Check it worked:** every smoke line passes; the SEO audit has no errors; the Studio saves and the public page shows
-the change within a minute.
+the change within a minute; the cover's address uses Cloudinary's transformations; the link preview shows the cover.
 
 **Undo:** delete the test content in the Studio. A preview deployment can be deleted in Vercel (*Deployments*).
 
@@ -237,12 +259,21 @@ see the alert, then resume it. Only do this when the site has no visitors.
 
 ## 10. After two to four weeks
 
+0. Run the Google Rich Results Test (search.google.com/test/rich-results) on `/about`, `/initiatives` and one case
+   study. Structured data for events, videos, courses and credentials appears only when you have published that data
+   (phase 8b unsure item 3). Fix any error it reports on the data, not in the code.
 1. Search Console: **Pages** (indexing) report. Expect "Crawled, currently not indexed" for a few pages early on; read
    the reasons before changing anything. **Core Web Vitals** report: look at the mobile numbers.
 2. Bing: **Sitemaps** and **Index Explorer**.
 3. Read the Render and Vercel logs for `public_read_unavailable` or `indexnow_failed` lines. A few are normal (the
    free Render API sleeps); a steady stream means the API needs a paid plan or a longer timeout.
-4. Consider HSTS preload (`SECURE_HSTS_PRELOAD` on Render) **only** after the domain is final and you accept that it
+4. The first real backend outage: if the Render API sleeps or fails, visit a few public pages. They must show the
+   outage message (not a blank page, not a 500). If a page stalls for more than a few seconds, record which one and
+   the time (phase 5 unsure item 3: prerendered gallery and portfolio pages were seen to stall during an outage in
+   testing). Tell the owner's assistant (or your developer) before changing timeouts.
+5. Check the llms-full size on your real archive: `curl -s https://YOUR-DOMAIN/llms-full.txt | wc -c` must be under
+   1500000. A file at the cap ends with `(truncated)` (phase 8b unsure item 9).
+6. Consider HSTS preload (`SECURE_HSTS_PRELOAD` on Render) **only** after the domain is final and you accept that it
    cannot be undone quickly.
 
 ---

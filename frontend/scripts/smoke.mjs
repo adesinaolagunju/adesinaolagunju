@@ -76,7 +76,7 @@ export async function runSmoke({ base, api, preview = false, bypass = "", fetchI
     const response = await get(url);
     record(`a published ${name} (${new URL(url).pathname}) is 200`, response.status === 200, `status ${response.status}`);
   }
-  for (const path of ["/llms.txt", "/llms-full.txt", "/feed.xml", "/feed.json", "/manifest.webmanifest", "/icon", "/apple-icon", "/opengraph-image"]) {
+  for (const path of ["/llms.txt", "/llms-full.txt", "/feed.xml", "/feed.json", "/manifest.webmanifest", "/icon", "/apple-icon", "/favicon.ico", "/opengraph-image"]) {
     const response = await get(`${origin}${path}`);
     record(`${path} is 200`, response.status === 200, `status ${response.status}`);
   }
