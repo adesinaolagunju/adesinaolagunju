@@ -19,7 +19,8 @@
     "verify:launch": "node scripts/verify-production-launch.mjs",
     "gen:api": "node scripts/gen-api.mjs",
     "gen:api:check": "node scripts/gen-api.mjs --check",
-    "seo:audit": "node scripts/seo-audit.mjs"
+    "seo:audit": "node scripts/seo-audit.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@tiptap/core": "^3.35.1",
