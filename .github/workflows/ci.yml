@@ -32,7 +32,7 @@ jobs:
     env:
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHON_DOTENV_DISABLED: "1"
-      SECRET_KEY: isolated-test-key
+      SECRET_KEY: phase9a-ci-synthetic-secret-key-0123456789-abcdefghijklmnop
       POSTGRES_TEST_URL: postgresql://postgres:phase29-isolated-only@127.0.0.1:5432/postgres
       TEST_DATABASE_NAME: test_phase29_ci
     steps:
@@ -65,12 +65,12 @@ jobs:
         env:
           DJANGO_SETTINGS_MODULE: config.settings
           DEBUG: "False"
-          SECRET_KEY: phase30-synthetic-secret-key-long-enough
+          SECRET_KEY: phase9a-ci-synthetic-secret-key-0123456789-abcdefghijklmnop
           DATABASE_URL: postgresql://placeholder:placeholder@127.0.0.1:5432/placeholder
           ALLOWED_HOSTS: api.staging.example.test
           CSRF_TRUSTED_ORIGINS: https://app.staging.example.test
-          JWT_SIGNING_KEY: phase30-synthetic-jwt-key-long-enough
-          INTERNAL_AUTH_SECRET: phase30-synthetic-internal-key-long-enough
+          JWT_SIGNING_KEY: phase9a-ci-synthetic-jwt-signing-key-0123456789-abcdefghijk
+          INTERNAL_AUTH_SECRET: phase9a-ci-synthetic-internal-auth-key-0123456789-abcdefgh
           TRUST_X_FORWARDED_PROTO: "True"
           SECURE_HSTS_INCLUDE_SUBDOMAINS: "True"
           ANALYTICS_ENABLED: "False"
@@ -100,12 +100,40 @@ jobs:
     defaults:
       run:
         working-directory: frontend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: phase29-isolated-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
+      # The fixture values for every backend variable (tests/e2e/fixture-env.mjs), explicit so no .env file applies.
       BACKEND_URL: http://127.0.0.1:14201
+      PUBLIC_BACKEND_URL: http://127.0.0.1:14201
+      PUBLIC_UPSTREAM_TIMEOUT_MS: "3000"
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:14200
       INTERNAL_AUTH_SECRET: phase29-isolated-only-secret-name
       SITE_PROFILE_SLUG: fixture
       CLOUDINARY_CLOUD_NAME: test-cloud
+      GOOGLE_SITE_VERIFICATION: ""
+      BING_SITE_VERIFICATION: ""
+      YANDEX_VERIFICATION: ""
+      INDEXNOW_KEY: ""
+      PREVIEW_NOINDEX: ""
+      # Used by gen:api:check (the Django schema export) against the service container above.
+      SECRET_KEY: phase9a-ci-synthetic-secret-key-0123456789-abcdefghijklmnop
+      DJANGO_SETTINGS_MODULE: config.postgres_test_settings
+      POSTGRES_TEST_URL: postgresql://postgres:phase29-isolated-only@127.0.0.1:5432/postgres
+      TEST_DATABASE_NAME: test_phase29_ci_frontend
+      PYTHON_DOTENV_DISABLED: "1"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -138,10 +166,6 @@ jobs:
       - name: Generated API types are up to date
         env:
           BACKEND_PYTHON: ${{ github.workspace }}/backend/venv/bin/python
-          DJANGO_SETTINGS_MODULE: config.postgres_test_settings
-          SECRET_KEY: isolated-test-key
-          POSTGRES_TEST_URL: postgresql://postgres@127.0.0.1:5432/postgres
-          PYTHON_DOTENV_DISABLED: "1"
         run: npm run gen:api:check
 
       - name: Typecheck
@@ -150,16 +174,35 @@ jobs:
       - name: Unit tests with coverage
         run: npm run test:unit:coverage
 
-      - name: Production build
-        # CI has no backend at build time: the prebuild guard is skipped here. Vercel builds wait for the backend.
+      - name: Production build with no backend (the prebuild guard is skipped, as on a sleeping backend)
         env:
           SKIP_BACKEND_WAIT: "1"
         run: npm run build
+
+      - name: Start the e2e fixture for the e2e build
+        run: |
+          node tests/e2e/fixture-backend.mjs > fixture.log 2>&1 &
+          node tests/e2e/image-host.mjs > image-host.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:14201/health > /dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:14201/health > /dev/null
+
+      - name: E2E production build against the fixture
+        env:
+          E2E_UNOPTIMIZED_IMAGES: "1"
+        run: npm run build:e2e
+
+      - name: Stop the fixture (the Playwright config starts its own)
+        if: always()
+        run: |
+          pkill -f fixture-backend.mjs || true
+          pkill -f image-host.mjs || true
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
       - name: End-to-end tests
+        env:
+          E2E_UNOPTIMIZED_IMAGES: "1"
         run: npm run test:e2e
 
       - name: Upload frontend evidence
