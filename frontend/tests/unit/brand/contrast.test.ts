@@ -35,13 +35,21 @@ describe("brand colour tokens", () => {
     });
   }
 
+  // Code blocks sit on a slightly darker paper (#F1F0EA) that is not a named token; the pairs used there are checked here.
+  const codePaper = "#F1F0EA";
+  for (const [label, colour] of [["ink", T.ink], ["green", T.green], ["muted", T.muted], ["navy", T.navy]] as const) {
+    it(`${label} code text on the code background is at least 4.5:1`, () => {
+      expect(contrast(colour, codePaper)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
   it("gold is never text on paper (it is about 1.8:1)", () => {
     expect(contrast(T.gold, T.paper)).toBeLessThan(3);
   });
 
   it("gold text only appears on navy, in the selectors allowed to use it", () => {
     // Every rule that sets gold as a text colour must be one of these navy-context selectors.
-    const allowed = [".home-eyebrow", ".home-story-link", ".home-quote .home-link", ".home-quote"];
+    const allowed = [".home-eyebrow", ".home-story-link", ".home-quote .home-link", ".home-quote", ".gallery-dialog-text a"];
     const goldText = [...css.matchAll(/([^{}]+)\{[^}]*?(?<![\w-])color:\s*(?:var\(--gold\)|var\(--brand-gold\)|#e5b45a)[^}]*\}/g)].map((match) => match[1].trim().split("\n").pop()!.trim());
     const offenders = goldText.filter((selector) => !allowed.some((item) => selector.includes(item)));
     expect(offenders).toEqual([]);
