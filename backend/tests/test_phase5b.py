@@ -75,7 +75,7 @@ class ServicePayloadTests(TestCase):
         self.assertEqual(item['summary'], 'Summary of the work.')
         self.assertEqual(item['deliverables'], ['Design', 'Build', 'Handover'])
         self.assertEqual(item['technologies'], ['Django', 'Next.js'])
-        self.assertEqual(item['related_projects'], [{'title': 'Public case', 'slug': 'public-case'}])
+        self.assertEqual(item['related_projects'], [{'title': 'Public case', 'slug': 'public-case', 'cover': None}])
         self.assertEqual(item['enquiry_type'], 'web_project')
         self.assertNotIn('Confidential', json.dumps(response.json()))
 
