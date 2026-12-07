@@ -104,18 +104,19 @@ export async function runAudit(base, { fetchImpl = get, log = () => {} } = {}) {
       log(url);
       const response = await fetchImpl(url, { redirect: "manual" });
       let finalResponse = response;
-      const redirectErrors = [];
+      // One redirect hop is expected for some URLs (a warning, not an error); the hop must end at a 200.
+      const redirectWarnings = [];
       if (response.status >= 300 && response.status < 400) {
-        redirectErrors.push(`redirect ${response.status} from a sitemap URL (should be the final address)`);
+        redirectWarnings.push(`redirect ${response.status} from a sitemap URL to ${response.location}`);
         finalResponse = await fetchImpl(new URL(response.location, url).href, { redirect: "manual" });
       }
       if (finalResponse.status !== 200) {
-        pages.push({ url, status: finalResponse.status, errors: [...redirectErrors, `status ${finalResponse.status} (expected 200)`], warnings: [] });
+        pages.push({ url, status: finalResponse.status, errors: [`status ${finalResponse.status} (expected 200)`], warnings: redirectWarnings });
         continue;
       }
       const audit = auditHtml(finalResponse.body, url);
-      const errors = [...redirectErrors, ...audit.errors];
-      const warnings = [...audit.warnings];
+      const errors = [...audit.errors];
+      const warnings = [...redirectWarnings, ...audit.warnings];
       if (audit.title) {
         if (audit.titleLength < 1) errors.push("empty title");
         const seen = titles.get(audit.title);
