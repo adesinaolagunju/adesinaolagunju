@@ -1,0 +1,12 @@
+{
+ "@context": "https://schema.org",
+ "@type": "Service",
+ "@id": "http://127.0.0.1:14200/services#fixture-service",
+ "url": "http://127.0.0.1:14200/services#fixture-service",
+ "name": "Fixture service",
+ "description": "Fixture service summary.",
+ "serviceType": "Web",
+ "provider": {
+  "@id": "http://127.0.0.1:14200/about#person"
+ }
+}

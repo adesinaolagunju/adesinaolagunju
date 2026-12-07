@@ -1,0 +1,22 @@
+{
+ "@context": "https://schema.org",
+ "@type": "ProfilePage",
+ "@id": "http://127.0.0.1:14200/about",
+ "url": "http://127.0.0.1:14200/about",
+ "mainEntity": {
+  "@type": "Person",
+  "@id": "http://127.0.0.1:14200/about#person",
+  "name": "Fixture author",
+  "url": "http://127.0.0.1:14200/about",
+  "description": "Fixture biography.",
+  "jobTitle": "Fixture headline",
+  "knowsAbout": [
+   "Essays"
+  ]
+ },
+ "dateModified": "2026-01-01T00:00:00Z",
+ "isPartOf": {
+  "@id": "http://127.0.0.1:14200/#website"
+ },
+ "inLanguage": "en-GB"
+}

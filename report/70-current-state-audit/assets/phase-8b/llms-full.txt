@@ -1,0 +1,72 @@
+# Fixture author
+
+> Fixture headline. Fixture biography.
+
+This site publishes the public work of Fixture author: case studies, articles, services, photographs and initiatives. Drafts, private items and confidential material are never included.
+
+## About
+
+URL: http://127.0.0.1:14200/about
+
+Fixture biography.
+
+### Fixture chapter
+
+Fixture chapter body.
+
+### Fixture milestone
+
+Fixture milestone body.
+
+### Fixture principle
+
+Fixture philosophy body.
+
+### Fixture pillar
+
+Fixture pillar description.
+
+## Experience
+
+URL: http://127.0.0.1:14200/experience
+
+## Fixture project
+
+URL: http://127.0.0.1:14200/work/fixture-project
+
+Fixture project summary.
+
+Problem: Fixture problem.
+
+Solution: Fixture solution.
+
+Architecture: Fixture architecture.
+
+Outcomes: Fixture outcomes.
+
+### How it was built
+
+Fixture section.
+
+## Service: Fixture service
+
+URL: http://127.0.0.1:14200/services#fixture-service
+
+Fixture service summary.
+
+Deliverables: Fixture design; Fixture build
+
+## Fixture article
+
+URL: http://127.0.0.1:14200/insights/fixture-article
+Published: 2020-01-01T00:00:00Z
+
+Fixture body.
+
+## Private image fixture article
+
+URL: http://127.0.0.1:14200/insights/private-image-fixture-article
+Published: 2020-01-01T00:00:00Z
+
+Fixture body.
+

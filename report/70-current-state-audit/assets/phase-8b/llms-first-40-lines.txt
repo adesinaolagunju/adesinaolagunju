@@ -1,0 +1,32 @@
+# Fixture author
+
+> Fixture headline. Fixture biography.
+
+This site publishes the public work of Fixture author: case studies, articles, services, photographs and initiatives. Drafts, private items and confidential material are never included.
+
+## About
+
+- [About](http://127.0.0.1:14200/about)
+- [Experience](http://127.0.0.1:14200/experience)
+- [Résumé (PDF)](http://127.0.0.1:14200/resume.pdf)
+
+## Work
+
+- [Fixture project](http://127.0.0.1:14200/work/fixture-project): Fixture project summary.
+
+## Services
+
+- [Fixture service](http://127.0.0.1:14200/services#fixture-service): Fixture service summary.
+
+## Insights
+
+- [Essays](http://127.0.0.1:14200/topics/essays): Fixture category
+- [Fixture article](http://127.0.0.1:14200/insights/fixture-article): Fixture excerpt.
+- [Private image fixture article](http://127.0.0.1:14200/insights/private-image-fixture-article): Fixture excerpt.
+
+## Optional
+
+- [Gallery](http://127.0.0.1:14200/gallery)
+- [Initiatives](http://127.0.0.1:14200/initiatives)
+- [Contact](http://127.0.0.1:14200/contact)
+- [RSS feed](http://127.0.0.1:14200/feed.xml)

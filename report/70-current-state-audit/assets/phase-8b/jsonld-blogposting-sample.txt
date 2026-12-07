@@ -1,0 +1,34 @@
+{
+ "@context": "https://schema.org",
+ "@type": "BlogPosting",
+ "@id": "http://127.0.0.1:14200/insights/fixture-article",
+ "url": "http://127.0.0.1:14200/insights/fixture-article",
+ "headline": "Fixture article",
+ "description": "Fixture excerpt.",
+ "image": {
+  "@type": "ImageObject",
+  "url": "http://127.0.0.1:14200/og/insights/fixture-article",
+  "width": 1200,
+  "height": 630
+ },
+ "datePublished": "2020-01-01T00:00:00Z",
+ "author": {
+  "@type": "Person",
+  "@id": "http://127.0.0.1:14200/about#person",
+  "name": "Fixture author",
+  "url": "http://127.0.0.1:14200/about"
+ },
+ "publisher": {
+  "@id": "http://127.0.0.1:14200/about#person"
+ },
+ "mainEntityOfPage": "http://127.0.0.1:14200/insights/fixture-article",
+ "articleSection": "Essays",
+ "keywords": [
+  "Fixture"
+ ],
+ "wordCount": 2,
+ "inLanguage": "en-GB",
+ "isPartOf": {
+  "@id": "http://127.0.0.1:14200/#website"
+ }
+}

@@ -1,0 +1,24 @@
+{
+ "@context": "https://schema.org",
+ "@type": "CreativeWork",
+ "@id": "http://127.0.0.1:14200/work/fixture-project",
+ "url": "http://127.0.0.1:14200/work/fixture-project",
+ "name": "Fixture project",
+ "description": "Fixture project summary.",
+ "image": {
+  "@type": "ImageObject",
+  "url": "http://127.0.0.1:14200/og/work/fixture-project",
+  "width": 1200,
+  "height": 630
+ },
+ "dateCreated": "2024",
+ "keywords": [
+  "Django"
+ ],
+ "creator": {
+  "@id": "http://127.0.0.1:14200/about#person"
+ },
+ "isPartOf": {
+  "@id": "http://127.0.0.1:14200/#website"
+ }
+}
