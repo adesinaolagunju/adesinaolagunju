@@ -1,9 +1,9 @@
-import { llmsDocument } from "@/lib/llms";
+import { llmsFullDocument } from "@/lib/llms";
 import { discoveryFailure, headers, readDiscovery } from "@/lib/discovery";
 
 export async function GET() {
   const read = await readDiscovery();
   if (!read.ok) return discoveryFailure(read, "Discovery unavailable");
-  return new Response(llmsDocument(read.data, true), {
+  return new Response(await llmsFullDocument(read.data), {
     headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
 }
