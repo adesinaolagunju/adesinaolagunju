@@ -9,20 +9,23 @@ export function CertificateGallery({ credentials }: { credentials: PublicCredent
   const [issuer, setIssuer] = useState("");
   const [skill, setSkill] = useState("");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [year, setYear] = useState("");
   const [active, setActive] = useState<PublicCredential | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
 
   const issuers = useMemo(() => [...new Set(credentials.map((item) => item.issuer ?? "").filter(Boolean))].sort(), [credentials]);
   const skills = useMemo(() => [...new Set(credentials.flatMap((item) => item.skills.map((entry) => entry.name)))].sort(), [credentials]);
+  const years = useMemo(() => [...new Set(credentials.map((item) => item.issued_year).filter((value): value is number => typeof value === "number"))].sort((a, b) => b - a), [credentials]);
   const visible = useMemo(() => credentials.filter((item) => {
     const text = `${item.title} ${item.issuer ?? ""} ${item.description}`.toLowerCase();
     if (query && !text.includes(query.toLowerCase().trim())) return false;
     if (issuer && item.issuer !== issuer) return false;
     if (skill && !item.skills.some((entry) => entry.name === skill)) return false;
     if (verifiedOnly && item.verification_status !== "verified") return false;
+    if (year && String(item.issued_year) !== year) return false;
     return true;
-  }), [credentials, issuer, query, skill, verifiedOnly]);
+  }), [credentials, issuer, query, skill, verifiedOnly, year]);
 
   function open(item: PublicCredential, event: React.MouseEvent<HTMLButtonElement>) {
     trigger.current = event.currentTarget;
@@ -47,6 +50,7 @@ export function CertificateGallery({ credentials }: { credentials: PublicCredent
       <label className="ds-label">Search certificates<input className="ds-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Title, issuer or description" /></label>
       <label className="ds-label">Issuer<select className="ds-input" value={issuer} onChange={(event) => setIssuer(event.target.value)}><option value="">All issuers</option>{issuers.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
       <label className="ds-label">Skill<select className="ds-input" value={skill} onChange={(event) => setSkill(event.target.value)}><option value="">All skills</option>{skills.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+      {years.length > 0 && <label className="ds-label">Year issued<select className="ds-input" value={year} onChange={(event) => setYear(event.target.value)}><option value="">All years</option>{years.map((value) => <option key={value} value={String(value)}>{value}</option>)}</select></label>}
       <label className="certificate-check"><input type="checkbox" checked={verifiedOnly} onChange={(event) => setVerifiedOnly(event.target.checked)} />Verified only</label>
     </div>
     <p aria-live="polite" className="ds-muted mt-4 text-sm">{visible.length} of {credentials.length} certificates shown</p>
