@@ -5,7 +5,7 @@ import { signIn } from "../helpers/studio";
 test("read, retry, reply, archive and restore an enquiry; the badge follows", async ({ page }) => {
   await signIn(page);
   await page.goto("/admin/inbox");
-  await expect(page.getByLabel("1 unread")).toBeVisible();
+  await expect(page.getByLabel("1 unread").first()).toBeVisible();
 
   await page.getByRole("button", { name: /Project enquiry/ }).click();
   await expect(page.getByLabel("1 unread")).toHaveCount(0);
@@ -22,5 +22,5 @@ test("read, retry, reply, archive and restore an enquiry; the badge follows", as
   await page.getByRole("button", { name: "All", exact: true }).click();
   await page.getByRole("button", { name: /Role question/ }).click();
   await page.getByRole("button", { name: "Mark unread", exact: true }).click();
-  await expect(page.getByLabel("1 unread")).toBeVisible();
+  await expect(page.getByLabel("1 unread").first()).toBeVisible();
 });
