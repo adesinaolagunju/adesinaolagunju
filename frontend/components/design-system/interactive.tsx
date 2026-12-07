@@ -1,12 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-
-export function Reveal({ children }: { children: ReactNode }) {
-  const reduced = useReducedMotion();
-  return <motion.div initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.25 }} >{children}</motion.div>;
-}
 
 export function Tabs({ items }: { items: { label: string; content: ReactNode }[] }) {
   const [active, setActive] = useState(0);
