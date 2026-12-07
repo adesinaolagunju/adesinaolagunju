@@ -52,7 +52,7 @@ export async function runSmoke({ base, api, preview = false, bypass = "", fetchI
   } else {
     const agents = (robots.body.match(/^User-agent:/gim) ?? []).length;
     record("production robots.txt names the crawlers", robots.response.status === 200 && agents >= 20
-      && CRAWLER_SAMPLE.every((name) => robots.body.includes(`User-agent: ${name}`)), `${agents} user-agent groups`);
+      && CRAWLER_SAMPLE.every((name) => new RegExp(`^User-agent:\\s*${name}\\s*$`, "im").test(robots.body)), `${agents} user-agent groups`);
     record("production robots.txt lists the sitemap", /^Sitemap:\s*https?:\/\//im.test(robots.body), "Sitemap line");
   }
 
