@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ConflictDialog } from "@/components/admin/ui/conflict-dialog";
 import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
 import { ImageField, MoreOptions, Select, SlugField, TextArea, TextField, Toggle } from "@/components/admin/ui/index";
-import { EditorialEditor } from "@/components/admin/editorial-editor";
-import { SiteSettingsPanel } from "@/components/admin/site-settings-panel";
+import { ContactDisplay } from "@/components/admin/contact/contact-display";
+import { InfluencesEditor } from "@/components/admin/influences/influences-editor";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import type { MediaAsset } from "@/components/admin/media-library";
 import { studioRequest, StudioError } from "@/lib/studio-client";
@@ -87,13 +87,13 @@ function ProfileEditor({ profile, onChanged }: { profile: Profile; onChanged: ()
       <section id="influences" aria-labelledby="influences-heading" className="scroll-mt-24 grid gap-4">
         <h2 id="influences-heading" className="text-2xl font-semibold">Influences</h2>
         <p className="ds-muted text-sm">Influence does not imply endorsement.</p>
-        <EditorialEditor fixedKind="influences" />
+        <InfluencesEditor />
       </section>
       <SocialLinks profileId={profile.id} onConflict={setConflict} />
       <section id="contact" aria-labelledby="contact-heading" className="scroll-mt-24 grid gap-4">
         <h2 id="contact-heading" className="text-2xl font-semibold">Contact &amp; display</h2>
         <p className="ds-muted text-sm">Public email, WhatsApp, location, what is shown on the site, and the résumé PDF.</p>
-        <SiteSettingsPanel profileId={String(profile.id)} otherDirty={false} />
+        <ContactDisplay profileId={String(profile.id)} />
       </section>
     </div>
     <ConflictDialog open={conflict !== null} unsaved={conflict} onReload={() => { setConflict(null); onChanged(); }} onClose={() => setConflict(null)} />

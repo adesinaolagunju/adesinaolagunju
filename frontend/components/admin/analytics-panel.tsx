@@ -3,7 +3,7 @@
 import { useDocumentTitle } from "@/components/shared/use-document-title";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Breadcrumbs, Card } from "@/components/design-system/primitives";
+import { Card } from "@/components/design-system/primitives";
 import { studioRequest } from "@/lib/studio-client";
 import type { AnalyticsOverview, AuditPage } from "@/lib/analytics";
 
@@ -60,7 +60,6 @@ export function AnalyticsPanel() {
   }, [range, pendingKey]);
 
   return <div className="space-y-8">
-    <Breadcrumbs items={[{ label: "Studio", href: "/admin/dashboard" }, { label: "Analytics and audit" }]} />
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div><p className="ds-muted text-xs font-bold uppercase tracking-widest">Insights</p><h1 className="mt-2 text-3xl font-semibold">Analytics and audit</h1>
         <p className="ds-muted mt-2">Aggregate counts from actual requests. No personal profiles or seeded metrics.</p></div>

@@ -10,7 +10,7 @@ import { ImageField, MoreOptions, Select, SlugField, TextArea, TextField, Toggle
 import { RichTextEditor, type AutosaveState } from "@/components/admin/rich-text-editor";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import type { MediaAsset } from "@/components/admin/media-library";
-import { useUnsavedChanges } from "@/components/admin/crud";
+import { useUnsavedGuard } from "@/components/admin/ui/editor-shell";
 import { loadMediaIndex } from "@/components/admin/media/media-index";
 import { StudioError, studioRequest } from "@/lib/studio-client";
 import { toLocalDateTime, toUtcDateTime } from "@/lib/dates";
@@ -72,7 +72,7 @@ function InsightsEditorBody({ id }: { id?: number }) {
   const [topicName, setTopicName] = useState("");
   const [topicError, setTopicError] = useState("");
   const dirty = loaded && JSON.stringify(form) !== initial;
-  useUnsavedChanges(dirty && !conflict);
+  useUnsavedGuard(dirty && !conflict);
 
   const body = useMemo<TiptapDocument>(() => {
     try { return parseDocument(form.body); } catch { return emptyDocument(); }

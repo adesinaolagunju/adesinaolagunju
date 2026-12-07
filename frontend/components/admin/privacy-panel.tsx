@@ -2,7 +2,7 @@
 
 import { useDocumentTitle } from "@/components/shared/use-document-title";
 import { useEffect, useState } from "react";
-import { Breadcrumbs, Card, Field } from "@/components/design-system/primitives";
+import { Card, Field } from "@/components/design-system/primitives";
 import { studioRequest } from "@/lib/studio-client";
 import type { PrivacySnapshot } from "@/lib/analytics";
 
@@ -39,7 +39,6 @@ export function PrivacyPanel() {
   }
 
   return <div className="space-y-8">
-    <Breadcrumbs items={[{ label: "Studio", href: "/admin/dashboard" }, { label: "Privacy" }]} />
     <header><p className="ds-muted text-xs font-bold uppercase tracking-widest">Configuration</p><h1 className="mt-2 text-3xl font-semibold">Privacy settings</h1>
       <p className="ds-muted mt-2">Controls the first-party aggregate analytics described by the public policy.</p></header>
     {error ? <Card><p role="alert">{error}</p><button className="ds-button ds-button-secondary mt-4" onClick={() => { setError(""); setAttempt((n) => n + 1); }}>Retry</button></Card> :

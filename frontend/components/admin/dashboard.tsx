@@ -11,7 +11,14 @@ type Attention = { kind: string; id: number | null; title: string; reason_code: 
 type AttentionData = { items: Attention[]; counts: Record<string, number> };
 type ProfileSummary = { id: number; display_name: string; status: string; revision: number };
 type Message = { id: number; subject: string; enquiry_type: string; status: string; created_at: string };
-type AuditRow = { id?: number; event?: string; entity_type?: string; created_at?: string; summary?: string };
+/** The audit endpoint returns { results: [{ id, actor_username, action, object_type, object_id, timestamp }] }. */
+type AuditRow = { id: string; actor_username: string; action: string; object_type: string; object_id: string; timestamp: string };
+
+/** "profile.updated" -> "Profile updated". */
+function describeAction(action: string): string {
+  const words = action.replace(/[._]+/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Edited";
+}
 
 const GROUP_TITLE: Record<string, string> = {
   site_offline: "Your site is offline",
@@ -123,8 +130,8 @@ export function Dashboard() {
 
     <section aria-labelledby="recent-edits" className="grid gap-3">
       <h2 id="recent-edits" className="text-xl font-semibold">Recently edited</h2>
-      {audit.length === 0 ? <p className="ds-muted">Nothing edited in the last 30 days.</p> : <ul className="grid gap-1 text-sm">{audit.map((row, index) => <li key={row.id ?? index}>
-        {row.summary ?? `${row.event ?? "Edited"} ${row.entity_type ?? ""}`} <span className="ds-muted">{row.created_at ? row.created_at.slice(0, 16).replace("T", " ") : ""}</span>
+      {audit.length === 0 ? <p className="ds-muted">Nothing edited in the last 30 days.</p> : <ul className="grid gap-1 text-sm">{audit.map((row) => <li key={row.id}>
+        {describeAction(row.action)} <span className="ds-muted">{row.object_type} {row.object_id} · {row.actor_username} · {row.timestamp ? new Date(row.timestamp).toLocaleString() : ""}</span>
       </li>)}</ul>}
     </section>
   </div>;
