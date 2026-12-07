@@ -66,13 +66,13 @@ Changes:
    on 5432 means the port mapping differs on the runner.
 3. Backend: `manage.py test` may take longer than the earlier local run (236 tests, about 1 minute locally); the job's
    default timeout is 6 hours, so this is only a note.
-4. Frontend: `Install backend dependencies for the schema export` needs Python 3.14 from `setup-python`. If that version
-   is not offered, the setup step fails; use 3.13 only with the Python version in `render.yaml` changed to match.
+4. Frontend and backend: both jobs use Python 3.14 from `setup-python`, matching `render.yaml` (`PYTHON_VERSION=3.14.4`).
+   If the runner does not offer 3.14, both setup steps fail together; the fix is to change the version in both places.
 5. Frontend: `Generated API types are up to date` depends on the schema export being identical on the runner. A diff
    means the generated types were not regenerated after a backend change.
-6. Frontend: the fixture starts in the background with `node ... &`. The health check loop must print nothing and exit
-   zero. If it does not, `fixture.log` (uploaded as an artifact on failure? no: only the evidence folder is uploaded) has
-   the error; add `fixture.log` to the artifact paths if you need it.
+6. Frontend: the fixture starts in the background (`node ... &`) and a health check waits for it. If that step fails,
+   the fixture's output is in `fixture.log` on the runner. The job uploads only `report/assets/phase-29`, so add
+   `frontend/fixture.log` and `frontend/image-host.log` to the upload step if you need them from a failed run.
 7. Frontend: `npx playwright install --with-deps chromium` needs the Ubuntu package mirror; a network failure here is
    not a code failure.
 8. Frontend: the Playwright config starts the fixture on port 14201. If a previous step left a fixture running, the
