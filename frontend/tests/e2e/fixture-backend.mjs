@@ -495,21 +495,22 @@ const backend = createServer(async (req, res) => {
     const records = [
       ...state.albums.filter((album) => isLive(album) && state.galleryEntries.some((entry) => entry.album === album.id && isLive(entry))).map((album) => ({
         id: `album-${album.id}`, kind: "album", title: album.name, summary: album.description, url: `${origin}/gallery/albums/${album.slug}`,
-        published: "2026-01-01T00:00:00Z", updated: "2026-01-01T00:00:00Z" })),
+        published: "2026-01-01T00:00:00Z", updated: "2026-01-01T00:00:00Z", image: null, author: null })),
       ...state.categories.filter((topic) => state.articles.some((item) => isLive(item) && item.category === topic.id)).map((topic) => ({
         id: `topic-${topic.id}`, kind: "topic", title: topic.name, summary: topic.description, url: `${origin}/topics/${topic.slug}`,
-        published: "2026-01-01T00:00:00Z", updated: "2026-01-01T00:00:00Z" })),
+        published: "2026-01-01T00:00:00Z", updated: "2026-01-01T00:00:00Z", image: null, author: null })),
       ...state.articles.filter((item) => isLive(item)).map((item) => ({
         id: `article-${item.id}`, kind: "article", title: item.title, summary: item.excerpt, url: `${origin}/insights/${item.slug}`,
-        published: item.publish_at ?? item.updated_at, updated: item.updated_at })),
+        published: item.publish_at ?? item.updated_at, updated: item.updated_at, image: null, author: "Fixture author" })),
       ...state.projects.filter((item) => isLive(item)).map((item) => ({
         id: `project-${item.id}`, kind: "project", title: item.title, summary: item.summary, url: `${origin}/work/${item.slug}`,
-        published: item.publish_at ?? "2026-01-01T00:00:00Z", updated: "2026-01-01T00:00:00Z" })),
+        published: item.publish_at ?? "2026-01-01T00:00:00Z", updated: "2026-01-01T00:00:00Z", image: null, author: null })),
       ...state.galleryEntries.filter((item) => isLive(item)).map((item) => ({
         id: `gallery-${item.id}`, kind: "gallery", title: item.title, summary: item.caption, url: `${origin}/gallery/${item.slug}`,
-        published: item.publish_at ?? "2026-01-01T00:00:00Z", updated: "2026-01-01T00:00:00Z" })),
+        published: item.publish_at ?? "2026-01-01T00:00:00Z", updated: "2026-01-01T00:00:00Z", image: null, author: null })),
     ];
-    return json(res, { profile: { name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", url: origin }, records });
+    const latest = [...records.map((record) => record.updated), "2026-01-01T00:00:00Z"].sort().pop();
+    return json(res, { profile: { name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", url: origin, updated: latest }, records });
   }
   if (pathname.startsWith("/api/v1/public/resume/fixture/pdf")) {
     if (!state.resumeEnabled) return json(res, { detail: "Not found." }, 404);
