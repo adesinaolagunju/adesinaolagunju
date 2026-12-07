@@ -4,9 +4,9 @@ import { connection } from "next/server";
 import { fetchPublic, isDeferred, isRecord, type Settled } from "@/lib/public-fetch";
 import { PUBLIC_TAGS } from "@/lib/public-tags";
 
-export type RecordItem = { id: string; kind: "article" | "project" | "gallery"; title: string;
-  summary: string; url: string; published: string; updated: string };
-export type Discovery = { profile: { name: string; headline: string; bio: string; url: string }; records: RecordItem[] };
+export type RecordItem = { id: string; kind: "article" | "project" | "gallery" | "topic" | "album"; title: string;
+  summary: string; url: string; published: string; updated: string; image: string | null };
+export type Discovery = { profile: { name: string; headline: string; bio: string; url: string; updated: string }; records: RecordItem[] };
 
 /**
  * Discovery feed of public records (sitemaps, feeds, llms). Cached; throws when the backend is

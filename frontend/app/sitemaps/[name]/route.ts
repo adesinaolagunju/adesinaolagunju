@@ -1,17 +1,27 @@
 import { canonical, siteOrigin } from "@/lib/seo";
 import { getPublicSite, NAVIGATION } from "@/lib/public-site";
 import { getPublicCareer } from "@/lib/public-career";
-import { discoveryFailure, headers, readDiscovery, xml } from "@/lib/discovery";
+import { discoveryFailure, headers, readDiscovery, xml, type RecordItem } from "@/lib/discovery";
 import { connection } from "next/server";
 import { isDeferred } from "@/lib/public-fetch";
 
+const NAMES = ["pages.xml", "articles.xml", "projects.xml", "gallery.xml"] as const;
+
 // Topics belong with the articles they group; albums with the photos they hold.
-const RECORD_KINDS: Record<string, string[]> = { "articles.xml": ["article", "topic"], "projects.xml": ["project"], "gallery.xml": ["gallery", "album"] };
+const RECORD_KINDS: Record<string, RecordItem["kind"][]> = {
+  "articles.xml": ["article", "topic"], "projects.xml": ["project"], "gallery.xml": ["gallery", "album"],
+};
+
+/** Each sitemap is prebuilt when the backend answers at build time; otherwise it is rendered on request (503 when nothing is cached). */
+export function generateStaticParams() {
+  return NAMES.map((name) => ({ name }));
+}
+
+type Entry = { url: string; updated: string; image: string | null };
 
 export async function GET(_request: Request, { params }: { params: Promise<{ name: string }> }) {
   const name = (await params).name;
-  if (!["pages.xml", "articles.xml", "projects.xml", "gallery.xml"].includes(name))
-    return new Response("Not found", { status: 404, headers });
+  if (!(NAMES as readonly string[]).includes(name)) return new Response("Not found", { status: 404, headers });
   const read = await readDiscovery();
   if (!read.ok) return discoveryFailure(read, "Discovery unavailable");
   let site;
@@ -32,14 +42,34 @@ export async function GET(_request: Request, { params }: { params: Promise<{ nam
     const career = await getPublicCareer();
     resumeEnabled = career.ok && career.data.navigation.includes("resume");
   } catch { /* not listed */ }
-  const entries = name === "pages.xml" ? ["/", ...NAVIGATION.filter((item) => navigation.includes(item.key)).map((item) => item.href),
-    ...(resumeEnabled ? ["/resume.pdf"] : [])]
-    .map((path) => ({ url: canonical(path), updated: "" })) :
-    read.data.records.filter((item) => RECORD_KINDS[name].includes(item.kind)).filter((item) => {
-      try { return new URL(item.url).origin === siteOrigin(); } catch { return false; }
-    });
+  const origin = siteOrigin();
+  // pages.xml is exactly the indexable pages: home, the navigation the owner shows, and the résumé when enabled.
+  // Its lastmod is the latest change to the site (settings, profile or any record), from the backend.
+  const pageUpdated = read.data.profile.updated;
+  const entries: Entry[] = name === "pages.xml"
+    ? ["/", ...NAVIGATION.filter((item) => navigation.includes(item.key)).map((item) => item.href),
+      ...(resumeEnabled ? ["/resume.pdf"] : [])]
+      .map((path) => ({ url: canonical(path), updated: pageUpdated, image: null }))
+    : read.data.records
+      .filter((item) => RECORD_KINDS[name].includes(item.kind))
+      .filter((item) => {
+        try { return new URL(item.url).origin === origin; } catch { return false; }
+      })
+      .map((item) => ({ url: item.url, updated: item.updated, image: item.image ? safeImage(item.image) : null }));
   const unique = new Map(entries.map((item) => [item.url, item]));
-  const items = [...unique.values()].map((item) => `<url><loc>${xml(item.url)}</loc>${item.updated ? `<lastmod>${xml(item.updated)}</lastmod>` : ""}</url>`).join("");
-  return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${items}</urlset>`,
+  const items = [...unique.values()].map((item) =>
+    `<url><loc>${xml(item.url)}</loc><lastmod>${xml(item.updated)}</lastmod>` +
+    (item.image ? `<image:image><image:loc>${xml(item.image)}</image:loc></image:image>` : "") + "</url>").join("");
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${items}</urlset>`,
     { headers: { ...headers, "Content-Type": "application/xml; charset=utf-8" } });
+}
+
+/** An image URL the sitemap may list: https only, and only the public media host. */
+function safeImage(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && parsed.hostname === "res.cloudinary.com" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
 }
