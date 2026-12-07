@@ -7,7 +7,7 @@ export type ProfessionalItem = {
   title: string; slug: string; description: string; start_date: string | null; end_date: string | null;
   public_url: string; image: { url: string; alt: string; width: number; height: number } | null;
   video_id: string; attachment_url: string | null; metric: { label: string; value: string } | null;
-  launch_date?: string | null; duration_weeks?: number | null; areas?: string[]; certificates?: string[];
+  launch_date?: string | null; duration_weeks?: number | null; areas?: string[]; certificates?: string[]; initiative?: { slug: string; title: string } | null;
   location?: string; outlet?: string; stage?: "active" | "experiment" | "future";
 };
 

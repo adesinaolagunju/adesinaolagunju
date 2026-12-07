@@ -51,12 +51,12 @@ export function pageMetadata(title: string, path: string, description?: string, 
 
 type Identity = {
   slug: string; name: string; headline: string; description: string; same_as: string[];
-  education: { name: string }[]; credentials: { name: string; issuer: string | null; slug: string }[];
+  education: { name: string }[]; credentials: { name: string; issuer: string | null; slug: string; url: string | null }[];
   works: { title: string; path: string }[];
   qualifications: { name: string; field: string }[];
   experience: { role: string; organization: string | null; current: boolean }[];
   initiatives: { title: string; path: string }[];
-  skills: string[]; portrait: string | null; contact_email?: string;
+  skills: string[]; portrait: string | null; contact_email?: string; location?: string;
 };
 
 /**
