@@ -22,7 +22,7 @@ export default async function Page() {
   return <main id="main-content" tabIndex={-1} className="ds-container py-16"><h1 className="text-4xl font-semibold">Gallery</h1>
     <p className="ds-muted mt-3">Published photographs and their stories.</p>
     {data.albums.length > 0 && <nav aria-label="Albums" className="mt-6">
-      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="gallery-albums">
         {data.albums.map((album) => {
           const cover = covers.get(album.slug);
           const url = portfolioMediaUrl(cover?.url);
@@ -30,7 +30,7 @@ export default async function Page() {
             <Link className="ds-link grid gap-2" href={`/gallery/albums/${encodeURIComponent(album.slug)}`}>
               {url && cover ? <Image sizes={"(min-width: 1200px) 320px, 50vw"} src={url} alt={cover.alt} width={Math.min(cover.width, 800)} height={Math.min(cover.height, 600)}
                 className="aspect-[4/3] w-full rounded object-cover" /> : null}
-              <span className="font-medium">{album.name}</span>
+              <span className="gallery-album-title">{album.name}</span>
             </Link>
           </li>;
         })}

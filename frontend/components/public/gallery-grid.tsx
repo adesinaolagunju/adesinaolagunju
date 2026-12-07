@@ -14,6 +14,17 @@ function media(value: string | null): string | null {
   } catch { return null; }
 }
 
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "12 March 2026", "March 2026" or "2026", from the precision the owner gave. Empty when undated. */
+export function photoDateLabel(item: GalleryPhoto): string {
+  if (!item.date_year) return "";
+  const month = item.date_month ? MONTHS[item.date_month - 1] : "";
+  if (item.date_precision === "day" && month && item.date_day) return `${item.date_day} ${month} ${item.date_year}`;
+  if (item.date_precision === "month" && month) return `${month} ${item.date_year}`;
+  return String(item.date_year);
+}
+
 export function GalleryGrid({ items }: { items: GalleryPhoto[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
@@ -44,8 +55,14 @@ export function GalleryGrid({ items }: { items: GalleryPhoto[] }) {
       onTouchEnd={(event) => { const distance = event.changedTouches[0].clientX - touch.current; if (Math.abs(distance) > 60) move(distance < 0 ? 1 : -1); }}>
       {current && <><div className="gallery-dialog-actions"><button type="button" onClick={() => move(-1)}>Previous</button>
         <button type="button" onClick={() => move(1)}>Next</button><button type="button" autoFocus onClick={() => dialog.current?.close()}>Close</button></div>
-        {currentUrl && <Image src={currentUrl} alt={current.alt} width={current.width} height={current.height} sizes="90vw" />}
-        <h2>{current.title}</h2><p>{current.caption}</p><Link className="ds-link" href={`/gallery/${encodeURIComponent(current.slug)}`}>Image story and share link</Link></>}
+        {currentUrl && <figure className="gallery-dialog-figure"><Image src={currentUrl} alt={current.alt} width={current.width} height={current.height} sizes="90vw" priority /></figure>}
+        <div className="gallery-dialog-text">
+          <h2>{current.title}</h2>
+          {current.caption && <p>{current.caption}</p>}
+          <p className="gallery-meta">{[photoDateLabel(current), current.location].filter(Boolean).join(", ")}</p>
+          {current.album && <p><Link className="ds-link" href={`/gallery/albums/${encodeURIComponent(current.album.slug)}`}>{current.album.name}</Link></p>}
+          <p><Link className="ds-link" href={`/gallery/${encodeURIComponent(current.slug)}`}>Image story and share link</Link></p>
+        </div></>}
     </dialog>
   </>;
 }
