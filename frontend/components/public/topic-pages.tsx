@@ -16,14 +16,14 @@ export async function TopicPage({ slug }: { slug: string }) {
   const articles = result.data.results.filter((article) => article.topic?.slug === slug);
   return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
     <Link className="ds-link text-sm" href="/insights">← Insights</Link>
-    <header className="portfolio-hero mt-10">
-      <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">Topic</p>
-      <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{topic.name}</h1>
-      {topic.description && <p className="editorial ds-muted mt-4 text-xl">{topic.description}</p>}
+    <header className="insights-intro mt-10">
+      <p className="ds-muted">Topic</p>
+      <h1 className="mt-3">{topic.name}</h1>
+      {topic.description && <p className="insights-intro-text mt-4">{topic.description}</p>}
       <p className="ds-muted mt-3 text-sm">{articles.length} published article{articles.length === 1 ? "" : "s"}.</p>
     </header>
     {articles.length === 0 ? <p className="ds-muted mt-10">No articles are published in this topic yet.</p> :
-      <div className="writing-grid mt-10">{articles.map((article) => <InsightsCard key={article.slug} article={article} />)}</div>}
+      <ol className="insight-list mt-10">{articles.map((article) => <li key={article.slug}><InsightsCard article={article} /></li>)}</ol>}
   </main>;
 }
 
@@ -36,12 +36,12 @@ export async function TagPage({ slug }: { slug: string }) {
   const articles = result.data.results.filter((article) => article.tags.some((item) => item.slug === slug));
   return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
     <Link className="ds-link text-sm" href="/insights">← Insights</Link>
-    <header className="portfolio-hero mt-10">
-      <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">Tag</p>
-      <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{tag.name}</h1>
+    <header className="insights-intro mt-10">
+      <p className="ds-muted">Tag</p>
+      <h1 className="mt-3">{tag.name}</h1>
       <p className="ds-muted mt-3 text-sm">{articles.length} published article{articles.length === 1 ? "" : "s"}.</p>
     </header>
     {articles.length === 0 ? <p className="ds-muted mt-10">No articles carry this tag yet.</p> :
-      <div className="writing-grid mt-10">{articles.map((article) => <InsightsCard key={article.slug} article={article} />)}</div>}
+      <ol className="insight-list mt-10">{articles.map((article) => <li key={article.slug}><InsightsCard article={article} /></li>)}</ol>}
   </main>;
 }

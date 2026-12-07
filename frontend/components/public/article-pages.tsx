@@ -4,7 +4,8 @@ import hljs from "highlight.js";
 import { CopyLink, ReadingProgress } from "./article-interactions";
 import { safeMediaUrl } from "@/lib/career";
 import { articleCanonical, getReadingArticle, type Summary } from "@/lib/public-articles";
-import { readPublicOrUnavailable } from "@/lib/public-fetch";
+import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
+import { getHomepage } from "@/lib/public-home";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 
 function articleHref(slug: string) { return `/insights/${encodeURIComponent(slug)}`; }
@@ -43,6 +44,12 @@ export async function ArticleDetail({ slug }: { slug: string }) {
   const article = result.data;
   const headings = article.headings as { level: number; text: string; id: string }[];
   const cover = safeMediaUrl(article.cover?.url);
+  // The author box uses the owner's portrait and headline from the cached homepage read (no extra request per article).
+  const authorHome = optionalPublic(await readPublicOrUnavailable(getHomepage()));
+  const portraitSrc = authorHome?.portrait ? safeMediaUrl(authorHome.portrait.url) : null;
+  const authorPortrait = portraitSrc && authorHome?.portrait
+    ? { src: portraitSrc, alt: authorHome.portrait.alt, width: Math.min(authorHome.portrait.width, 384), height: Math.min(authorHome.portrait.height, 480) }
+    : null;
   const canonical = typeof article.seo.canonical_url === "string" && article.seo.canonical_url
     ? article.seo.canonical_url : articleCanonical(article.slug);
   return <main id="main-content" tabIndex={-1} className="ds-container article-reading">
@@ -60,7 +67,15 @@ export async function ArticleDetail({ slug }: { slug: string }) {
       <div id="article-text" className="article-prose" dangerouslySetInnerHTML={{ __html: highlighted(article.safe_html) }} />
       {article.references.length > 0 && <section className="article-references"><h2>References</h2><ol>{article.references.map((r, i) =>
         <li key={i}>{r.url ? <a href={r.url} rel="noopener noreferrer" target="_blank">{r.label}</a> : r.label}{r.note && ` — ${r.note}`}</li>)}</ol></section>}
-      <aside className="article-author"><h2>About the author</h2><p>{article.author}</p></aside>
+      <aside className="article-author">
+        {authorPortrait && <Image src={authorPortrait.src} alt={authorPortrait.alt} width={authorPortrait.width} height={authorPortrait.height}
+          sizes="96px" className="article-author-portrait" />}
+        <div>
+          <h2>About the author</h2>
+          <p>{article.author}{authorHome?.headline ? `, ${authorHome.headline}` : ""}</p>
+          <Link className="ds-link" href="/about">More about me</Link>
+        </div>
+      </aside>
       <div className="article-tags">{article.tags.map((tag) => <Link key={tag.slug} href={`/tags/${encodeURIComponent(tag.slug)}`}>#{tag.name}</Link>)}</div>
     </div>{headings.length > 0 && <aside className="article-toc-desktop"><h2>On this page</h2><Toc headings={headings} /></aside>}</div>
     </article>

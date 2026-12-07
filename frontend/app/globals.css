@@ -650,3 +650,11 @@ h1, h2, h3, h4 { font-family: var(--font-heading); }
 .service-related-item a { grid-column: 2; }
 .service-related-image { grid-row: span 2; width: 100%; height: auto; }
 .service-related-item:not(:has(img)) a { grid-column: 1 / -1; }
+
+/* Topic and tag intros, article author box (Phase 7c). */
+.insights-intro { max-width: 68ch; display: grid; gap: .5rem; }
+.insights-intro h1 { font: 700 clamp(2.25rem, 5vw, 3.5rem)/1.1 var(--font-heading); letter-spacing: -.02em; color: var(--navy); }
+.insights-intro-text { font: 400 1.25rem/1.55 var(--font-body); color: var(--ink); }
+.article-author { display: grid; grid-template-columns: minmax(0, 96px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.article-author-portrait { width: 96px; height: auto; }
+.article-author p { margin-top: .25rem; line-height: 1.6; }
