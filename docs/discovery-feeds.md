@@ -18,4 +18,4 @@ Sources reviewed 29 November 2026:
 - [Anthropic crawler policy](https://support.anthropic.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler)
 - [Google common crawlers and Google-Extended](https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers)
 
-Validate feeds and crawler behavior in an isolated or approved environment before deployment. The local smoke test `frontend/scripts/verify-discovery.py` requires `DISCOVERY_TEST_ORIGIN` to point to a running localhost fixture stack. Robots exclusions are not a substitute for backend authorization or noindex metadata.
+Validate feeds and crawler behavior in an isolated or approved environment before deployment. The old discovery smoke script was removed in phase 9a; `npm run smoke` (phase 9a) checks the same endpoints against a real URL. Robots exclusions are not a substitute for backend authorization or noindex metadata.
