@@ -4,6 +4,7 @@ import { FOOTER_EXTRA_KEYS, HEADER_KEYS, NAVIGATION, type NavigationKey, type Pu
 import { Navigation } from "./navigation";
 import { SearchDialog } from "./search-dialog";
 import { AnalyticsBeacon } from "./analytics-beacon";
+import { CopyrightYear } from "./copyright-year";
 
 export function PublicShell({ site, children }: { site: PublicSite | null; children: ReactNode }) {
   const visible = (keys: NavigationKey[]) => keys.flatMap((key) => NAVIGATION.filter((item) => item.key === key && site?.navigation.includes(key)));
@@ -38,7 +39,7 @@ export function PublicShell({ site, children }: { site: PublicSite | null; child
           {site?.contact.email && <p><a href={`mailto:${site.contact.email}`}>{site.contact.email}</a></p>}
         </div>
       </div>
-      <p className="public-footer-copy ds-container">© {new Date().getFullYear()} {name}</p>
+      <p className="public-footer-copy ds-container">© <CopyrightYear /> {name}</p>
     </footer>
   </>;
 }
