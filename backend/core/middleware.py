@@ -30,4 +30,7 @@ class RequestIDMiddleware:
             code, message = errors[response.status_code]
             response = JsonResponse(error_body(code, message, request.request_id), status=response.status_code)
         response['X-Request-ID'] = str(request.request_id)
+        # The website is indexed, not the API: every API response (public JSON included) asks crawlers not to index it.
+        if request.path.startswith('/api/v1/'):
+            response['X-Robots-Tag'] = 'noindex, nofollow'
         return response
