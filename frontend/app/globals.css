@@ -613,3 +613,28 @@ h1, h2, h3, h4 { font-family: var(--font-heading); }
   .career-timeline > li { grid-template-columns: minmax(0, 1fr); padding-left: 1.25rem; }
   .career-timeline > li > * { grid-column: 1 !important; }
 }
+
+/* Initiatives stage badges (Phase 7b): the stage is text, and each stage has its own border style, so colour is not the signal. */
+.career-badge[data-stage="active"] { border-style: solid; border-width: 1.5px; font-weight: 600; }
+.career-badge[data-stage="experiment"] { border-style: dashed; border-width: 1.5px; font-weight: 600; }
+.career-badge[data-stage="future"] { border-style: dotted; border-width: 2px; font-weight: 600; }
+
+/* Privacy (Phase 7b): a reading layout, not a card grid. */
+.privacy-body { max-width: 68ch; display: grid; gap: 0; }
+.privacy-section { padding-block: 2rem; border-top: 1px solid var(--line); }
+.privacy-section h2 { font: 700 1.375rem/1.3 var(--font-heading); color: var(--navy); }
+.privacy-section p { line-height: 1.65; margin-top: .75rem; }
+.privacy-section ul { line-height: 1.65; }
+
+/* Search (Phase 7b): results as a reading list in the system type; the dialog uses the paper surface and 6px corners. */
+.search-page { padding-block: 3rem 5rem; max-width: 68ch; }
+.search-page h1 { font: 700 clamp(2rem, 4vw, 3rem)/1.15 var(--font-heading); color: var(--navy); letter-spacing: -.02em; }
+.search-group { margin-top: 2.5rem; border-top: 1px solid var(--line); padding-top: 1.5rem; }
+.search-group > h2 { font: 700 1.25rem/1.3 var(--font-heading); color: var(--navy); }
+.search-group ul { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 1.25rem; }
+.search-group h3 { font: 600 1.125rem/1.35 var(--font-heading); }
+.search-group h3 a { color: var(--navy); text-decoration: none; }
+.search-group h3 a:hover { text-decoration: underline; }
+.search-group p { line-height: 1.6; margin-top: .25rem; }
+.search-dialog { border-radius: 6px; background: var(--paper); color: var(--ink); border: 1px solid var(--line); }
+.search-dialog::backdrop { background: rgb(20 33 61 / .6); }
