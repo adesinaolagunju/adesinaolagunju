@@ -1,6 +1,8 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { after } from "next/server";
 import { revalidatePublicAfterWrite } from "./public-revalidation";
+import { indexNowTarget, submitIndexNow, urlsForWrite } from "./indexnow";
 
 const configuredTimeout = Number(process.env.STUDIO_UPSTREAM_TIMEOUT_MS);
 const studioTimeoutMs = Number.isFinite(configuredTimeout) && configuredTimeout >= 1000
@@ -12,14 +14,37 @@ export async function studioProxy(method: "GET" | "POST" | "PATCH" | "DELETE", p
   const secret = process.env.INTERNAL_AUTH_SECRET;
   if (!access) return new Response(null, { status: 401 });
   if (!secret) return null;
+  const base = new URL(path, process.env.BACKEND_URL ?? "http://localhost:8001");
+  const headers = { "X-Internal-Auth": secret, Authorization: `Bearer ${access}`, ...(body ? { "Content-Type": "application/json" } : {}) };
+  // IndexNow (only when configured for the production origin): a delete removes the item, so its URL is read first.
+  const indexNow = method !== "GET" ? indexNowTarget() : null;
+  let previous: unknown = null;
+  if (indexNow && method === "DELETE") {
+    try {
+      const current = await fetch(base, { method: "GET", headers, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000) });
+      if (current.ok) previous = await current.json().catch(() => null);
+    } catch { previous = null; }
+  }
   try {
-    const response = await fetch(new URL(path, process.env.BACKEND_URL ?? "http://localhost:8001"), {
+    const response = await fetch(base, {
       method,
-      headers: { "X-Internal-Auth": secret, Authorization: `Bearer ${access}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+      headers,
       ...(body ? { body: new Blob([new Uint8Array(body)]) } : {}),
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(timeout),
     });
-    if (method !== "GET" && response.ok) revalidatePublicAfterWrite(path);
+    if (method !== "GET" && response.ok) {
+      revalidatePublicAfterWrite(path);
+      if (indexNow) {
+        // After the response: the owner does not wait for the engines. A failure is logged and never thrown.
+        const copy = response.clone();
+        try {
+          after(async () => {
+            const payload = method === "DELETE" ? previous : await copy.json().catch(() => null);
+            await submitIndexNow(indexNow, urlsForWrite(path, payload, indexNow.origin));
+          });
+        } catch { /* no request scope (never on the Studio path) */ }
+      }
+    }
     return response;
   } catch { return null; }
 }

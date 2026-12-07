@@ -1,3 +1,4 @@
+import { isPreviewDeployment } from "@/lib/deployment";
 import type { MetadataRoute } from "next";
 
 // Every crawler the owner wants to read the public site, including AI crawlers and AI search agents.
@@ -31,7 +32,5 @@ export function robotsRules(preview: boolean, site: string | undefined): Metadat
 }
 
 export default function robots(): MetadataRoute.Robots {
-  const preview = ["1", "true", "yes", "on"].includes((process.env.PREVIEW_NOINDEX ?? "").toLowerCase())
-    || process.env.VERCEL_ENV === "preview";
-  return robotsRules(preview, process.env.NEXT_PUBLIC_SITE_URL);
+  return robotsRules(isPreviewDeployment(process.env), process.env.NEXT_PUBLIC_SITE_URL);
 }
