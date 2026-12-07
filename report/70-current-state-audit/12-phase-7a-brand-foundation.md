@@ -99,12 +99,12 @@ The fixture has no portrait image and no project images, so the screenshots show
 | --- | --- | --- |
 | Backend (`manage.py test tests`) | 218 OK | **224 OK** (+6 Phase 7a tests) |
 | Backend `check` / `makemigrations --check` | clean | clean |
-| Unit (vitest) | 97 pass | last full run: 107 pass, 3 fail (fixed afterwards; the two affected files, 6 tests, pass on re-run; no full re-run) |
+| Unit (vitest) | 97 pass | **110 pass** (21 files; full re-run after the fixes) |
 | E2E (Playwright, fresh fixture, production build) | 91 pass | **106 pass, 0 failed** |
 | Lint (eslint .) | 0 warnings | 0 warnings |
 | Typecheck | clean | clean |
 
-Notes on the counts: the 3 unit failures were in old tests (contact wording and the details menu); they were rewritten. A full unit re-run was not done after that fix, so the unit total is not confirmed at 110. The e2e count includes the accessibility and shell specs and excludes the removed details-menu test.
+Notes on the counts: the 3 unit failures were in old tests (contact wording and the details menu); they were rewritten. The full unit suite was re-run after that fix: 110 pass. The e2e count includes the accessibility and shell specs and excludes the removed details-menu test.
 
 ## Commits
 
