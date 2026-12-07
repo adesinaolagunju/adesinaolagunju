@@ -6,7 +6,11 @@ import { UpstreamUnavailableError } from "@/lib/public-fetch";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "Search", robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: "Search",
+  description: "Search the published writing, case studies and photographs on this site. Results are not indexed.",
+  robots: { index: false, follow: false },
+};
 
 const labels: Record<string, string> = {
   biography: "Biography", articles: "Articles", projects: "Projects", gallery: "Gallery",

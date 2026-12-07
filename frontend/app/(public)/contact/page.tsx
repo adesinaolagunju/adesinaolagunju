@@ -1,12 +1,15 @@
+import { pageMetadata, publicName, routeDescription } from "@/lib/seo";
 import { Suspense } from "react";
 import { ContactForm } from "@/components/public/contact-form";
 import { getPublicSite } from "@/lib/public-site";
 import { readPublicOrUnavailable } from "@/lib/public-fetch";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
-import { pageMetadata } from "@/lib/seo";
 export const instant = false;
 
-export function generateMetadata() { return pageMetadata("Contact", "/contact"); }
+export async function generateMetadata() {
+  const name = await publicName();
+  return pageMetadata("Contact", "/contact", routeDescription(["Get in touch with ", name + " about a project, a role, teaching or speaking."], name));
+}
 
 function ContactFormFallback() {
   return <p className="ds-muted">Loading the form…</p>;

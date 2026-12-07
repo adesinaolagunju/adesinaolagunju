@@ -1,3 +1,4 @@
+import { publicName, routeDescription } from "@/lib/seo";
 import { AlbumPage } from "@/components/public/album-pages";
 import { getGalleryAlbumMetadata, getGalleryAlbums } from "@/lib/public-gallery";
 import { readPublicOrUnavailable } from "@/lib/public-fetch";
@@ -19,7 +20,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const result = await getGalleryAlbumMetadata(slug);
   if (!result.ok) return "unavailable" in result ? { title: "Album" } : { title: "Album not found", robots: { index: false } };
   const { album } = result.data;
-  const metadata = pageMetadata(album.name, `/gallery/albums/${encodeURIComponent(slug)}`, album.description || undefined);
+  const name = await publicName();
+  const metadata = pageMetadata(album.name, `/gallery/albums/${encodeURIComponent(slug)}`, routeDescription([album.description, `Photographs in ${album.name} from ${name}.`], name));
   // The album cover is the link-preview image when there is one.
   if (!album.cover) return metadata;
   const images = [{ url: album.cover.url, width: album.cover.width, height: album.cover.height, alt: album.cover.alt }];

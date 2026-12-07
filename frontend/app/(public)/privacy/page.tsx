@@ -5,7 +5,11 @@ import { PublicNotFound, PublicUnavailable } from "@/components/public/public-st
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "Privacy", robots: { index: true, follow: true } };
+export const metadata: Metadata = {
+  title: "Privacy",
+  description: "How this site handles analytics, contact messages and administrative records, as configured by its owner.",
+  robots: { index: true, follow: true },
+};
 
 export default async function PrivacyPage() {
   const result = await readPublicOrUnavailable(getPrivacySnapshot());

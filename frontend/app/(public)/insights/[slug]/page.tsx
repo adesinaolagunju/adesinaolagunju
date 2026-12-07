@@ -1,3 +1,4 @@
+import { publicName, routeDescription } from "@/lib/seo";
 import type { Metadata } from "next";
 import { ArticleDetail } from "@/components/public/article-pages";
 import { articleCanonical, getArticleIndex, getReadingArticle, getReadingArticleMetadata } from "@/lib/public-articles";
@@ -27,7 +28,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const article = result.data;
   const seo = article.seo;
   const title = typeof seo.meta_title === "string" && seo.meta_title ? seo.meta_title : article.title;
-  const description = typeof seo.meta_description === "string" && seo.meta_description ? seo.meta_description : article.excerpt;
+  const name = await publicName();
+  const description = routeDescription([typeof seo.meta_description === "string" && seo.meta_description ? seo.meta_description : article.excerpt, `${article.title}, an article by ${article.author} on ${name}.`], name);
   const url = typeof seo.canonical_url === "string" && seo.canonical_url ? seo.canonical_url : articleCanonical(article.slug);
   const image = safeMediaUrl(article.cover?.url);
   return { title, description, alternates: { canonical: url },

@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { Metadata } from "next";
-import { fetchPublic, isRecord, type Settled, isDeferred } from "@/lib/public-fetch";
+import { fetchPublic, isRecord, optionalPublic, readPublicOrUnavailable, type Settled, isDeferred } from "@/lib/public-fetch";
 import { PUBLIC_TAGS } from "@/lib/public-tags";
 import { getPublicSite } from "./public-site";
 
@@ -94,4 +94,20 @@ export function clipDescription(text: string, max = 160): string {
   const cut = clean.slice(0, max + 1);
   const space = cut.lastIndexOf(" ");
   return (space > 0 ? cut.slice(0, space) : clean.slice(0, max)).replace(/[\s,;:.-]+$/, "");
+}
+
+/**
+ * A meta description of 70–160 characters built from the owner's data (`parts`), with the display name in a neutral
+ * sentence when the parts are short. Never invents facts: the fallback only says what the site publishes.
+ */
+export function routeDescription(parts: string[], name: string): string {
+  const base = parts.map((part) => part.replace(/\s+/g, " ").trim()).filter(Boolean).join(" ");
+  const padded = base.length >= 70 ? base : `${base} ${name} publishes this work and related details on this website.`.trim();
+  return clipDescription(padded.replace(/\s+/g, " ").trim(), 160);
+}
+
+/** The owner's display name from the published site (cached); a neutral word when no site is published. */
+export async function publicName(): Promise<string> {
+  const site = optionalPublic(await readPublicOrUnavailable(getPublicSite()));
+  return site?.display_name || "this site";
 }

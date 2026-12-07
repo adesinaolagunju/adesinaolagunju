@@ -1,9 +1,12 @@
+import { pageMetadata, publicName, routeDescription } from "@/lib/seo";
 import { ExperiencePage } from "@/components/public/career-pages";
-import { pageMetadata } from "@/lib/seo";
 
 export const instant = false;
 
-export function generateMetadata() { return pageMetadata("Experience", "/experience"); }
+export async function generateMetadata() {
+  const name = await publicName();
+  return pageMetadata("Experience", "/experience", routeDescription(["Roles, education, skills and verified credentials from ", name + " with the context behind each item."], name));
+}
 
 export default function Page() {
   return <ExperiencePage />;

@@ -1,12 +1,17 @@
 import { InsightsBrowser } from "@/components/public/insights-browser";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 import { getArticleIndex } from "@/lib/public-articles";
-import { readPublicOrUnavailable } from "@/lib/public-fetch";
-import { pageMetadata } from "@/lib/seo";
+import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
+import { pageMetadata, publicName, routeDescription } from "@/lib/seo";
 
 export const instant = false;
 
-export function generateMetadata() { return pageMetadata("Insights", "/insights"); }
+export async function generateMetadata() {
+  const name = await publicName();
+  const index = optionalPublic(await readPublicOrUnavailable(getArticleIndex())) ?? null;
+  const topics = (index?.topics ?? []).map((topic) => topic.name).slice(0, 6);
+  return pageMetadata("Insights", "/insights", routeDescription(["Essays and notes from", name + ".", topics.length ? "Topics: " + topics.join(", ") + "." : ""], name));
+}
 
 /** Every published article, newest first. Topic, tag and search filters run in the browser (no request parameters). */
 export default async function Page() {

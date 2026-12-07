@@ -5,11 +5,14 @@ import { PublicNotFound, PublicUnavailable } from "@/components/public/public-st
 import { getGalleryAlbums, getGalleryList } from "@/lib/public-gallery";
 import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
 import { portfolioMediaUrl } from "@/lib/portfolio";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, publicName, routeDescription } from "@/lib/seo";
 
 export const instant = false;
 
-export function generateMetadata() { return pageMetadata("Gallery", "/gallery"); }
+export async function generateMetadata() {
+  const name = await publicName();
+  return pageMetadata("Gallery", "/gallery", routeDescription(["Photographs and albums from", name + ",", "each with its own date, place and story."], name));
+}
 
 /** The gallery with album and year filters in the browser. No request parameters, so it prerenders. */
 export default async function Page() {

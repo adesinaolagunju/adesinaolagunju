@@ -1,3 +1,4 @@
+import { publicName, routeDescription } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { safeMediaUrl, formatPartial } from "@/lib/career";
@@ -25,7 +26,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!result.ok) return "unavailable" in result ? { title: "Photo" } : { title: "Photo not found", robots: { index: false } };
   const photo = result.data;
   const image = safeMediaUrl(photo.url);
-  return { ...pageMetadata(photo.title, `/gallery/${encodeURIComponent(slug)}`, photo.caption || photo.story),
+  const name = await publicName();
+  return { ...pageMetadata(photo.title, `/gallery/${encodeURIComponent(slug)}`, routeDescription([photo.caption, photo.story, photo.alt, `Photograph from ${name}.`], name)),
     ...(image ? { openGraph: { title: photo.title, url: canonical(`/gallery/${encodeURIComponent(slug)}`),
       images: [{ url: image, width: photo.width, height: photo.height, alt: photo.alt }] },
       twitter: { card: "summary_large_image" as const, title: photo.title, images: [image] } } : {}) };

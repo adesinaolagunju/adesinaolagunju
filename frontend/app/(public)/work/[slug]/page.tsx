@@ -1,3 +1,4 @@
+import { publicName, routeDescription } from "@/lib/seo";
 import type { Metadata } from "next";
 import { CaseStudyPage } from "@/components/public/portfolio-pages";
 import { getPublicPortfolio, getPublicProject, getPublicProjectMetadata } from "@/lib/public-portfolio";
@@ -23,7 +24,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const url = canonical(`/work/${encodeURIComponent(slug)}`);
   // The search fields, when set, replace the title and summary in the page metadata.
   const title = project.meta_title || project.title;
-  const description = project.meta_description || project.summary;
+  const name = await publicName();
+  const description = routeDescription([project.meta_description || project.summary, `Case study: ${project.title}, by ${name}.`], name);
   return { ...pageMetadata(title, `/work/${encodeURIComponent(slug)}`, description),
     ...(project.cover ? { openGraph: { title, description, url,
       images: [{ url: project.cover.url, width: project.cover.width, height: project.cover.height, alt: project.cover.alt }] },
