@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
+from .db_guard import check_local_database_host
 from .settings import *  # noqa: F403
 
 _test_url = os.environ.get('POSTGRES_TEST_URL', '') or os.environ.get('DATABASE_URL', '')
@@ -28,8 +29,8 @@ try:
 except (TypeError, ValueError):
     raise ImproperlyConfigured('POSTGRES_TEST_URL must be a valid PostgreSQL URL.') from None
 
-if _parsed.hostname not in ('localhost', '127.0.0.1', '::1'):
-    raise ImproperlyConfigured('Disposable PostgreSQL tests must use a loopback service.')
+# Refuse any non-local host before Django creates or drops a database (see config/db_guard.py).
+check_local_database_host(_parsed.hostname)
 
 _test_name = os.environ.get('TEST_DATABASE_NAME', '')
 if not _test_name.startswith('test_') or _test_name == _database['NAME']:

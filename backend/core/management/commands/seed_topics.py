@@ -6,8 +6,10 @@ Usage:
 
 Existing topics with the same slug are left untouched: name, description and status are not overwritten.
 """
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
+from config.db_guard import check_local_database_host
 from core.models import Category, SiteProfile
 
 TOPICS = [
@@ -58,6 +60,8 @@ class Command(BaseCommand):
         parser.add_argument('--profile-slug', default='', help='Profile to attach the topics to.')
 
     def handle(self, *args, **options):
+        # Development seed: refuse a non-local database before writing anything.
+        check_local_database_host(settings.DATABASES['default'].get('HOST'))
         profiles = SiteProfile.objects.all()
         if options['profile_slug']:
             profile = profiles.filter(slug=options['profile_slug']).first()

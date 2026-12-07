@@ -6,7 +6,10 @@ import sys
 
 def main():
     """Run administrative tasks."""
-    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
+    # Tests always use the test settings (they never read backend/.env and refuse non-local databases).
+    # The default for every other command is the normal settings module.
+    from config.db_guard import is_test_invocation
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.test_settings' if is_test_invocation() else 'config.settings')
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:

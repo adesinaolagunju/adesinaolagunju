@@ -18,9 +18,16 @@ import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
+from .db_guard import check_local_database_host, is_test_invocation
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / '.env')
+
+# Tests never read backend/.env: a developer's .env may point at a hosted database. Test contexts are
+# `manage.py test`, the test settings modules, and any run with PYTHON_DOTENV_DISABLED=1.
+TESTING = is_test_invocation() or os.environ.get('DJANGO_SETTINGS_MODULE', '').endswith(('test_settings', 'postgres_test_settings'))
+if os.environ.get('PYTHON_DOTENV_DISABLED') != '1' and not TESTING:
+    load_dotenv(BASE_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production
@@ -151,7 +158,8 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-DATABASE_URL = os.environ.get('DATABASE_URL', '')
+# In test contexts the disposable test URL wins over any DATABASE_URL (which may be hosted).
+DATABASE_URL = (os.environ.get('POSTGRES_TEST_URL', '') if TESTING else '') or os.environ.get('DATABASE_URL', '')
 if not DATABASE_URL:
     raise ImproperlyConfigured('DATABASE_URL is required. PostgreSQL is the only supported database.')
 try:
@@ -166,6 +174,9 @@ try:
     database = dj_database_url.parse(DATABASE_URL, conn_max_age=env_int('DATABASE_CONN_MAX_AGE', 0, 0, 3600))
 except (ValueError, TypeError):
     raise ImproperlyConfigured('DATABASE_URL must be a valid PostgreSQL URL.') from None
+if TESTING:
+    # Fail closed before any connection: tests may only use a loopback (or explicitly allowed) host.
+    check_local_database_host(parsed_database_url.hostname)
 if parsed_database_url.hostname not in ('localhost', '127.0.0.1', '::1'):
     if database.get('OPTIONS', {}).get('sslmode', 'require') not in ('require', 'verify-ca', 'verify-full'):
         raise ImproperlyConfigured('Hosted PostgreSQL requires SSL.')
