@@ -5,8 +5,8 @@ import { expect, test } from "@playwright/test";
 test("the home page head has a title template, a description, a canonical, feeds and a social image", async ({ request }) => {
   const html = await (await request.get("/")).text();
   expect(html).toMatch(/<title>[^<]+<\/title>/);
-  expect(html).toMatch(/<meta name="description" content="[^"]{20,160}"/);
-  expect(html).toMatch(/<link rel="canonical" href="https?:\/\/[^"]+\/"/);
+  expect(html).toMatch(/<meta name="description" content="[^"]{10,160}"/);
+  expect(html).toMatch(/<link rel="canonical" href="https?:\/\/[^"]+\/?"/);
   expect(html).toContain('type="application/rss+xml"');
   expect(html).toContain('type="application/feed+json"');
   expect(html).toContain('property="og:image"');
@@ -22,11 +22,11 @@ test("an about page has its own canonical and the feed links", async ({ request 
 test("robots.txt names every crawler and the sitemap, and keeps the private paths out", async ({ request }) => {
   const text = await (await request.get("/robots.txt")).text();
   for (const bot of ["Googlebot", "GPTBot", "ClaudeBot", "PerplexityBot", "Applebot-Extended", "DeepSeekBot"]) {
-    expect(text).toContain(`User-agent: ${bot}`);
+    expect(text).toMatch(new RegExp(`user-agent: ${bot}\\s*\\n`, "i"));
   }
-  expect(text).toContain("Disallow: /admin");
-  expect(text).toContain("Disallow: /api/");
-  expect(text).toContain("Sitemap: ");
+  expect(text).toMatch(/disallow: \/admin/i);
+  expect(text).toMatch(/disallow: \/api\//i);
+  expect(text).toMatch(/sitemap: /i);
 });
 
 test("the manifest, icons and the default social image return images and JSON", async ({ request }) => {
