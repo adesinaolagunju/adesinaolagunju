@@ -1,3 +1,4 @@
+from django.http import JsonResponse
 import logging
 
 from django.db import connection
@@ -15,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 def root(request):
-    return HttpResponse('Welcome to Adesina Olagunju Personal Brand', content_type='text/plain; charset=utf-8')
+    return JsonResponse({'status': 'ok'})
 
 
 def touch_database():

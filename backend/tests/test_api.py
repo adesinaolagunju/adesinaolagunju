@@ -22,11 +22,11 @@ class HealthAPITests(SimpleTestCase):
             SimpleNamespace(user=SimpleNamespace(is_authenticated=True, is_active=False, is_superuser=True)), None,
         ))
 
-    def test_root_returns_welcome_text(self):
+    def test_root_is_a_neutral_json_status(self):
         response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.content.decode(), 'Welcome to Adesina Olagunju Personal Brand')
-        self.assertTrue(response['Content-Type'].startswith('text/plain'))
+        self.assertEqual(response.json(), {'status': 'ok'})
+        self.assertNotIn('Personal', response.content.decode())
 
     @patch('core.views.connection')
     def test_liveness_and_request_id(self, connection):
