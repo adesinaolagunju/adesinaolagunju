@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = routeDescription([typeof seo.meta_description === "string" && seo.meta_description ? seo.meta_description : article.excerpt, `${article.title}, an article by ${article.author} on ${name}.`], name);
   const url = typeof seo.canonical_url === "string" && seo.canonical_url ? seo.canonical_url : articleCanonical(article.slug);
   const coverUrl = safeMediaUrl(article.cover?.url);
-  const image = coverUrl && article.cover ? coverImage(coverUrl, article.cover.alt) : cardImage(`/insights/${encodeURIComponent(article.slug)}`, title);
+  const image = coverUrl && article.cover ? coverImage(coverUrl, article.cover.alt) : cardImage("insights", article.slug, title);
   return { title, description, alternates: { canonical: url, types: feedAlternates("") },
     openGraph: { type: "article", title, description, url, images: [image], publishedTime: article.published_at ?? undefined,
       modifiedTime: articleUpdatedAt(article) ?? undefined, authors: [article.author], section: article.topic?.name, tags: article.tags.map((tag) => tag.name) },

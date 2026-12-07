@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { getPublicSite } from "@/lib/public-site";
-import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
-import { feedAlternates, getStructuredIdentity, routeDescription } from "@/lib/seo";
+import { feedAlternates, rootIdentity, routeDescription } from "@/lib/seo";
 import { Inter, Montserrat, Playfair_Display } from "next/font/google";
 import "./globals.css";
 
@@ -16,11 +14,11 @@ const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["lati
  * content; the fallbacks use only the display name and headline. Pages add their own title (the template adds the name).
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const site = optionalPublic(await readPublicOrUnavailable(getPublicSite()));
-  const identity = optionalPublic(await readPublicOrUnavailable(getStructuredIdentity()));
-  const name = site?.display_name || "Home";
-  const headline = site?.headline || "";
-  const description = routeDescription([identity?.description ?? "", headline], name);
+  // The root metadata's own cached read (see rootIdentity). A failure falls back to the neutral name.
+  const source = await rootIdentity().catch(() => null);
+  const name = source?.name || "Home";
+  const headline = source?.headline || "";
+  const description = routeDescription([source?.description ?? "", headline], name);
   const verification: NonNullable<Metadata["verification"]> = {
     google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
     yandex: process.env.YANDEX_VERIFICATION || undefined,

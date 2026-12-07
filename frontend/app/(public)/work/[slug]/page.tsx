@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const name = await publicName();
   const path = `/work/${encodeURIComponent(slug)}`;
   const description = routeDescription([project.meta_description || project.summary, `Case study: ${project.title}, by ${name}.`], name);
-  const image = project.cover ? coverImage(project.cover.url, project.cover.alt) : cardImage(path, title);
+  const image = project.cover ? coverImage(project.cover.url, project.cover.alt) : cardImage("work", slug, title);
   return pageMetadata(title, path, description, image);
 }
 

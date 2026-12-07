@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { album } = result.data;
   const name = await publicName();
   const path = `/gallery/albums/${encodeURIComponent(slug)}`;
-  const image = album.cover ? coverImage(album.cover.url, album.cover.alt) : cardImage(path, album.name);
+  const image = album.cover ? coverImage(album.cover.url, album.cover.alt) : cardImage("albums", slug, album.name);
   return pageMetadata(album.name, path, routeDescription([album.description, `Photographs in ${album.name} from ${name}.`], name), image);
 }
 

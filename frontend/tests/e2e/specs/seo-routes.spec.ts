@@ -106,3 +106,14 @@ test("/favicon.ico returns the generated icon", async ({ request }) => {
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toContain("image/png");
 });
+
+test("every social image a page names is served (fetched, image/png)", async ({ request }) => {
+  for (const route of ["/", "/about", "/work/fixture-project", "/insights/fixture-article", "/topics/essays", "/gallery/albums/fixture-album"]) {
+    const html = await (await request.get(route)).text();
+    const image = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1];
+    expect(image, route).toBeTruthy();
+    const response = await request.get(new URL(image as string).pathname);
+    expect(response.status(), `${route} -> ${image}`).toBe(200);
+    expect(response.headers()["content-type"], image).toContain("image/png");
+  }
+});

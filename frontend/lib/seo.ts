@@ -34,9 +34,9 @@ export function coverImage(url: string, alt: string): SocialImage {
   return { url: cloudinaryCropUrl(url), width: 1200, height: 630, alt };
 }
 
-/** The generated card of a route segment (its opengraph-image route). */
-export function cardImage(path: string, alt: string): SocialImage {
-  return { url: canonical(`${path}/opengraph-image`), width: 1200, height: 630, alt };
+/** The generated card of an item with no cover: /og/<kind>/<slug> (see app/og). */
+export function cardImage(kind: "insights" | "work" | "albums" | "topics", slug: string, alt: string): SocialImage {
+  return { url: canonical(`/og/${kind}/${encodeURIComponent(slug)}`), width: 1200, height: 630, alt };
 }
 
 export function pageMetadata(title: string, path: string, description?: string, image?: SocialImage): Metadata {
@@ -58,6 +58,30 @@ type Identity = {
   initiatives: { title: string; path: string }[];
   skills: string[]; portrait: string | null; contact_email?: string;
 };
+
+/**
+ * The name, headline and bio for the root layout's metadata. A separate cached read so that a deferred build
+ * result (backend asleep) is cached as briefly-valid data, not as uncached data, which would block prerendering
+ * of /_not-found. Returns null when nothing is published or the backend cannot answer.
+ */
+export async function rootIdentity(): Promise<{ name: string; headline: string; description: string } | null> {
+  "use cache";
+  cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.identity, PUBLIC_TAGS.site);
+  const slug = process.env.SITE_PROFILE_SLUG ?? "";
+  if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) {
+    cacheLife("public");
+    return null;
+  }
+  const result = await fetchPublic(`/api/v1/public/structured-identity/${encodeURIComponent(slug)}`,
+    (value): value is Identity => isRecord(value) && typeof value.name === "string");
+  if (isDeferred(result)) {
+    cacheLife({ stale: 60, revalidate: 60, expire: 300 });
+    return null;
+  }
+  cacheLife("public");
+  if (!result.ok) return null;
+  return { name: result.data.name, headline: result.data.headline ?? "", description: result.data.description ?? "" };
+}
 
 /** Structured identity for JSON-LD. Cached with the site; notFound when no site is published. */
 export async function getStructuredIdentity(): Promise<Settled<Identity>> {
