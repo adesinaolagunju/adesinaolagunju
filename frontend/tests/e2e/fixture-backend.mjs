@@ -22,6 +22,7 @@ const state = {
     { id: 5, profile: 1, kind: "chapter", slug: "private-note", title: "PRIVATE CHAPTER", body: "SECRET IDENTITY BODY", position: 1, is_private: true, status: "published", revision: 1, date_precision: "", year: null, month: null, day: null },
   ],
   nextIdentityId: 10,
+  career: { organizations: [], experiences: [], credentials: [], "skill-groups": [], skills: [], nextId: 10 },
   nextTechnologyId: 10,
   nextArticleId: 10, nextProjectId: 10, nextEntryId: 10, nextMediaId: 10,
   categories: [{ id: 1, slug: "essays", name: "Essays", description: "Fixture category", position: 0 }],
@@ -83,6 +84,53 @@ async function readBody(req) {
   if (!raw) return {};
   if ((req.headers["content-type"] ?? "").startsWith("application/json")) return JSON.parse(raw);
   return { raw };
+}
+
+/** Admin career records (organisations, experiences, credentials, skills). Archive is a status change, as in the backend. */
+async function careerAdminRoute(req, res, name, id) {
+  const collection = state.career[name];
+  if (id === null && req.method === "GET") return json(res, page(collection.filter((item) => item.status !== "archived")));
+  if (id === null && req.method === "POST") {
+    const body = await readBody(req);
+    const item = { status: "draft", publish_at: null, ...body, id: state.career.nextId++, revision: 1 };
+    delete item.expected_revision;
+    collection.push(item);
+    return json(res, item, 201);
+  }
+  const item = collection.find((entry) => entry.id === id);
+  if (!item) return json(res, { code: "not_found", message: "Not found.", fields: {}, error: { code: "not_found", message: "Not found.", fields: {} } }, 404);
+  if (req.method === "PATCH") {
+    const body = await readBody(req);
+    if (body.expected_revision !== item.revision) {
+      return json(res, { code: "conflict", message: "This item changed elsewhere.", fields: {}, error: { code: "conflict", message: "This item changed elsewhere.", fields: {} } }, 409);
+    }
+    Object.assign(item, body, { revision: item.revision + 1 });
+    delete item.expected_revision;
+    return json(res, item);
+  }
+  if (req.method === "DELETE") { item.status = "archived"; item.revision += 1; return json(res, { id: item.id, archived: true }); }
+  return json(res, { detail: "Method not allowed." }, 405);
+}
+
+/** Published career records added to the public career payload. Unverified credential links are never sent. */
+function careerPublicExtras() {
+  const orgName = (id) => state.career.organizations.find((org) => org.id === id)?.name ?? null;
+  const live = (item) => item.status === "published";
+  return {
+    experiences: state.career.experiences.filter(live).map((item) => ({
+      slug: item.slug, role: item.role, organization: orgName(item.organization) ?? item.organization_name ?? null,
+      employment_type: item.employment_type ?? "", location: item.location ?? "", summary: item.summary ?? "",
+      achievements: item.achievements ?? [], is_current: item.is_current === true, is_redacted: false, verified_url: null,
+      skills: [], media: null, start_precision: item.start_precision ?? "", start_year: item.start_year ?? null,
+      start_month: item.start_month ?? null, start_day: item.start_day ?? null, end_precision: "", end_year: null,
+      end_month: null, end_day: null })),
+    credentials: state.career.credentials.filter(live).map((item) => ({
+      slug: item.slug, title: item.title, issuer: orgName(item.organization) ?? item.issuer_name ?? "",
+      credential_type: item.credential_type ?? "", description: item.description ?? "", achievements: item.achievements ?? [],
+      verification_status: item.verification_status, verified_url: item.verification_status === "verified" ? item.verified_url : null,
+      issued_precision: "", issued_year: null, issued_month: null, issued_day: null, expires_precision: "", expires_year: null,
+      expires_month: null, expires_day: null, skills: [], media: null })),
+  };
 }
 
 function page(results) {
@@ -227,11 +275,13 @@ const backend = createServer(async (req, res) => {
       date_precision: item.date_precision, year: item.year, month: item.month, day: item.day }));
     return json(res, { display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", portrait: null, sections });
   }
+  const careerAdmin = pathname.match(/^\/api\/v1\/admin\/career\/(organizations|experiences|credentials|skill-groups|skills)(?:\/(\d+))?$/);
+  if (careerAdmin) return careerAdminRoute(req, res, careerAdmin[1], careerAdmin[2] ? Number(careerAdmin[2]) : null);
   if (pathname === "/api/v1/public/career/fixture") {
     const blank = { start_precision: "", start_year: null, start_month: null, start_day: null, end_precision: "", end_year: null,
       end_month: null, end_day: null, verified_url: null, skills: [], media: null };
     return json(res, { slug: "fixture", display_name: "Fixture author", headline: "Fixture headline", navigation: ["experience", "education", "skills", "certifications", "resume"],
-      experiences: [
+      experiences: [...careerPublicExtras().experiences,
         { slug: "fixture-role", role: "Fixture engineer", organization: "Fixture organisation", employment_type: "", location: "",
           summary: "Fixture role summary.", achievements: [], is_current: false, is_redacted: false, ...blank, start_precision: "year", start_year: 2020 },
         { slug: "confidential-role", role: "Confidential role", organization: null, employment_type: "", location: null,
@@ -240,7 +290,7 @@ const backend = createServer(async (req, res) => {
       education: [{ slug: "fixture-degree", degree: "Fixture degree", field_of_study: "Fixture field", organization: "Fixture university",
         location: "", summary: "", achievements: [], is_current: false, start_precision: "", start_year: null, start_month: null,
         start_day: null, end_precision: "", end_year: null, end_month: null, end_day: null, verified_url: "", media: null }],
-      skill_groups: [], credentials: [{ slug: "fixture-cert", title: "Fixture certificate", issuer: "Fixture issuer", credential_type: "",
+      skill_groups: [], credentials: [...careerPublicExtras().credentials, { slug: "fixture-cert", title: "Fixture certificate", issuer: "Fixture issuer", credential_type: "",
         description: "", achievements: [], verification_status: "unverified", verified_url: null, issued_precision: "", issued_year: null,
         issued_month: null, issued_day: null, expires_precision: "", expires_year: null, expires_month: null, expires_day: null,
         skills: [], media: null }] });
