@@ -525,6 +525,7 @@ export interface components {
             highlights: string[];
             closing_invitation: string;
             pillars: components["schemas"]["HomePillar"][];
+            story_excerpt: string;
         };
         IdentityPublic: {
             readonly kind: components["schemas"]["IdentityPublicKindEnum"];

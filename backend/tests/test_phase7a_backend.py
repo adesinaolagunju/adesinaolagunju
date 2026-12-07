@@ -74,6 +74,17 @@ class PhaseSevenABackendTests(TestCase):
         data = self.client.get('/api/v1/public/homepage').json()
         self.assertEqual(data['projects'][0]['work_type'], 'team')
 
+    def test_homepage_story_excerpt_is_the_first_published_chapter(self):
+        IdentitySection.objects.create(owner=self.owner, profile=self.profile, kind='chapter', title='Later', body='Second chapter.',
+                                       slug='later', position=2, is_private=False, status='published', publish_at=self.now - timedelta(days=1))
+        IdentitySection.objects.create(owner=self.owner, profile=self.profile, kind='chapter', title='Origins', body='The first chapter. It starts here.',
+                                       slug='origins', position=1, is_private=False, status='published', publish_at=self.now - timedelta(days=1))
+        data = self.client.get('/api/v1/public/homepage').json()
+        self.assertEqual(data['story_excerpt'], 'The first chapter. It starts here.')
+
+    def test_homepage_story_excerpt_is_empty_without_a_chapter(self):
+        self.assertEqual(self.client.get('/api/v1/public/homepage').json()['story_excerpt'], '')
+
     def test_homepage_lists_are_empty_when_nothing_is_set(self):
         data = self.client.get('/api/v1/public/homepage').json()
         self.assertEqual(data['brand_statement'], [])

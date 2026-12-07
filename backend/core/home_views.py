@@ -67,6 +67,7 @@ class HomepageSerializer(serializers.Serializer):
     highlights = serializers.ListField(child=serializers.CharField())
     closing_invitation = serializers.CharField(allow_blank=True)
     pillars = HomePillarSerializer(many=True)
+    story_excerpt = serializers.CharField(allow_blank=True)
 
 
 def media(asset):
@@ -77,6 +78,18 @@ def media(asset):
         return None
     return {'url': url, 'alt': asset.alt, 'width': asset.width, 'height': asset.height,
             'focal_x': asset.focal_x, 'focal_y': asset.focal_y}
+
+
+def _story_excerpt(profile):
+    """The body of the first published story chapter, cut at a sentence end near 400 characters (empty when none)."""
+    chapter = IdentitySection.public.filter(profile=profile, kind='chapter').exclude(body='').order_by('position', 'id').first()
+    if not chapter:
+        return ''
+    text = ' '.join(chapter.body.split())
+    if len(text) <= 400:
+        return text
+    cut = text[:401].rfind('. ')
+    return text[:cut + 1] if cut > 120 else text[:397].rstrip() + '…'
 
 
 class PublicHomepageView(APIView):
@@ -120,6 +133,7 @@ class PublicHomepageView(APIView):
             'brand_statement': [line.strip() for line in profile.brand_statement.splitlines() if line.strip()][:3],
             'highlights': [line.strip() for line in profile.highlights.splitlines() if line.strip()][:5],
             'closing_invitation': profile.closing_invitation,
+            'story_excerpt': _story_excerpt(profile),
             'pillars': [{'title': x.title, 'body': x.body} for x in
                         IdentitySection.public.filter(profile=profile, kind='pillar').order_by('position', 'id')[:3]],
         }
