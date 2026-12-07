@@ -1,3 +1,4 @@
+import { canonical } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -7,6 +8,7 @@ import { UpstreamUnavailableError } from "@/lib/public-fetch";
 export const instant = false;
 
 export const metadata: Metadata = {
+  alternates: { canonical: canonical("/search") },
   title: "Search",
   description: "Search the published writing, case studies and photographs on this site. Results are not indexed.",
   robots: { index: false, follow: false },

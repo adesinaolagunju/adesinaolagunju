@@ -1,3 +1,4 @@
+import { canonical } from "@/lib/seo";
 import type { Metadata } from "next";
 import { getPrivacySnapshot } from "@/lib/public-privacy";
 import { readPublicOrUnavailable } from "@/lib/public-fetch";
@@ -6,6 +7,7 @@ import { PublicNotFound, PublicUnavailable } from "@/components/public/public-st
 export const instant = false;
 
 export const metadata: Metadata = {
+  alternates: { canonical: canonical("/privacy") },
   title: "Privacy",
   description: "How this site handles analytics, contact messages and administrative records, as configured by its owner.",
   robots: { index: true, follow: true },

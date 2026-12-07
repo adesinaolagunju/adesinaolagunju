@@ -1,7 +1,8 @@
 import { publicName, routeDescription, cardImage, coverImage, feedAlternates } from "@/lib/seo";
 import type { Metadata } from "next";
 import { ArticleDetail } from "@/components/public/article-pages";
-import { articleCanonical, articleUpdatedAt, getArticleIndex, getReadingArticle, getReadingArticleMetadata } from "@/lib/public-articles";
+import { articleCanonical, getArticleIndex, getReadingArticle, getReadingArticleMetadata } from "@/lib/public-articles";
+import { articleUpdatedAt } from "@/lib/article-dates";
 import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
 import { staticParams } from "@/lib/static-params";
 import { safeMediaUrl } from "@/lib/career";
