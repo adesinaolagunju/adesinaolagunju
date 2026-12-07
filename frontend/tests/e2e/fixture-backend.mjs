@@ -92,6 +92,23 @@ function isLive(item) {
   return item.status === "published" && (!item.publish_at || Date.parse(item.publish_at) <= Date.now());
 }
 
+// Phase 7c: the fixture article has real sections (contents, a captioned table, a code block) for the page checks.
+state.articles[0].headings = [
+  { level: 2, text: "Context", id: "context" },
+  { level: 3, text: "Details", id: "details" },
+  { level: 2, text: "Summary", id: "summary" },
+];
+state.articles[0].safe_html = [
+  '<h2 id="context">Context</h2>',
+  '<p>Fixture body.</p>',
+  '<h3 id="details">Details</h3>',
+  '<table><caption>Fixture figures</caption><thead><tr><th scope="col">Measure</th><th scope="col">Value</th></tr></thead>',
+  '<tbody><tr><td>Items</td><td>3</td></tr></tbody></table>',
+  '<pre><code>const total = 3;</code></pre>',
+  '<h2 id="summary">Summary</h2>',
+  '<p>Fixture summary paragraph.</p>',
+].join("");
+
 // Attention seeds: a scheduled article (published, publish time in the future) and a published article with a private cover.
 state.articles.push({ ...state.articles[0], id: 2, title: "Scheduled fixture article", slug: "scheduled-fixture-article", status: "published",
   publish_at: "2099-01-01T00:00:00Z", revision: 1 });

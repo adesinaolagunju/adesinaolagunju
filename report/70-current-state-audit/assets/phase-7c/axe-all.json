@@ -1,0 +1,218 @@
+{
+  "/": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/about": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/work": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/work/fixture-project": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/services": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/insights": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/insights/fixture-article": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/topics/essays": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/tags/fixture": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/gallery": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/gallery/fixture-photograph": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/gallery/albums/fixture-album": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/experience": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/initiatives": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/contact": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/privacy": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/search?q=test": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/work/axe-missing-project": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    },
+    {
+      "viewport": "390x844",
+      "findings": []
+    }
+  ],
+  "/admin/dashboard": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    }
+  ],
+  "/admin/profile": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    }
+  ],
+  "/admin/insights/1": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    }
+  ],
+  "/admin/gallery": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    }
+  ],
+  "/admin/work/new": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    }
+  ],
+  "/admin/inbox": [
+    {
+      "viewport": "1440x900",
+      "findings": []
+    }
+  ]
+}

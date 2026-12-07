@@ -1,0 +1,134 @@
+[
+  {
+    "route": "/",
+    "performance": 72,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 1112,
+    "cls": 0,
+    "tbtMs": 2145,
+    "lcpElement": ""
+  },
+  {
+    "route": "/insights/fixture-article",
+    "performance": 83,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 956,
+    "cls": 0,
+    "tbtMs": 709,
+    "lcpElement": ""
+  },
+  {
+    "route": "/work/fixture-project",
+    "performance": 80,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 934,
+    "cls": 0,
+    "tbtMs": 883,
+    "lcpElement": ""
+  },
+  {
+    "route": "/gallery",
+    "performance": 69,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 2457,
+    "cls": 0.177,
+    "tbtMs": 856,
+    "lcpElement": ""
+  },
+  {
+    "route": "/",
+    "performance": 76,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 944,
+    "cls": 0,
+    "tbtMs": 1236,
+    "lcpElement": ""
+  },
+  {
+    "route": "/insights/fixture-article",
+    "performance": 77,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 977,
+    "cls": 0,
+    "tbtMs": 1101,
+    "lcpElement": ""
+  },
+  {
+    "route": "/work/fixture-project",
+    "performance": 81,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 928,
+    "cls": 0,
+    "tbtMs": 801,
+    "lcpElement": ""
+  },
+  {
+    "route": "/gallery",
+    "performance": 75,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 1574,
+    "cls": 0,
+    "tbtMs": 1272,
+    "lcpElement": ""
+  },
+  {
+    "route": "/",
+    "performance": 75,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 935,
+    "cls": 0,
+    "tbtMs": 1313,
+    "lcpElement": ""
+  },
+  {
+    "route": "/insights/fixture-article",
+    "performance": 82,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 985,
+    "cls": 0,
+    "tbtMs": 757,
+    "lcpElement": ""
+  },
+  {
+    "route": "/work/fixture-project",
+    "performance": 79,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 933,
+    "cls": 0,
+    "tbtMs": 928,
+    "lcpElement": ""
+  },
+  {
+    "route": "/gallery",
+    "performance": 75,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 1532,
+    "cls": 0,
+    "tbtMs": 1333,
+    "lcpElement": ""
+  }
+]

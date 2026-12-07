@@ -37,7 +37,7 @@ test.describe("insights, topics, tags, work and gallery", () => {
     await page.goto("/insights");
     await expect(page.getByRole("heading", { name: "Essays and notes" })).toBeVisible();
     await page.getByRole("button", { name: "Fixture", exact: true }).click();
-    await expect(page.getByRole("link", { name: "Fixture article" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Fixture article", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Systems" })).toHaveCount(0);
     await page.getByRole("button", { name: "All", exact: true }).first().click();
     await page.getByRole("searchbox").fill("no such words anywhere");

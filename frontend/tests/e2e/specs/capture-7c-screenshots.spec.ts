@@ -52,7 +52,7 @@ test("capture the lightbox, the article with its contents, and the open mobile m
   await page.keyboard.press("Escape");
 
   await page.goto("/insights/fixture-article");
-  await expect(page.getByRole("navigation", { name: "Table of contents" }).first()).toBeVisible();
+  await expect(page.locator(".article-toc-desktop").getByRole("navigation", { name: "Table of contents" })).toBeVisible();
   await page.screenshot({ path: path.join(out, "article-with-contents-1440x900.png") });
 
   await page.setViewportSize({ width: 390, height: 844 });
