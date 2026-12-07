@@ -61,7 +61,8 @@ class PublicServiceSerializer(serializers.ModelSerializer):
     def get_related_projects(self, obj):
         # Only public projects of the same profile; drafts and private work are never listed.
         projects = Project.public.filter(profile=obj.profile, pk__in=obj.related_projects.values('pk')).order_by('id')
-        return [{'title': project.title, 'slug': project.slug} for project in projects]
+        from .portfolio_serializers import cover_payload
+        return [{'title': project.title, 'slug': project.slug, 'cover': cover_payload(project)} for project in projects]
 
 
 class PublicInfluenceListSerializer(serializers.Serializer):

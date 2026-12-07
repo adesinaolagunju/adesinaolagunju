@@ -71,11 +71,17 @@ class PublicGallerySerializer(serializers.Serializer):
 
 class PublicAlbumSerializer(serializers.ModelSerializer):
     cover = serializers.SerializerMethodField()
+    photo_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Album
-        fields = ('slug', 'name', 'description', 'position', 'cover')
+        fields = ('slug', 'name', 'description', 'position', 'cover', 'photo_count')
         read_only_fields = fields
+
+    @extend_schema_field(serializers.IntegerField())
+    def get_photo_count(self, obj):
+        # Only photos a visitor can see: published, due, and with a public ready image.
+        return GalleryEntry.public.filter(album=obj, asset__visibility='public', asset__upload_status='ready').count()
 
     @extend_schema_field(PublicMediaSerializer(allow_null=True))
     def get_cover(self, obj):

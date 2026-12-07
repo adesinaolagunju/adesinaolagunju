@@ -598,6 +598,7 @@ export interface components {
             readonly description: string;
             readonly position: number;
             readonly cover: components["schemas"]["PublicMedia"] | null;
+            readonly photo_count: number;
         };
         PublicAlbumDetail: {
             album: components["schemas"]["PublicAlbum"];
