@@ -15,7 +15,7 @@ export function Field({ label, hint, error, id, ...props }: InputHTMLAttributes<
   label: string; hint?: string; error?: string; id: string;
 }) {
   const describedBy = [hint ? `${id}-hint` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
-  return <div className="grid gap-2"><label className="ds-label" htmlFor={id}>{label}</label><input id={id} className="ds-input" aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...props} />{hint && <p id={`${id}-hint`} className="ds-muted text-sm">{hint}</p>}{error && <p id={`${id}-error`} className="text-sm font-medium text-red-700 dark:text-red-300" role="alert">{error}</p>}</div>;
+  return <div className="grid gap-2"><label className="ds-label" htmlFor={id}>{label}</label><input id={id} className="ds-input" aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...props} />{hint && <p id={`${id}-hint`} className="ds-muted text-sm">{hint}</p>}{error && <p id={`${id}-error`} className="text-sm font-medium text-red-700" role="alert">{error}</p>}</div>;
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
