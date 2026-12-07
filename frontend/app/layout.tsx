@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { feedAlternates, rootIdentity, routeDescription } from "@/lib/seo";
+import { feedAlternates, rootIdentity, routeDescription, structuredOrigin } from "@/lib/seo";
+import { websiteNode } from "@/lib/structured-data";
+import { JsonLd } from "@/components/public/json-ld";
 import { Inter, Montserrat, Playfair_Display } from "next/font/google";
 import "./globals.css";
 
@@ -42,13 +44,17 @@ export const viewport: Viewport = {
   colorScheme: "light",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // The WebSite node is on every page (@id <origin>/#website); omitted when the owner or the origin is unknown.
+  const source = await rootIdentity().catch(() => null);
+  const origin = structuredOrigin();
+  const website = origin && source?.name ? websiteNode(origin, source.name) : null;
   return (
     <html
       lang="en"
       className={`${inter.variable} ${montserrat.variable} ${playfair.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">{website && <JsonLd value={website} />}{children}</body>
     </html>
   );
 }

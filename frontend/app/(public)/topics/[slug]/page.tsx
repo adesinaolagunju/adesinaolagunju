@@ -1,8 +1,10 @@
+import { breadcrumbNode, collectionPageNode } from "@/lib/structured-data";
+import { JsonLd } from "@/components/public/json-ld";
 import { publicName, routeDescription, cardImage } from "@/lib/seo";
 import { TopicPage } from "@/components/public/topic-pages";
 import { getArticleIndex, getArticleIndexMetadata } from "@/lib/public-articles";
-import { readPublicOrUnavailable } from "@/lib/public-fetch";
-import { pageMetadata } from "@/lib/seo";
+import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
+import { canonical, pageMetadata, structuredOrigin } from "@/lib/seo";
 import { staticParams } from "@/lib/static-params";
 
 export const instant = false;
@@ -26,5 +28,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  return <TopicPage slug={(await params).slug} />;
+  const slug = (await params).slug;
+  const origin = structuredOrigin();
+  const index = optionalPublic(await readPublicOrUnavailable(getArticleIndex()));
+  const topic = index?.topics.find((item) => item.slug === slug) ?? null;
+  const articles = index?.results.filter((item) => item.topic?.slug === slug) ?? [];
+  const collection = origin && topic ? collectionPageNode({
+    origin, path: `/topics/${encodeURIComponent(slug)}`, name: topic.name,
+    description: topic.description || `Articles about ${topic.name}.`,
+    items: articles.map((item) => ({ url: canonical(`/insights/${encodeURIComponent(item.slug)}`), name: item.title })),
+  }) : null;
+  const trail = origin && topic ? breadcrumbNode([{ name: "Home", url: canonical("/") }, { name: "Insights", url: canonical("/insights") },
+    { name: topic.name, url: canonical(`/topics/${encodeURIComponent(slug)}`) }]) : null;
+  return <>{collection && <JsonLd value={collection} />}{trail && <JsonLd value={trail} />}<TopicPage slug={slug} /></>;
 }

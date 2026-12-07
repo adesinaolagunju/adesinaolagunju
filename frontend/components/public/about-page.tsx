@@ -6,7 +6,10 @@ import { safeMediaUrl } from "@/lib/career";
 import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
 import { getPublicIdentity, type IdentitySection } from "@/lib/public-identity";
 import { getEditorial } from "@/lib/public-editorial";
-import { canonical, getStructuredIdentity, personSchema } from "@/lib/seo";
+import { getStructuredIdentity, structuredOrigin } from "@/lib/seo";
+import { personNode, profilePageNode } from "@/lib/structured-data";
+import { getArticleIndex } from "@/lib/public-articles";
+import { readDiscovery } from "@/lib/discovery";
 
 /** Labels for the philosophy kinds (plain words, no uppercase styling). */
 const KIND_LABEL: Record<string, string> = { mission: "Mission", vision: "Vision", philosophy: "Philosophy", value: "Value", values: "Values" };
@@ -50,8 +53,21 @@ export async function AboutPage() {
   ];
   const portrait = safeMediaUrl(identity.portrait?.url);
   const structured = optionalPublic(identityData);
+  // Person and ProfilePage (JSON-LD): every property from published data; the topics come from the article index.
+  const origin = structuredOrigin();
+  const articleIndex = optionalPublic(await readPublicOrUnavailable(getArticleIndex()));
+  const discovery = await readDiscovery();
+  const person = origin && structured ? personNode({
+    origin, name: structured.name, headline: structured.headline, description: structured.description,
+    image: structured.portrait ?? undefined, sameAs: structured.same_as, skills: structured.skills,
+    topics: (articleIndex?.topics ?? []).map((topic) => topic.name),
+    education: structured.education.map((item) => item.name),
+    credentials: structured.credentials.map((item) => ({ name: item.name, issuer: item.issuer, url: item.url })),
+    experience: structured.experience, location: structured.location ?? "", email: structured.contact_email ?? "",
+  }) : null;
+  const profile = profilePageNode(origin ?? "", person, discovery.ok ? discovery.data.profile.updated : null);
   return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
-    {structured && <JsonLd value={{ "@context": "https://schema.org", "@type": "ProfilePage", "@id": canonical("/about"), mainEntity: personSchema(structured) }} />}
+    {profile && <JsonLd value={profile} />}
     <div className="about-layout">
     <aside className="about-aside"><AboutContents anchors={anchors} /></aside>
     <div className="about-body">

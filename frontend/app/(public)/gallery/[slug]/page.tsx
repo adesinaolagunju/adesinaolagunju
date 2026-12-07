@@ -9,6 +9,8 @@ import { staticParams } from "@/lib/static-params";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 import { CopyLink } from "@/components/public/article-interactions";
 import { JsonLd } from "@/components/public/json-ld";
+import { breadcrumbNode, photoNode } from "@/lib/structured-data";
+import { ownerDisplayName, structuredOrigin } from "@/lib/seo";
 import { canonical, pageMetadata } from "@/lib/seo";
 
 export const instant = false;
@@ -42,15 +44,18 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const photo: GalleryPhoto = result.data;
   const url = safeMediaUrl(photo.url);
   const share = new URL(`/gallery/${encodeURIComponent(slug)}`, process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").href;
+  const origin = structuredOrigin();
+  const owner = await ownerDisplayName();
+  const photoNodeValue = url && origin ? photoNode({
+    origin, pageUrl: share, contentUrl: url, name: photo.title, caption: photo.caption || photo.alt,
+    width: photo.width, height: photo.height, creditText: photo.credit || owner, ownerName: owner,
+    year: photo.date_year,
+  }) : null;
+  const trail = origin ? breadcrumbNode([{ name: "Home", url: canonical("/") }, { name: "Gallery", url: canonical("/gallery") },
+    { name: photo.title, url: share }]) : null;
   return <main id="main-content" tabIndex={-1} className="ds-container py-16">
-    <JsonLd value={{ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: canonical("/") },
-      { "@type": "ListItem", position: 2, name: "Gallery", item: canonical("/gallery") },
-      { "@type": "ListItem", position: 3, name: photo.title, item: share },
-    ] }} />
-    {url && <JsonLd value={{ "@context": "https://schema.org", "@type": "ImageObject",
-      "@id": share, name: photo.title, contentUrl: url, description: photo.caption || photo.alt,
-      width: photo.width, height: photo.height }} />}
+    {trail && <JsonLd value={trail} />}
+    {photoNodeValue && <JsonLd value={photoNodeValue} />}
     <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Gallery", href: "/gallery" }, { label: photo.title }]} />
     <Link className="ds-link" href="/gallery">← Gallery</Link>
     <article className="gallery-detail"><h1>{photo.title}</h1>

@@ -1,3 +1,6 @@
+import { JsonLd } from "@/components/public/json-ld";
+import { ownerDisplayName, structuredOrigin } from "@/lib/seo";
+import { serviceNode } from "@/lib/structured-data";
 import { ServicesPage } from "@/components/public/services-pages";
 import { getServices } from "@/lib/public-editorial";
 import { readPublicOrUnavailable, optionalPublic } from "@/lib/public-fetch";
@@ -12,6 +15,11 @@ export async function generateMetadata() {
   return pageMetadata("Services", "/services", routeDescription(["Services offered by", name + ":", names.join(", ") + "."], name));
 }
 
-export default function Page() {
-  return <ServicesPage />;
+export default async function Page() {
+  const origin = structuredOrigin();
+  const owner = origin ? await ownerDisplayName() : null;
+  const services = origin && owner ? optionalPublic(await readPublicOrUnavailable(getServices())) ?? [] : [];
+  const nodes = services.map((item) => serviceNode({ origin: origin ?? "", slug: item.slug, name: item.name,
+    description: item.summary, category: item.category }));
+  return <>{nodes.map((node, index) => node && <JsonLd key={index} value={node} />)}<ServicesPage /></>;
 }

@@ -1,7 +1,9 @@
 import { PortfolioPage } from "@/components/public/portfolio-pages";
 import { getPublicPortfolio } from "@/lib/public-portfolio";
 import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
-import { pageMetadata, publicName, routeDescription } from "@/lib/seo";
+import { canonical, ownerDisplayName, pageMetadata, publicName, routeDescription, structuredOrigin } from "@/lib/seo";
+import { collectionPageNode } from "@/lib/structured-data";
+import { JsonLd } from "@/components/public/json-ld";
 
 export const instant = false;
 
@@ -14,6 +16,14 @@ export async function generateMetadata() {
   return pageMetadata("Work", "/work", routeDescription(parts, name));
 }
 
-export default function PortfolioRoute() {
-  return <PortfolioPage />;
+export default async function PortfolioRoute() {
+  const origin = structuredOrigin();
+  const owner = await ownerDisplayName();
+  const portfolio = optionalPublic(await readPublicOrUnavailable(getPublicPortfolio()));
+  const collection = origin && owner && portfolio ? collectionPageNode({
+    origin, path: "/work", name: "Work",
+    description: routeDescription(["Case studies from", owner + ":", portfolio.projects.slice(0, 5).map((item) => item.title).join(", ") + "."], owner),
+    items: portfolio.projects.map((item) => ({ url: canonical(`/work/${encodeURIComponent(item.slug)}`), name: item.title })),
+  }) : null;
+  return <>{collection && <JsonLd value={collection} />}<PortfolioPage /></>;
 }

@@ -1,8 +1,10 @@
+import { collectionPageNode } from "@/lib/structured-data";
+import { JsonLd } from "@/components/public/json-ld";
 import { InsightsBrowser } from "@/components/public/insights-browser";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 import { getArticleIndex } from "@/lib/public-articles";
 import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
-import { pageMetadata, publicName, routeDescription } from "@/lib/seo";
+import { canonical, ownerDisplayName, pageMetadata, publicName, routeDescription, structuredOrigin } from "@/lib/seo";
 
 export const instant = false;
 
@@ -18,7 +20,15 @@ export default async function Page() {
   const result = await readPublicOrUnavailable(getArticleIndex());
   if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/" parentLabel="Home" />;
   const { results, topics, tags } = result.data;
+  const origin = structuredOrigin();
+  const owner = await ownerDisplayName();
+  const collection = origin && owner ? collectionPageNode({
+    origin, path: "/insights", name: "Insights",
+    description: routeDescription(["Essays and notes from", owner + ".", topics.length ? "Topics: " + topics.slice(0, 6).map((topic) => topic.name).join(", ") + "." : ""], owner),
+    items: results.map((item) => ({ url: canonical(`/insights/${encodeURIComponent(item.slug)}`), name: item.title })),
+  }) : null;
   return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
+    {collection && <JsonLd value={collection} />}
     <header className="portfolio-hero">
       <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">Insights</p>
       <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Essays and notes</h1>

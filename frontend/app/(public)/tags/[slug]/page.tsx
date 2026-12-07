@@ -1,8 +1,10 @@
+import { breadcrumbNode } from "@/lib/structured-data";
+import { JsonLd } from "@/components/public/json-ld";
 import { publicName, routeDescription } from "@/lib/seo";
 import { TagPage } from "@/components/public/topic-pages";
 import { getArticleIndex, getArticleIndexMetadata } from "@/lib/public-articles";
-import { readPublicOrUnavailable } from "@/lib/public-fetch";
-import { pageMetadata } from "@/lib/seo";
+import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
+import { canonical, pageMetadata, structuredOrigin } from "@/lib/seo";
 import { staticParams } from "@/lib/static-params";
 
 export const instant = false;
@@ -26,5 +28,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  return <TagPage slug={(await params).slug} />;
+  const slug = (await params).slug;
+  const origin = structuredOrigin();
+  const index = optionalPublic(await readPublicOrUnavailable(getArticleIndex()));
+  const tag = index?.tags.find((item) => item.slug === slug) ?? null;
+  const trail = origin && tag ? breadcrumbNode([{ name: "Home", url: canonical("/") }, { name: "Insights", url: canonical("/insights") },
+    { name: tag.name, url: canonical(`/tags/${encodeURIComponent(slug)}`) }]) : null;
+  return <>{trail && <JsonLd value={trail} />}<TagPage slug={slug} /></>;
 }

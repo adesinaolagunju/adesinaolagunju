@@ -100,30 +100,6 @@ export async function getStructuredIdentity(): Promise<Settled<Identity>> {
   return result;
 }
 
-export function personSchema(identity: Identity) {
-  return {
-    "@type": "Person", "@id": `${canonical("/about")}#person`, name: identity.name,
-    url: canonical("/about"),
-    ...(identity.description ? { description: identity.description } : {}),
-    ...(identity.portrait ? { image: identity.portrait } : {}),
-    ...(identity.same_as.length ? { sameAs: identity.same_as } : {}),
-    ...(identity.education.length ? { alumniOf: identity.education.map((item) =>
-      ({ "@type": "EducationalOrganization", name: item.name })) } : {}),
-    ...(identity.credentials.length || identity.qualifications?.length ? { hasCredential: [...identity.credentials.map((item) =>
-      ({ "@type": "EducationalOccupationalCredential", name: item.name,
-        ...(item.issuer ? { recognizedBy: { "@type": "Organization", name: item.issuer } } : {}) })),
-      ...(identity.qualifications ?? []).map((item) => ({ "@type": "EducationalOccupationalCredential", name: item.name }))] } : {}),
-    ...(identity.experience?.length ? { hasOccupation: identity.experience.map((item) =>
-      ({ "@type": "Occupation", name: item.role })) } : {}),
-    ...(identity.experience?.some((item) => item.current && item.organization) ? { worksFor: identity.experience
-      .filter((item) => item.current && item.organization).map((item) => ({ "@type": "Organization", name: item.organization })) } : {}),
-    ...(identity.skills?.length ? { knowsAbout: identity.skills } : {}),
-    ...(identity.contact_email ? { contactPoint: [{ "@type": "ContactPoint", email: identity.contact_email, contactType: "inquiries" }] } : {}),
-    ...(identity.works.length ? { subjectOf: identity.works.map((item) =>
-      ({ "@type": "CreativeWork", name: item.title, url: canonical(item.path) })) } : {}),
-  };
-}
-
 /** A description of at most `max` characters, cut at a word boundary (no ellipsis; the text is trimmed, never invented). */
 export function clipDescription(text: string, max = 160): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -147,4 +123,15 @@ export function routeDescription(parts: string[], name: string): string {
 export async function publicName(): Promise<string> {
   const site = optionalPublic(await readPublicOrUnavailable(getPublicSite()));
   return site?.display_name || "this site";
+}
+
+/** The site origin for structured data: only when NEXT_PUBLIC_SITE_URL is set (never the local fallback). */
+export function structuredOrigin(): string | null {
+  return process.env.NEXT_PUBLIC_SITE_URL ? siteOrigin() : null;
+}
+
+/** The owner's display name from the published site, or null (no fallback word is ever emitted as data). */
+export async function ownerDisplayName(): Promise<string | null> {
+  const site = optionalPublic(await readPublicOrUnavailable(getPublicSite()));
+  return site?.display_name?.trim() || null;
 }

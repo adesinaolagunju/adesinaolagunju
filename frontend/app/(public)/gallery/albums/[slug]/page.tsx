@@ -1,8 +1,10 @@
+import { breadcrumbNode, collectionPageNode } from "@/lib/structured-data";
+import { JsonLd } from "@/components/public/json-ld";
 import { publicName, routeDescription, cardImage, coverImage } from "@/lib/seo";
 import { AlbumPage } from "@/components/public/album-pages";
-import { getGalleryAlbumMetadata, getGalleryAlbums } from "@/lib/public-gallery";
+import { getGalleryAlbum, getGalleryAlbumMetadata, getGalleryAlbums } from "@/lib/public-gallery";
 import { readPublicOrUnavailable } from "@/lib/public-fetch";
-import { pageMetadata } from "@/lib/seo";
+import { canonical, pageMetadata, structuredOrigin } from "@/lib/seo";
 import { staticParams } from "@/lib/static-params";
 
 export const instant = false;
@@ -27,5 +29,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  return <AlbumPage slug={(await params).slug} />;
+  const slug = (await params).slug;
+  const origin = structuredOrigin();
+  const result = await readPublicOrUnavailable(getGalleryAlbum(slug));
+  const detail = result.ok ? result.data : null;
+  const collection = origin && detail ? collectionPageNode({
+    origin, path: `/gallery/albums/${encodeURIComponent(slug)}`, name: detail.album.name,
+    description: detail.album.description || `Photographs in ${detail.album.name}.`,
+    items: detail.entries.map((item) => ({ url: canonical(`/gallery/${encodeURIComponent(item.slug)}`), name: item.title })),
+  }) : null;
+  const trail = origin && detail ? breadcrumbNode([{ name: "Home", url: canonical("/") }, { name: "Gallery", url: canonical("/gallery") },
+    { name: detail.album.name, url: canonical(`/gallery/albums/${encodeURIComponent(slug)}`) }]) : null;
+  return <>{collection && <JsonLd value={collection} />}{trail && <JsonLd value={trail} />}<AlbumPage slug={slug} /></>;
 }

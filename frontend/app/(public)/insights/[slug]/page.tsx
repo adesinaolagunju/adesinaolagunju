@@ -7,7 +7,9 @@ import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
 import { staticParams } from "@/lib/static-params";
 import { safeMediaUrl } from "@/lib/career";
 import { JsonLd } from "@/components/public/json-ld";
-import { canonical, getStructuredIdentity } from "@/lib/seo";
+import { blogPostingNode, breadcrumbNode } from "@/lib/structured-data";
+import { structuredOrigin } from "@/lib/seo";
+import { canonical } from "@/lib/seo";
 
 export const instant = false;
 
@@ -44,19 +46,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const slug = (await params).slug;
   const article = optionalPublic(await readPublicOrUnavailable(getReadingArticle(slug)));
-  const identity = optionalPublic(await readPublicOrUnavailable(getStructuredIdentity()));
   const url = article && typeof article.seo.canonical_url === "string" && article.seo.canonical_url
     ? article.seo.canonical_url : articleCanonical(slug);
-  const image = article ? safeMediaUrl(article.cover?.url) : null;
-  return <>{article && <JsonLd value={{ "@context": "https://schema.org", "@type": "Article", "@id": url,
-    headline: article.title, description: article.excerpt, url, datePublished: article.published_at,
-    author: identity && article.author === identity.name
-      ? { "@type": "Person", "@id": `${canonical("/about")}#person` }
-      : { "@type": "Person", name: article.author },
-    ...(image ? { image } : {}), mainEntityOfPage: url }} />}
-    {article && <JsonLd value={{ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: canonical("/") },
-      { "@type": "ListItem", position: 2, name: "Insights", item: canonical("/insights") },
-      { "@type": "ListItem", position: 3, name: article.title, item: url },
-    ] }} />}<ArticleDetail slug={slug} /></>;
+  const origin = structuredOrigin();
+  // BlogPosting (the image is the cover when there is one, else the generated card: the same as the page's og:image).
+  const coverUrl = article ? safeMediaUrl(article.cover?.url) : null;
+  const image = article && coverUrl && article.cover ? coverImage(coverUrl, article.cover.alt)
+    : article ? cardImage("insights", article.slug, article.title) : null;
+  const words = article ? article.plain_text.trim().split(/\s+/).filter(Boolean).length : 0;
+  const posting = article && origin ? blogPostingNode({
+    origin, url, headline: typeof article.seo.meta_title === "string" && article.seo.meta_title ? article.seo.meta_title : article.title,
+    description: (typeof article.seo.meta_description === "string" && article.seo.meta_description) || article.excerpt,
+    image: image?.url, imageWidth: image?.width, imageHeight: image?.height,
+    datePublished: article.published_at || null, dateModified: article.updated_at || null,
+    authorName: article.author, topic: article.topic?.name ?? null, tags: article.tags.map((tag) => tag.name),
+    wordCount: words,
+  }) : null;
+  const trail = article && origin ? breadcrumbNode([{ name: "Home", url: canonical("/") }, { name: "Insights", url: canonical("/insights") },
+    { name: article.title, url }]) : null;
+  return <>{posting && <JsonLd value={posting} />}
+    {trail && <JsonLd value={trail} />}<ArticleDetail slug={slug} /></>;
 }
