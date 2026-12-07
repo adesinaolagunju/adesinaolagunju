@@ -116,3 +116,17 @@ Batch 1 commits: `ee9c084`, `9671f0a`, `6d9f5de`, `4f783fe`, `ddf7bb3`.
 10. **Existing cover thumbnails** come from the media library list (all pages, loaded once), because the media detail has no GET.
 11. **Autosave** still runs only for existing Insights articles.
 12. **The gallery person notice** and the people-consent rule from the earlier gallery work: consent was removed in Phase 3 and is not reintroduced here.
+
+## Batch 3 progress (in progress; not final)
+
+Done so far in batch 3:
+
+- Backend: work type, search title and description, album cover, attention reasons `missing_project_meta` and `missing_album_cover`; migration 0037; tests (`backend/tests/test_phase6b_backend.py`). Backend suite 210 OK at the time of the commit `1137580`.
+- Work editor: work type select; search title and description with counters in MoreOptions. Public `/work` and the case study show the work type badge; metadata uses the search fields when set.
+- Gallery: new slugs from caption or alt text (no random suffix; -2, -3 on collisions; existing slugs unchanged); album cover via the image picker; album page shows the cover and uses it as og:image. Album cards on `/gallery` still show text links only.
+- Experience: rebuilt on the shared fields with four tabs (Jobs, Education, Skills, Credentials). The organisation combobox creates new organisations on save; the Organisations tab is gone. Confidential fields under More options; credential image, verification URL and Verified switch with the unverified-link hint; import under More. `career-editor.tsx` deleted.
+- E2E: `tests/e2e/specs/experience-editor.spec.ts` passes (job with a new organisation published and shown on `/experience`; credential link hidden until Verified).
+
+Still to do (batch 3): Initiatives (tabs and stage hints), Services, Inbox, Contact and display, Influences rebuild, Dashboard "Recently edited" fix, Settings breadcrumbs, attention e2e for "scheduled" and "private_media_in_use", clean-up (delete `professional-editor.tsx`, `editorial-editor.tsx`, `contact-inbox.tsx`, `site-settings-panel.tsx`, `publishing-readiness-panel.tsx`, `crud.tsx`; replace the eight `rounded border p-2` styles), "View on site" link check, unit tests for the Experience editor, and screenshots for the new screens.
+
+Unsure items so far: the Experience skills tab has no e2e yet; the Experience editor uses the existing form layout (not EditorShell), so the shared action bar is not used there.
