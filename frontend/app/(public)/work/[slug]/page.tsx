@@ -21,8 +21,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!result.ok) return "unavailable" in result ? { title: "Case study" } : { title: "Case study not found", robots: { index: false } };
   const project = result.data;
   const url = canonical(`/work/${encodeURIComponent(slug)}`);
-  return { ...pageMetadata(project.title, `/work/${encodeURIComponent(slug)}`, project.summary),
-    ...(project.cover ? { openGraph: { title: project.title, description: project.summary, url,
+  // The search fields, when set, replace the title and summary in the page metadata.
+  const title = project.meta_title || project.title;
+  const description = project.meta_description || project.summary;
+  return { ...pageMetadata(title, `/work/${encodeURIComponent(slug)}`, description),
+    ...(project.cover ? { openGraph: { title, description, url,
       images: [{ url: project.cover.url, width: project.cover.width, height: project.cover.height, alt: project.cover.alt }] },
       twitter: { card: "summary_large_image", title: project.title, images: [project.cover.url] } } : {}) };
 }

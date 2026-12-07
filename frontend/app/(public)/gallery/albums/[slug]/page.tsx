@@ -18,7 +18,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   // Never throws: see getReadingArticleMetadata (phase 4b).
   const result = await getGalleryAlbumMetadata(slug);
   if (!result.ok) return "unavailable" in result ? { title: "Album" } : { title: "Album not found", robots: { index: false } };
-  return pageMetadata(result.data.album.name, `/gallery/albums/${encodeURIComponent(slug)}`, result.data.album.description || undefined);
+  const { album } = result.data;
+  const metadata = pageMetadata(album.name, `/gallery/albums/${encodeURIComponent(slug)}`, album.description || undefined);
+  // The album cover is the link-preview image when there is one.
+  if (!album.cover) return metadata;
+  const images = [{ url: album.cover.url, width: album.cover.width, height: album.cover.height, alt: album.cover.alt }];
+  return { ...metadata, openGraph: { ...metadata.openGraph, images }, twitter: { ...metadata.twitter, card: "summary_large_image", images: [album.cover.url] } };
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

@@ -11,7 +11,8 @@ export type GalleryPhoto = {
 };
 export type GalleryData = { entries: GalleryPhoto[]; albums: { slug: string; name: string }[] };
 
-export type Album = { slug: string; name: string; description: string; position: number };
+export type Album = { slug: string; name: string; description: string; position: number;
+  cover: { url: string; alt: string; width: number; height: number } | null };
 export type AlbumDetail = { album: Album; entries: GalleryPhoto[] };
 
 /** Gallery listing. `query` is a plain string (for example "page=2"); cache arguments must be serializable. */

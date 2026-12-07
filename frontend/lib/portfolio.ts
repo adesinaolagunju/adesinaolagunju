@@ -17,6 +17,11 @@ export function portfolioExternalUrl(value: unknown): string | null {
   return safeExternalUrl(value);
 }
 
+/** The label shown as a badge on a case study: Independent, Team or Client. */
+export function workTypeLabel(value: string): string {
+  return value === "team" ? "Team" : value === "client" ? "Client" : "Independent";
+}
+
 export function portfolioMediaUrl(value: unknown): string | null {
   return safeMediaUrl(value);
 }

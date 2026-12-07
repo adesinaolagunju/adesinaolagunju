@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { PortfolioGrid } from "@/components/public/portfolio-grid";
 import { formatRange } from "@/lib/career";
+import { workTypeLabel } from "@/lib/portfolio";
 import { portfolioExternalUrl, portfolioMediaUrl,
   type PublicLink, type PublicMetric, type PublicProjectDetail, type PublicSection } from "@/lib/portfolio";
 import { getPublicPortfolio, getPublicProject } from "@/lib/public-portfolio";
@@ -92,7 +93,7 @@ export async function CaseStudyPage({ slug }: { slug: string }) {
     <PortfolioNav />
     <article className="mt-10">
       <header className="portfolio-hero">
-        <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">{project.category}</p>
+        <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">{project.category}{project.work_type ? <> · <span className="career-badge">{workTypeLabel(project.work_type)}</span></> : null}</p>
         <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{project.title}</h1>
         <p className="ds-muted mt-3">{formatRange(project) || "Dates withheld"}{project.is_ongoing ? " · Ongoing" : ""}</p>
         {project.summary && <p className="editorial ds-muted mt-5 text-xl">{project.summary}</p>}

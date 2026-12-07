@@ -565,7 +565,7 @@ export interface components {
             readonly name: string;
             readonly description: string;
             readonly position: number;
-            readonly cover: string;
+            readonly cover: components["schemas"]["PublicMedia"] | null;
         };
         PublicAlbumDetail: {
             album: components["schemas"]["PublicAlbum"];

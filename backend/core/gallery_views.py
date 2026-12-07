@@ -16,7 +16,7 @@ from .content_views import Conflict
 from .delete_services import delete_permanently, permanent_requested
 from .media_services import public_url
 from .models import Album, ContentAudit, GalleryEntry, MediaUsage, SiteProfile, SiteSettings
-from .portfolio_serializers import media_payload
+from .portfolio_serializers import PublicMediaSerializer, media_payload
 
 
 class GalleryTaxonomySerializer(serializers.ModelSerializer):
@@ -77,6 +77,7 @@ class PublicAlbumSerializer(serializers.ModelSerializer):
         fields = ('slug', 'name', 'description', 'position', 'cover')
         read_only_fields = fields
 
+    @extend_schema_field(PublicMediaSerializer(allow_null=True))
     def get_cover(self, obj):
         asset = obj.cover
         if asset is None or asset.visibility != 'public' or asset.upload_status != 'ready' or asset.resource_type != 'image':

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { formatRange, portfolioMediaUrl, type PublicPortfolio, type PublicProjectSummary } from "@/lib/portfolio";
+import { formatRange, portfolioMediaUrl, workTypeLabel, type PublicPortfolio, type PublicProjectSummary } from "@/lib/portfolio";
 
 function Cover({ project, priority = false }: { project: PublicProjectSummary; priority?: boolean }) {
   const url = portfolioMediaUrl(project.cover?.url);
@@ -23,7 +23,7 @@ function ProjectCard({ project, featured = false, priority = false }: {
     <Link href={`/work/${project.slug}`} className="portfolio-card-link">
       <Cover project={project} priority={priority} />
       <div className="portfolio-card-body">
-        <p className="ds-muted text-xs font-bold uppercase tracking-[.14em]">{project.category}</p>
+        <p className="ds-muted text-xs font-bold uppercase tracking-[.14em]">{project.category}{project.work_type ? <> · <span className="career-badge">{workTypeLabel(project.work_type)}</span></> : null}</p>
         <h2 className="mt-2 text-xl font-semibold">{project.title}</h2>
         {project.summary && <p className="ds-muted mt-2 text-sm">{project.summary}</p>}
         <p className="ds-muted mt-3 text-xs">{formatRange(project) || "Dates withheld"}</p>

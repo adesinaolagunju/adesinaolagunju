@@ -3,14 +3,19 @@ import { GalleryGrid } from "@/components/public/gallery-grid";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 import { getGalleryAlbum } from "@/lib/public-gallery";
 import { readPublicOrUnavailable } from "@/lib/public-fetch";
+import { portfolioMediaUrl } from "@/lib/portfolio";
+import Image from "next/image";
 
 /** An album with its published, public photos. */
 export async function AlbumPage({ slug }: { slug: string }) {
   const result = await readPublicOrUnavailable(getGalleryAlbum(slug));
   if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/gallery" parentLabel="Gallery" />;
   const { album, entries } = result.data;
+  const coverUrl = portfolioMediaUrl(album.cover?.url);
   return <main id="main-content" tabIndex={-1} className="ds-container py-16">
     <Link className="ds-link" href="/gallery">← Gallery</Link>
+    {coverUrl && album.cover && <Image src={coverUrl} alt={album.cover.alt} width={Math.min(album.cover.width, 1600)}
+      height={Math.min(album.cover.height, 1000)} className="portfolio-image mt-6" priority />}
     <header className="mt-6">
       <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">Album</p>
       <h1 className="mt-3 text-4xl font-semibold">{album.name}</h1>
