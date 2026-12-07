@@ -496,3 +496,12 @@ h1, h2, h3, h4 { font-family: var(--font-heading); }
   .portfolio-row.is-reversed .portfolio-row-media { order: 2; }
   .portfolio-row.is-reversed .portfolio-row-text { order: 1; }
 }
+
+/* Services (Phase 7b): wide blocks, a plain deliverables list, a numbered sequence for How I work. */
+.service-blocks { display: grid; gap: 4rem; margin-top: 3rem; }
+.service-block { display: grid; gap: .75rem; max-width: 68ch; padding-top: 2.5rem; border-top: 1px solid var(--line); }
+.service-block p { line-height: 1.65; }
+.service-list { padding-left: 1.25rem; display: grid; gap: .375rem; line-height: 1.6; }
+.how-steps { list-style: none; padding: 0; margin: 0; counter-reset: step; display: grid; gap: 1rem; }
+.how-steps li { counter-increment: step; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); align-items: baseline; font: 600 1.125rem/1.4 var(--font-heading); color: var(--navy); }
+.how-steps li::before { content: counter(step, decimal-leading-zero); font: 700 1rem/1 var(--font-heading); color: var(--green); }
