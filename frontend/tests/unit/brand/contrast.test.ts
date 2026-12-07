@@ -42,7 +42,7 @@ describe("brand colour tokens", () => {
   it("gold text only appears on navy, in the selectors allowed to use it", () => {
     // Every rule that sets gold as a text colour must be one of these navy-context selectors.
     const allowed = [".home-eyebrow", ".home-story-link", ".home-quote .home-link", ".home-quote"];
-    const goldText = [...css.matchAll(/([^{}]+)\{[^}]*?\bcolor:\s*(?:var\(--gold\)|var\(--brand-gold\)|#e5b45a)[^}]*\}/g)].map((match) => match[1].trim().split("\n").pop()!.trim());
+    const goldText = [...css.matchAll(/([^{}]+)\{[^}]*?(?<![\w-])color:\s*(?:var\(--gold\)|var\(--brand-gold\)|#e5b45a)[^}]*\}/g)].map((match) => match[1].trim().split("\n").pop()!.trim());
     const offenders = goldText.filter((selector) => !allowed.some((item) => selector.includes(item)));
     expect(offenders).toEqual([]);
   });
