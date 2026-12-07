@@ -19,12 +19,14 @@ export function ContactForm() {
   const key = useRef<string | null>(null);
   const [state, setState] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [error, setError] = useState("");
+  const [sentTo, setSentTo] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const element = event.currentTarget;
     const data = new FormData(element);
     if (!key.current) key.current = crypto.randomUUID();
-    setState("sending"); setError("");
+    setState("sending"); setError(""); setSentTo("");
+    const address = String(data.get("email") ?? "");
     try {
       const response = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ submission_key: key.current, name: data.get("name"), email: data.get("email"),
@@ -33,7 +35,7 @@ export function ContactForm() {
         const result = await response.json().catch(() => null);
         throw new Error(result?.error ?? "Unable to send. Please retry.");
       }
-      element.reset(); key.current = null; setState("success");
+      element.reset(); key.current = null; setSentTo(address); setState("success");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to send. Please retry."); setState("error"); }
   }
   return <form onSubmit={submit} className="contact-form">
@@ -46,7 +48,7 @@ export function ContactForm() {
     <div className="contact-honeypot" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
     <label className="ds-check"><input type="checkbox" name="consent" required /> I consent to my details being stored to respond to this message.</label>
     <button className="ds-button ds-button-primary" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Send message"}</button>
-    {state === "success" && <p role="status">Thank you. Your message was received.</p>}
-    {state === "error" && <p role="alert">{error}</p>}
+    {state === "success" && <p role="status" className="contact-success">Message sent. I&apos;ll reply to {sentTo} soon.</p>}
+    {state === "error" && <p role="alert" className="contact-error">{error || "Your message was not sent. Please check the form and try again."}</p>}
   </form>;
 }

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { AboutContents } from "@/components/public/about-contents";
 import { JsonLd } from "@/components/public/json-ld";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
 import { safeMediaUrl } from "@/lib/career";
@@ -49,13 +49,12 @@ export async function AboutPage() {
   const structured = optionalPublic(identityData);
   return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
     {structured && <JsonLd value={{ "@context": "https://schema.org", "@type": "ProfilePage", "@id": canonical("/about"), mainEntity: personSchema(structured) }} />}
-    <nav aria-label="Contents" className="mb-10 flex flex-wrap gap-x-5 gap-y-3 text-sm">
-      {anchors.map((anchor) => <Link key={anchor.id} className="ds-link" href={`#${anchor.id}`}>{anchor.label}</Link>)}
-    </nav>
+    <div className="about-layout">
+    <aside className="about-aside"><AboutContents anchors={anchors} /></aside>
+    <div className="about-body">
 
     <section id="introduction" className="scroll-mt-28 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
       <div>
-        <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">About</p>
         <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{identity.display_name}</h1>
         {identity.headline && <p className="editorial ds-muted mt-4 text-xl">{identity.headline}</p>}
         {identity.bio && <p className="ds-prose mt-8 whitespace-pre-wrap">{identity.bio}</p>}
@@ -119,5 +118,7 @@ export async function AboutPage() {
         {item.body && <p className="ds-prose mt-3 whitespace-pre-wrap">{item.body}</p>}
       </article>)}
     </section>}
+      </div>
+    </div>
   </main>;
 }
