@@ -8,7 +8,7 @@ test("a related case study shows on /services and Discuss your project preselect
   await page.getByRole("link", { name: "Fixture service", exact: true }).click();
   await page.getByLabel("Related case studies").selectOption({ label: "Fixture project" });
   await page.getByLabel(/^Enquiry type/).selectOption("web_project");
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page.getByRole("button", { name: "Update", exact: true }).click();
   await expect(page.getByText("Saved.", { exact: true }).first()).toBeVisible();
 
   await page.goto("/services");

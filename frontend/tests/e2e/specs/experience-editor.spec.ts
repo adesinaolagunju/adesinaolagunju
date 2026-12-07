@@ -49,7 +49,7 @@ test("add a job with a new organisation, publish it, and show a credential link 
   await page.getByRole("button", { name: credential, exact: true }).click();
   await page.getByRole("switch", { name: /^Verified/ }).check();
   actions += 1;
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page.getByRole("button", { name: "Update", exact: true }).click();
   actions += 1;
   await expect(page.getByText(/^Saved\./)).toBeVisible();
   expect(actions).toBeGreaterThan(0);

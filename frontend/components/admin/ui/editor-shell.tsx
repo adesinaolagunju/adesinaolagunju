@@ -41,6 +41,7 @@ export function EditorShell({ title, status, publishAt, live = status === "publi
 }) {
   useUnsavedGuard(dirty);
   const [when, setWhen] = useState("");
+  const published = live || status === "published" || status === "scheduled";
   return <div className="grid gap-6">
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div><h1 className="text-3xl font-semibold">{title}</h1>
@@ -48,9 +49,10 @@ export function EditorShell({ title, status, publishAt, live = status === "publi
           {dirty && <span role="status" className="ds-muted text-sm">Unsaved changes</span>}</div></div>
     </header>
     <div role="toolbar" aria-label="Editor actions" className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b bg-[color:var(--background)] py-3">
-      <button type="button" className="ds-button ds-button-secondary" disabled={busy} onClick={actions.saveDraft}>Save draft</button>
-      <button type="button" className="ds-button ds-button-primary" disabled={busy} onClick={actions.publish}>{live ? "Update" : "Publish"}</button>
-      {actions.unpublish && status === "published" && <button type="button" className="ds-button ds-button-secondary" disabled={busy} onClick={actions.unpublish}>Unpublish</button>}
+      {/* A published or scheduled item saves through "Update" (it keeps its status); a draft has "Save draft" and "Publish". */}
+      {!published && <button type="button" className="ds-button ds-button-secondary" disabled={busy} onClick={actions.saveDraft}>Save draft</button>}
+      <button type="button" className="ds-button ds-button-primary" disabled={busy} onClick={actions.publish}>{published ? "Update" : "Publish"}</button>
+      {published && actions.unpublish && <button type="button" className="ds-button ds-button-secondary" disabled={busy} onClick={actions.unpublish}>Unpublish</button>}
       {actions.schedule && <details className="relative">
         <summary className="ds-button ds-button-secondary cursor-pointer">Schedule…</summary>
         <div className="absolute left-0 z-20 mt-2 grid w-72 gap-3 rounded-lg border bg-[color:var(--background)] p-4 shadow">

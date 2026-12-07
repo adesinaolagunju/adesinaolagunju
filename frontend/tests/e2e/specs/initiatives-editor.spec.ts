@@ -7,7 +7,7 @@ test("change an initiative's stage and see the badge update on /initiatives", as
   await page.goto("/admin/initiatives");
   await page.getByRole("button", { name: "Fixture initiative", exact: true }).click();
   await page.getByLabel(/^Stage/).selectOption("active");
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page.getByRole("button", { name: "Update", exact: true }).click();
   await expect(page.getByText("Saved.", { exact: true }).first()).toBeVisible();
 
   await page.goto("/initiatives");
