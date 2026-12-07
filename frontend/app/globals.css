@@ -666,3 +666,8 @@ h1, h2, h3, h4 { font-family: var(--font-heading); }
 .gallery-detail figure img { width: 100%; height: auto; display: block; }
 .gallery-detail figcaption { margin-top: .5rem; font-size: .9375rem; color: var(--muted); }
 .gallery-story { font-size: 1.125rem; line-height: 1.7; }
+
+/* Phase 7c polish: table captions align with the table; home sections take less space on phones. */
+.article-prose caption { caption-side: top; text-align: left; font-size: .9375rem; color: var(--muted); padding: 0 0 .5rem; }
+.home-section { padding-block: 2.5rem; }
+@media (min-width: 768px) { .home-section { padding-block: 4rem; } }
