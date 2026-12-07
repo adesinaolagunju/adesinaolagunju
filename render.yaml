@@ -1,11 +1,15 @@
-# Render Blueprint for deployment preparation only.
-# No deploy, migration, DNS change, or live provider resource is created by this
-# file alone. Owner must sync it and supply every sync:false value privately.
+# Render Blueprint for the Django API (backend/). Read docs/launch-runbook.md first.
+# Syncing this file creates nothing by itself until the owner syncs it in the Render dashboard, then sets every
+# sync:false value privately (in the dashboard, never in this file).
+#
+# Migrations: the free plan has no pre-deploy command, so the start command runs `migrate` before gunicorn on every
+# start. If the service moves to a paid plan, `preDeployCommand: python manage.py migrate --noinput` is the cleaner way.
 previews:
   generation: "off"
 
 services:
   - type: web
+    # Renaming this service creates a new one in Render (and a new URL). Keep the name unless you mean to.
     name: portfolio-api-staging
     runtime: python
     rootDir: backend
@@ -17,51 +21,70 @@ services:
       python -m pip install -r requirements.txt &&
       python manage.py collectstatic --noinput
     startCommand: >-
+      python manage.py migrate --noinput &&
       gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
       --workers 2 --timeout 60 --access-logfile - --error-logfile -
     healthCheckPath: /api/v1/health/ready
     envVars:
+      # Fixed values
       - key: PYTHON_VERSION
         value: "3.14.4"
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings
       - key: DEBUG
         value: "False"
-      - key: SECRET_KEY
-        sync: false
-      - key: DATABASE_URL
-        sync: false
-      - key: ALLOWED_HOSTS
-        sync: false
-      - key: CSRF_TRUSTED_ORIGINS
-        sync: false
-      - key: JWT_SIGNING_KEY
-        sync: false
-      - key: INTERNAL_AUTH_SECRET
-        sync: false
+      - key: TRUST_X_FORWARDED_PROTO
+        value: "True"
       - key: SECURE_HSTS_SECONDS
         value: "31536000"
       - key: SECURE_HSTS_INCLUDE_SUBDOMAINS
         value: "True"
       - key: SECURE_HSTS_PRELOAD
         value: "False"
-      - key: TRUST_X_FORWARDED_PROTO
-        value: "True"
       - key: ADMIN_TOTP_ATTEMPT_LIMIT
         value: "5"
+      - key: ADMIN_ACCESS_TOKEN_MINUTES
+        value: "60"
+      - key: ADMIN_REFRESH_TOKEN_DAYS
+        value: "30"
+      - key: ADMIN_SESSION_DAYS
+        value: "30"
       - key: ANALYTICS_ENABLED
         value: "False"
-      - key: ANALYTICS_INGEST_SECRET
-        sync: false
+      - key: ANALYTICS_RETENTION_DAYS
+        value: "90"
+      - key: ANALYTICS_AUDIT_RETENTION_DAYS
+        value: "365"
+      - key: DATABASE_CONN_MAX_AGE
+        value: "60"
+      # Secrets and site values (set in the dashboard; never in this file)
+      - key: SECRET_KEY
+        sync: false          # 50+ characters, unique to production
+      - key: JWT_SIGNING_KEY
+        sync: false          # 50+ characters; must differ from SECRET_KEY
+      - key: INTERNAL_AUTH_SECRET
+        sync: false          # 50+ characters; the SAME value goes in the Vercel project
+      - key: DATABASE_URL
+        sync: false          # the owner's production PostgreSQL URL (Render Postgres or external)
+      - key: ALLOWED_HOSTS
+        sync: false          # the API host, e.g. api.example.com
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false          # the Studio origin, e.g. https://admin.example.com (https, no path)
       - key: PUBLIC_SITE_URL
-        sync: false
-      - key: RESEND_API_KEY
-        sync: false
-      - key: DEFAULT_FROM_EMAIL
-        sync: false
-      - key: CONTACT_RECEIVER_EMAIL
-        sync: false
+        sync: false          # the public site origin, e.g. https://example.com
+      - key: SITE_PROFILE_SLUG
+        sync: false          # the published profile slug the public site reads
+      - key: ANALYTICS_INGEST_SECRET
+        sync: false          # only if ANALYTICS_ENABLED is turned on
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
       - key: CLOUDINARY_API_KEY
         sync: false
       - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false          # contact-form email
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: CONTACT_RECEIVER_EMAIL
         sync: false
