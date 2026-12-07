@@ -23,7 +23,11 @@ for (const viewport of viewports) {
   test.describe(`axe at ${viewport.name} ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
-    for (const path of ["/", "/about", "/contact"]) {
+    for (const path of [
+      "/", "/about", "/work", "/work/fixture-project", "/services", "/insights", "/insights/fixture-article",
+      "/topics/essays", "/tags/fixture", "/gallery", "/gallery/fixture-photograph", "/gallery/albums/fixture-album",
+      "/experience", "/initiatives", "/contact", "/privacy", "/search?q=test",
+    ]) {
       test(`${path} has no serious or critical violations`, async ({ page }) => {
         await page.goto(path);
         await expect(page.locator("#main-content")).toBeVisible();
