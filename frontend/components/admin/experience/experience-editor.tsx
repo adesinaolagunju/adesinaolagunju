@@ -342,7 +342,7 @@ function SkillsTab({ profile, groups, skills, onChanged, onError }: {
   }
   return <section className="ds-card grid gap-5">
     <h2 className="text-xl font-semibold">Skill groups</h2>
-    <p className="ds-muted text-sm">Groups hold skills without proficiency claims. Use the Move select to put a skill in another group.</p>
+    <p className="ds-muted text-sm">Groups hold skills without proficiency claims. Use a Move to button under a skill to put it in another group.</p>
     <form onSubmit={addGroup} className="flex flex-wrap items-end gap-3">
       <TextField label="New group name" value={groupName} onChange={(e) => setGroupName(e.target.value)} />
       <button type="submit" className="ds-button ds-button-secondary">Add group</button>
