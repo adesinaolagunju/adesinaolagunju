@@ -1,19 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
+import { FIXTURE_ENV, FIXTURE_PORTS } from "./tests/e2e/fixture-env.mjs";
+import { assertLocalBackends } from "./tests/e2e/backend-guard.mjs";
 
-const port = 14200;
-const backendPort = 14201;
-const imagePort = 14203;
+const port = FIXTURE_PORTS.site;
+const backendPort = FIXTURE_PORTS.backend;
+const imagePort = FIXTURE_PORTS.image;
 const origin = `http://127.0.0.1:${port}`;
-const fixtureEnv = {
-  BACKEND_URL: `http://127.0.0.1:${backendPort}`,
-  // Pin public reads to the fixture: a developer .env.local may point PUBLIC_BACKEND_URL at a remote API.
-  PUBLIC_BACKEND_URL: `http://127.0.0.1:${backendPort}`,
-  PUBLIC_UPSTREAM_TIMEOUT_MS: "3000",
-  INTERNAL_AUTH_SECRET: "phase29-isolated-only-secret-name",
-  NEXT_PUBLIC_SITE_URL: origin,
-  SITE_PROFILE_SLUG: "fixture",
-  CLOUDINARY_CLOUD_NAME: "test-cloud",
-};
+// Every backend variable is the fixture's. A non-local backend fails the run before any server starts.
+assertLocalBackends({ ...process.env, ...FIXTURE_ENV });
+const fixtureEnv = FIXTURE_ENV;
 
 export default defineConfig({
   testDir: "./tests/e2e/specs",
