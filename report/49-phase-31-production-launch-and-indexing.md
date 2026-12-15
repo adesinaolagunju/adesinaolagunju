@@ -80,7 +80,7 @@ env -u LAUNCH_SITE_ORIGIN node scripts/verify-production-launch.mjs
 [FAIL] LAUNCH_SITE_ORIGIN is required; set it only to the owner-approved canonical HTTPS origin.
 exit_code=1
 
-LAUNCH_SITE_ORIGIN=http://127.0.0.1:3000 node scripts/verify-production-launch.mjs
+LAUNCH_SITE_ORIGIN=http://127.0.0.1:3005 node scripts/verify-production-launch.mjs
 [FAIL] LAUNCH_SITE_ORIGIN is missing or unsuitable for a production launch check.
 exit_code=1
 

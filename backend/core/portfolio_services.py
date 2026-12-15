@@ -1,9 +1,10 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
+from django.db.models.functions import Lower
 
 from .models import (ContentAudit, MediaAsset, MediaUsage, Project, ProjectLink, ProjectMedia, ProjectMetric,
-                     ProjectSection, SiteProfile, Technology, validate_http_url)
+                     ProjectSection, SiteProfile, Skill, SkillGroup, validate_http_url)
 
 
 class RevisionConflict(Exception):
@@ -62,10 +63,14 @@ def set_cover_media(project, asset, *, public_required):
 
 
 def validate_relations(profile, values):
-    technologies = values.get('technologies')
-    if technologies is not None:
-        if any(item.profile_id != profile.pk for item in technologies):
+    skills = values.get('skills')
+    if skills is not None:
+        if any(item.profile_id != profile.pk for item in skills):
             raise ValidationError('Technologies must belong to the same profile.')
+    categories = values.get('categories')
+    if categories is not None:
+        if any(item.profile_id != profile.pk for item in categories):
+            raise ValidationError('Categories must belong to the same profile.')
     if 'url' in values:
         try:
             safe_url(values['url'])
@@ -73,9 +78,14 @@ def validate_relations(profile, values):
             raise ValidationError(exc.messages[0]) from None
 
 
+def visible_categories(projects):
+    """Category names used by the supplied visible case studies, alphabetical (as the Work filter shows them)."""
+    return sorted(set(SkillGroup.objects.filter(case_studies__in=projects).values_list('name', flat=True)), key=str.lower)
+
+
 def visible_technologies(projects):
-    """Public technologies actually used by the supplied visible projects."""
-    return Technology.public.filter(projects__in=projects).distinct().order_by('position', 'id')
+    """Public technologies (skills) actually used by the supplied visible projects."""
+    return Skill.public.filter(projects__in=projects).distinct().order_by(Lower('name'), 'id')
 
 
 def _entry_values(entry, allowed, label):
@@ -194,7 +204,12 @@ def save_project(*, profile, actor, values, item=None, expected_revision=None):
     if 'profile' in values and values['profile'].pk != profile.pk:
         raise ValidationError('Profile cannot be changed.')
     values.pop('profile', None)
-    technologies = values.pop('technologies', None)
+    skills = values.pop('skills', None)
+    if skills is not None:
+        validate_relations(profile, {'skills': skills})
+    categories = values.pop('categories', None)
+    if categories is not None:
+        validate_relations(profile, {'categories': categories})
     sections = values.pop('sections', None)
     metrics = values.pop('metrics', None)
     links = values.pop('links', None)
@@ -215,8 +230,10 @@ def save_project(*, profile, actor, values, item=None, expected_revision=None):
     clean_instance(item)
     item.save()
 
-    if technologies is not None:
-        item.technologies.set(technologies)
+    if skills is not None:
+        item.skills.set(skills)
+    if categories is not None:
+        item.categories.set(categories)
     if sections is not None:
         _sync_sections(item, actor, sections)
     if metrics is not None:

@@ -68,7 +68,10 @@ export async function studioResponse(response: Response | null) {
           return messages.length ? [[key, messages] as const] : [];
         }))
       : undefined;
-    const error = status === 409 ? "This content changed or the slug is unavailable." :
+    // A delete refused because other content still uses the item keeps its explanation.
+    const reason = (payload as { error?: { code?: unknown; message?: unknown } } | null)?.error;
+    const blocked = reason?.code === "delete_blocked" && typeof reason.message === "string" ? reason.message : null;
+    const error = status === 409 ? blocked ?? "This content changed or the slug is unavailable." :
       status === 400 ? (typeof (payload as { error?: unknown })?.error === "string" ? (payload as { error: string }).error : "Please check the submitted fields.") :
       status === 404 ? "Content not found." :
         status === 401 ? "Sign in required." : "Studio unavailable.";

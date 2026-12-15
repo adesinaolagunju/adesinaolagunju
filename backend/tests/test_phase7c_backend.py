@@ -45,8 +45,7 @@ class PhaseSevenCBackendTests(TestCase):
         self.assertEqual(harbour['photo_count'], 2)
 
     def test_service_related_projects_carry_their_cover(self):
-        project = Project.objects.create(owner=self.owner, profile=self.profile, slug='bridge', title='Bridge', category='Work',
-                                         role='Dev', status='published', publish_at=self.past)
+        project = Project.objects.create(owner=self.owner, profile=self.profile, slug='bridge', title='Bridge', role='Dev', status='published', publish_at=self.past)
         cover = _asset(self.owner, 'bridge-cover')
         MediaUsage.objects.create(asset=cover, content_type='core.project', object_id=project.pk, role='cover')
         service = Service.objects.create(owner=self.owner, profile=self.profile, name='Consulting', slug='consulting',

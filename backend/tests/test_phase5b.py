@@ -13,7 +13,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from core.authentication import issue_token
-from core.models import AdminSession, ContactMessage, Initiative, Project, Service, SiteProfile
+from core.models import AdminSession, ContactMessage, Initiative, Project, Service, SiteProfile, Skill, SkillGroup
 from tests.helpers import publish_site_settings
 
 
@@ -53,16 +53,23 @@ class ServicePayloadTests(TestCase):
         self.profile = _profile(self.owner)
         self.pub = {'status': 'published', 'publish_at': timezone.now() - timedelta(days=1)}
         self.public_project = Project.objects.create(profile=self.profile, owner=self.owner, slug='public-case',
-                                                     title='Public case', category='Work', role='Dev', **self.pub)
+                                                     title='Public case', role='Dev', **self.pub)
         self.private_project = Project.objects.create(profile=self.profile, owner=self.owner, slug='secret-case',
-                                                      title='Confidential case', category='Work', role='Dev',
+                                                      title='Confidential case', role='Dev',
                                                       is_confidential=True, **self.pub)
         self.service = Service.objects.create(
             owner=self.owner, profile=self.profile, name='Web build', slug='web-build', available=True,
             contribution='Summary of the work.', deliverables='Design\nBuild\n\nHandover',
-            technologies='Django\nNext.js', enquiry_type='web_project',
+            enquiry_type='web_project',
             enquiry_url='https://example.com/enquiry', **self.pub)
         self.service.related_projects.set([self.public_project, self.private_project])
+        # A service's technologies are skills; a draft skill is not shown.
+        group = SkillGroup.objects.create(owner=self.owner, profile=self.profile, name='Stack', slug='stack', **self.pub)
+        self.service.skills.set([
+            Skill.objects.create(owner=self.owner, profile=self.profile, group=group, name='Django', slug='django', position=0, **self.pub),
+            Skill.objects.create(owner=self.owner, profile=self.profile, group=group, name='Next.js', slug='nextjs', position=1, **self.pub),
+            Skill.objects.create(owner=self.owner, profile=self.profile, group=group, name='Hidden', slug='hidden', position=2, status='draft'),
+        ])
         Service.objects.create(owner=self.owner, profile=self.profile, name='Draft service', slug='draft-service',
                                available=True, **{'status': 'draft'})
 
@@ -82,7 +89,7 @@ class ServicePayloadTests(TestCase):
     def test_admin_refuses_related_projects_from_another_profile(self):
         other = _profile(self.owner, slug='other')
         foreign = Project.objects.create(profile=other, owner=self.owner, slug='foreign', title='Foreign',
-                                         category='Work', role='Dev', **self.pub)
+                                         role='Dev', **self.pub)
         from core.authentication import issue_token as _token
         session = AdminSession.objects.create(user=self.owner, expires_at=timezone.now() + timedelta(days=1))
         headers = {'HTTP_X_INTERNAL_AUTH': settings.INTERNAL_AUTH_SECRET,

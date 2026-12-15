@@ -95,7 +95,7 @@ export async function CaseStudyPage({ slug }: { slug: string }) {
     <PortfolioNav />
     <article className="mt-10">
       <header className="portfolio-hero">
-        <p className="ds-muted">{project.category}{project.work_type ? <> · <span className="career-badge">{workTypeLabel(project.work_type)}</span></> : null}</p>
+        <p className="ds-muted">{project.categories.join(" · ")}{project.work_type ? <> · <span className="career-badge">{workTypeLabel(project.work_type)}</span></> : null}</p>
         <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{project.title}</h1>
         <p className="ds-muted mt-3">{formatRange(project) || "Dates withheld"}{project.is_ongoing ? " · Ongoing" : ""}</p>
         {project.summary && <p className="editorial ds-muted mt-5 text-xl">{project.summary}</p>}
@@ -144,7 +144,7 @@ export async function CaseStudyPage({ slug }: { slug: string }) {
         <h2 id="related-heading" className="text-2xl font-semibold">Related work</h2>
         <ul className="portfolio-related-list">{project.related_projects.map((item) => <li key={item.slug}>
           <Link className="ds-link" href={`/work/${item.slug}`}>{item.title}</Link>
-          <span className="ds-muted text-sm"> · {item.category}</span>
+          {item.categories.length > 0 && <span className="ds-muted text-sm"> · {item.categories.join(" · ")}</span>}
         </li>)}</ul>
       </section>}
       <section className="portfolio-closing" aria-labelledby="case-study-cta"><h2 id="case-study-cta">Need something similar? Let&apos;s talk.</h2>

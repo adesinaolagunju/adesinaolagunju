@@ -1,10 +1,13 @@
 "use client";
 
 import Image from "next/image";
+import { textFromFileName } from "@/lib/image-upload";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
 import { ConflictDialog } from "@/components/admin/ui/conflict-dialog";
 import { DateWithPrecision, Select, TextArea, TextField, type DateValue } from "@/components/admin/ui/fields";
+import { BusyButton } from "@/components/admin/ui/busy-button";
+import { FormDialog } from "@/components/admin/ui/form-dialog";
 import { MoreOptions } from "@/components/admin/ui/more-options";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import { loadMediaIndex } from "@/components/admin/media/media-index";
@@ -46,7 +49,10 @@ function PhotosBody() {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
   const [open, setOpen] = useState<Entry | null>(null);
-  const [busy, setBusy] = useState(false);
+  // One action runs at a time; `pending` names it so only its button shows progress.
+  const [pending, setPending] = useState<string | null>(null);
+  const busy = pending !== null;
+  const setBusy = (value: boolean, key = "work") => setPending(value ? key : null);
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState<unknown>(null);
   const [moveTo, setMoveTo] = useState("");
@@ -75,7 +81,7 @@ function PhotosBody() {
     const { accepted, rejected } = acceptFiles(files);
     if (rejected.length) setError(rejected.join(" "));
     setDrafts((current) => [...current, ...accepted.map((file) => ({
-      key: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`, file, alt: "", caption: "", location: "", album: null, date: EMPTY_DATE, story: "",
+      key: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`, file, alt: textFromFileName(file.name), caption: "", location: "", album: null, date: EMPTY_DATE, story: "",
     }))]);
   }
   function patch(key: string, change: Partial<Draft>) {
@@ -97,7 +103,7 @@ function PhotosBody() {
     }
     if (!profile) { setError("Create your profile first."); return; }
     if (publish && !(await confirm({ title: `Publish ${drafts.length} photo${drafts.length === 1 ? "" : "s"}?`, description: "Public photos become visible on your gallery straight away.", confirmLabel: "Publish all" }))) return;
-    setBusy(true); setError("");
+    setBusy(true, publish ? "publish-all" : "drafts-all"); setError("");
     const created: Entry[] = [];
     // Slugs are unique among the photos already here and the ones made in this batch.
     const taken = new Set(entries?.map((entry) => entry.slug) ?? []);
@@ -141,6 +147,7 @@ function PhotosBody() {
   async function createAlbum(draftKey: string | null) {
     const name = newAlbum.trim();
     if (!name || !profile) return;
+    setBusy(true, "create-album");
     try {
       const album = await studioRequest<Album>("/api/studio/gallery-albums", "POST", { profile, name, slug: slugify(name), description: "", status: "published", position: albums.length });
       setAlbums((current) => [...current, album]);
@@ -149,7 +156,7 @@ function PhotosBody() {
       else setMoveTo(String(album.id));
     } catch (reason) {
       setError(reason instanceof StudioError && reason.fields?.slug ? "An album with a similar name exists. Choose another name." : "Unable to create this album.");
-    }
+    } finally { setBusy(false); }
   }
 
   async function bulk(change: "publish" | "unpublish" | "delete" | "move") {
@@ -159,13 +166,13 @@ function PhotosBody() {
     if (change === "publish" && !(await confirm({ title: `Publish ${ids.length} photo${ids.length === 1 ? "" : "s"}?`, confirmLabel: "Publish" }))) return;
     if (change === "unpublish" && !(await confirm({ title: `Unpublish ${ids.length} photo${ids.length === 1 ? "" : "s"}?`, description: "They are removed from the public gallery and kept as drafts.", confirmLabel: "Unpublish", destructive: true }))) return;
     if (change === "delete" && !(await confirm({ title: `Delete ${ids.length} photo${ids.length === 1 ? "" : "s"}?`, description: "The photo entries are removed. The images stay in the media library.", confirmLabel: "Delete photos", destructive: true }))) return;
-    setBusy(true); setError("");
+    setBusy(true, `bulk-${change}`); setError("");
     try {
       if (change === "publish") await studioRequest("/api/studio/gallery-publish", "POST", { confirm: true, items: items.map((entry) => ({ id: entry.id, expected_revision: entry.revision })) });
       for (const entry of items) {
         if (change === "unpublish") await studioRequest(`/api/studio/gallery-entries/${entry.id}`, "PATCH", { expected_revision: entry.revision, status: "draft" });
         if (change === "move") await studioRequest(`/api/studio/gallery-entries/${entry.id}`, "PATCH", { expected_revision: entry.revision, album: moveTo ? Number(moveTo) : null });
-        if (change === "delete") await studioRequest(`/api/studio/gallery-entries/${entry.id}`, "DELETE", { expected_revision: entry.revision });
+        if (change === "delete") await studioRequest(`/api/studio/gallery-entries/${entry.id}`, "DELETE", { expected_revision: entry.revision, permanent: true, confirm: true });
       }
       setSelected([]);
       toast("Done.");
@@ -183,14 +190,14 @@ function PhotosBody() {
     const data = new FormData(event.currentTarget);
     const alt = String(data.get("alt") ?? "").trim();
     if (!alt) { setError("Alt text is required. Describe what is in the photo."); return; }
-    setBusy(true);
+    setBusy(true, "save-photo");
     try {
-      const updated = await studioRequest<Entry>(`/api/studio/gallery-entries/${open.id}`, "PATCH", {
+      await studioRequest<Entry>(`/api/studio/gallery-entries/${open.id}`, "PATCH", {
         expected_revision: open.revision, alt, caption: String(data.get("caption") ?? ""), location: String(data.get("location") ?? ""),
         story: String(data.get("story") ?? ""), album: data.get("album") ? Number(data.get("album")) : null,
         ...dateFields(dateFrom(open)),
       });
-      setOpen(updated);
+      setOpen(null);
       setError("");
       toast("Photo saved.");
       await load();
@@ -204,14 +211,18 @@ function PhotosBody() {
   async function removeOpen() {
     if (!open) return;
     if (!(await confirm({ title: "Delete this photo?", description: "The entry is removed. The image stays in the media library.", confirmLabel: "Delete photo", destructive: true }))) return;
-    await studioRequest(`/api/studio/gallery-entries/${open.id}`, "DELETE", { expected_revision: open.revision });
-    setOpen(null);
-    await load();
+    setBusy(true, "delete-photo");
+    try {
+      await studioRequest(`/api/studio/gallery-entries/${open.id}`, "DELETE", { expected_revision: open.revision, permanent: true, confirm: true });
+      setOpen(null);
+      await load();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to delete this photo."); }
+    finally { setBusy(false); }
   }
 
   if (entries === null) return <p role="status" className="ds-muted">{error || "Loading photos…"}</p>;
   return <div className="grid gap-8">
-    {error && <p role="alert" className="ds-card text-sm">{error}</p>}
+    {error && !open && <p role="alert" className="ds-card text-sm">{error}</p>}
 
     <section aria-labelledby="gallery-upload" className="grid gap-4">
       <h2 id="gallery-upload" className="text-xl font-semibold">Add photos</h2>
@@ -234,12 +245,12 @@ function PhotosBody() {
               <option value="">No album</option>{albums.map((album) => <option key={album.id} value={album.id}>{album.name}</option>)}</Select>
             <details><summary className="ds-link cursor-pointer text-sm">+ New album</summary>
               <div className="mt-2 flex flex-wrap items-end gap-2"><TextField label="New album name" value={newAlbum} onChange={(event) => setNewAlbum(event.target.value)} />
-                <button type="button" className="ds-button ds-button-secondary" onClick={() => void createAlbum(draft.key)}>Create and select</button></div></details>
+                <BusyButton className="ds-button ds-button-secondary" busy={pending === "create-album"} busyText="Creating…" disabled={busy} onClick={() => void createAlbum(draft.key)}>Create and select</BusyButton></div></details>
           </div>
         </ReviewCard>)}
         <div className="flex flex-wrap gap-3">
-          <button type="button" className="ds-button ds-button-primary" disabled={busy} onClick={() => void saveAll(true)}>Publish all</button>
-          <button type="button" className="ds-button ds-button-secondary" disabled={busy} onClick={() => void saveAll(false)}>Save all as drafts</button>
+          <BusyButton className="ds-button ds-button-primary" disabled={busy} busy={pending === "publish-all"} busyText="Publishing…" onClick={() => void saveAll(true)}>Publish all</BusyButton>
+          <BusyButton className="ds-button ds-button-secondary" disabled={busy} busy={pending === "drafts-all"} busyText="Saving…" onClick={() => void saveAll(false)}>Save all as drafts</BusyButton>
         </div>
       </div>}
     </section>
@@ -249,12 +260,12 @@ function PhotosBody() {
       {entries.length === 0 && <p className="ds-muted">No photos yet. Add some above.</p>}
       {selected.length > 0 && <div role="group" aria-label="Bulk actions" className="flex flex-wrap items-end gap-2">
         <span className="text-sm">{selected.length} selected</span>
-        <button type="button" className="ds-button ds-button-secondary" disabled={busy} onClick={() => void bulk("publish")}>Publish</button>
-        <button type="button" className="ds-button ds-button-secondary" disabled={busy} onClick={() => void bulk("unpublish")}>Unpublish</button>
+        <BusyButton className="ds-button ds-button-secondary" disabled={busy} busy={pending === "bulk-publish"} busyText="Publishing…" onClick={() => void bulk("publish")}>Publish</BusyButton>
+        <BusyButton className="ds-button ds-button-secondary" disabled={busy} busy={pending === "bulk-unpublish"} busyText="Unpublishing…" onClick={() => void bulk("unpublish")}>Unpublish</BusyButton>
         <Select label="Move to album" value={moveTo} onChange={(event) => setMoveTo(event.target.value)}>
           <option value="">No album</option>{albums.map((album) => <option key={album.id} value={album.id}>{album.name}</option>)}</Select>
-        <button type="button" className="ds-button ds-button-secondary" disabled={busy} onClick={() => void bulk("move")}>Move</button>
-        <button type="button" className="ds-button studio-danger-button" disabled={busy} onClick={() => void bulk("delete")}>Delete</button>
+        <BusyButton className="ds-button ds-button-secondary" disabled={busy} busy={pending === "bulk-move"} busyText="Moving…" onClick={() => void bulk("move")}>Move</BusyButton>
+        <BusyButton className="ds-button studio-danger-button" disabled={busy} busy={pending === "bulk-delete"} busyText="Deleting…" onClick={() => void bulk("delete")}>Delete</BusyButton>
       </div>}
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{entries.map((entry) => {
         const asset = media.get(entry.asset);
@@ -273,9 +284,9 @@ function PhotosBody() {
       })}</ul>
     </section>
 
-    {open && <section aria-labelledby="photo-panel" className="ds-card grid max-w-2xl gap-4">
-      <h2 id="photo-panel" className="text-xl font-semibold">Edit photo</h2>
-      <form key={open.id} onSubmit={(event) => void saveOpen(event)} className="grid gap-4">
+    <FormDialog open={open !== null} title="Edit photo" error={error} onRequestClose={() => { setOpen(null); setError(""); }}>
+    {open && <section aria-label="Edit photo">
+      <form key={open.id} onSubmit={(event) => void saveOpen(event)} className="flex flex-col gap-4">
         <TextField name="alt" label="Alt text" required maxLength={250} defaultValue={open.alt} hint="Describe what is in the photo. This helps Google Images and screen readers." />
         <TextField name="caption" label="Caption" maxLength={500} defaultValue={open.caption} />
         <DateWithPrecision label="Date taken" value={dateFrom(open)} onChange={(value) => setOpen({ ...open, ...dateFields(value) })} />
@@ -283,13 +294,14 @@ function PhotosBody() {
         <Select name="album" label="Album" defaultValue={open.album ?? ""}>
           <option value="">No album</option>{albums.map((album) => <option key={album.id} value={album.id}>{album.name}</option>)}</Select>
         <MoreOptions><TextArea name="story" label="Story" defaultValue={open.story} /></MoreOptions>
-        <div className="flex flex-wrap gap-3">
-          <button type="submit" className="ds-button ds-button-primary" disabled={busy}>Save photo</button>
-          <button type="button" className="ds-button ds-button-secondary" onClick={() => setOpen(null)}>Close</button>
-          <button type="button" className="ds-button studio-danger-button" onClick={() => void removeOpen()}>Delete photo</button>
+        <div className="studio-dialog-actions">
+          <BusyButton className="ds-button studio-danger-button studio-dialog-start" disabled={busy} busy={pending === "delete-photo"} busyText="Deleting…" onClick={() => void removeOpen()}>Delete photo</BusyButton>
+          <button type="button" className="ds-button ds-button-secondary" onClick={() => setOpen(null)} disabled={busy}>Cancel</button>
+          <BusyButton type="submit" className="ds-button ds-button-primary" disabled={busy} busy={pending === "save-photo"} busyText="Saving…">Save photo</BusyButton>
         </div>
       </form>
     </section>}
+    </FormDialog>
 
     <ConflictDialog open={conflict !== null} unsaved={conflict} onReload={() => { setConflict(null); void load(); }} onClose={() => setConflict(null)} />
   </div>;

@@ -9,7 +9,7 @@ const PATHS = [
 ];
 
 function sameOrigin(request: Request): boolean {
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3005";
   try {
     return new URL(site).origin === new URL(request.url).origin &&
       request.headers.get("origin") === new URL(site).origin;

@@ -1,3 +1,4 @@
+from django.db.models.functions import Lower
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -30,7 +31,7 @@ def media_for(obj, role):
 
 
 def public_skill_names(obj):
-    return list(Skill.public.filter(pk__in=obj.skills.values_list('pk', flat=True)).order_by('position', 'id').values(
+    return list(Skill.public.filter(pk__in=obj.skills.values_list('pk', flat=True)).order_by(Lower('name'), 'id').values(
         'slug', 'name'))
 
 
@@ -152,7 +153,7 @@ class PublicSkillGroupSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(PublicSkillSerializer(many=True))
     def get_skills(self, obj):
-        items = Skill.public.filter(group=obj, profile=obj.profile).order_by('position', 'id')
+        items = Skill.public.filter(group=obj, profile=obj.profile).order_by(Lower('name'), 'id')
         return PublicSkillSerializer(items, many=True).data
 
 

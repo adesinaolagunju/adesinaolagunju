@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ConflictDialog } from "@/components/admin/ui/conflict-dialog";
 import { TextField, Toggle } from "@/components/admin/ui/fields";
+import { BusyButton } from "@/components/admin/ui/busy-button";
 import { useUnsavedGuard } from "@/components/admin/ui/editor-shell";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import { studioRequest, StudioError } from "@/lib/studio-client";
@@ -89,7 +90,7 @@ export function ContactDisplay({ profileId }: { profileId: string }) {
           checked={form.show_resume} onChange={(v) => set("show_resume", v)} />
         <p className="text-sm"><a className="ds-link" href="/resume.pdf" target="_blank" rel="noopener noreferrer">Open the current PDF<span className="sr-only"> (opens in a new tab)</span></a></p>
       </fieldset>
-      <div><button type="submit" disabled={!dirty || saving} className="ds-button ds-button-primary">{saving ? "Saving…" : "Save contact and display"}</button>
+      <div><BusyButton type="submit" disabled={!dirty || saving} busy={saving} busyText="Saving…" className="ds-button ds-button-primary">Save contact and display</BusyButton>
         {dirty && <span className="ds-muted ml-3 text-sm">Unsaved changes</span>}</div>
     </form>}
     <ConflictDialog open={conflict} unsaved={form} onReload={() => { setConflict(false); void reload(); }} onClose={() => setConflict(false)} />

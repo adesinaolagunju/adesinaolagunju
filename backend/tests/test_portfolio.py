@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from core.authentication import issue_token
 from core.content_services import create_profile
-from core.models import AdminSession, ContentAudit, MediaAsset, SiteSettings
+from core.models import AdminSession, ContentAudit, MediaAsset, SiteSettings, SkillGroup
 
 
 @override_settings(ALLOWED_HOSTS=['testserver'], CLOUDINARY_CLOUD_NAME='test-cloud', CLOUDINARY_API_KEY='test-key',
@@ -41,19 +41,28 @@ class PortfolioTests(TestCase):
         )
 
     def technology(self, name, slug, *, published=True):
-        data = {'profile': self.profile.pk, 'name': name, 'slug': slug, 'position': 0}
-        if published:
-            data.update(self.published)
-        response = self.client.post(f'{self.admin_path}/technologies', data,
+        # Technologies are skills (one list for the site).
+        if not hasattr(self, 'skill_group'):
+            self.skill_group = SkillGroup.objects.create(owner=self.owner, profile=self.profile, name='Stack', slug='stack',
+                                                         status='published', publish_at=self.now - timedelta(days=1))
+        data = {'profile': self.profile.pk, 'group': self.skill_group.pk, 'name': name, 'slug': slug, 'position': 0,
+                **(self.published if published else {'status': 'draft'})}
+        response = self.client.post('/api/v1/admin/career/skills', data,
                                     content_type='application/json', **self.headers)
         self.assertEqual(response.status_code, 201, response.content)
         return response.json()
+
+    def category(self, name):
+        # Categories are skill groups.
+        group, _ = SkillGroup.objects.get_or_create(profile=self.profile, slug=name.lower(), defaults={
+            'owner': self.owner, 'name': name, 'status': 'published', 'publish_at': self.now - timedelta(days=1)})
+        return group.pk
 
     def project(self, slug, *, title=None, category='Platform', featured=False, featured_order=0,
                 published=True, **extra):
         data = {
             'profile': self.profile.pk, 'title': title or slug.replace('-', ' ').title(), 'slug': slug,
-            'category': category, 'summary': f'Illustrative summary for {slug}.', 'role': 'Engineer',
+            'categories': [self.category(category)], 'summary': f'Illustrative summary for {slug}.', 'role': 'Engineer',
             'problem': 'Illustrative problem.', 'solution': 'Illustrative solution.',
             'architecture': 'Illustrative architecture.', 'outcomes': 'Illustrative outcomes.',
             'lessons': 'Illustrative lessons.', 'start_precision': 'year', 'start_year': 2024,
@@ -103,6 +112,23 @@ class PortfolioTests(TestCase):
         site = self.client.get('/api/v1/public/site-settings/profile').json()
         self.assertIn('work', site['navigation'])
 
+    def test_a_case_study_can_have_several_categories(self):
+        response = self.client.post(f'{self.admin_path}/projects', {
+            'profile': self.profile.pk, 'title': 'Shop', 'slug': 'shop', 'categories': [self.category('Web'), self.category('Mobile')],
+            'role': 'Engineer', **self.published}, content_type='application/json', **self.headers)
+        self.assertEqual(response.status_code, 201, response.content)
+        listing = self.client.get(self.public_path).json()
+        shop = next(item for item in listing['projects'] if item['slug'] == 'shop')
+        self.assertEqual(sorted(shop['categories']), ['Mobile', 'Web'])
+        self.assertEqual(sorted(listing['categories']), ['Mobile', 'Web'])
+        for name in ('Web', 'Mobile'):
+            self.assertEqual([item['slug'] for item in self.client.get(self.public_path, {'category': name}).json()['projects']], ['shop'])
+        empty = self.client.post(f'{self.admin_path}/projects', {
+            'profile': self.profile.pk, 'title': 'None', 'slug': 'none', 'categories': [], 'role': 'Engineer'},
+            content_type='application/json', **self.headers)
+        self.assertEqual(empty.status_code, 400)
+        self.assertIn('categories', empty.json()['fields'])
+
     def test_approved_claims_public_links_and_missing_media(self):
         item = self.project('no-media', metrics=[
             {'label': 'Latency', 'value': '120 ms', 'evidence_note': 'Isolated fixture measurement.',
@@ -135,7 +161,7 @@ class PortfolioTests(TestCase):
 
         invalid = self.client.post(f'{self.admin_path}/projects', {
             'profile': self.profile.pk, 'title': 'Invalid link', 'slug': 'invalid-link',
-            'category': 'Platform', 'role': 'Engineer', 'links': [
+            'categories': [self.category('Platform')], 'role': 'Engineer', 'links': [
                 {'label': 'Unsafe', 'url': 'javascript:alert(1)', 'is_public': True, 'position': 0},
             ], **self.published,
         }, content_type='application/json', **self.headers)
@@ -144,7 +170,7 @@ class PortfolioTests(TestCase):
         private_asset = self.asset('b', visibility='private')
         private_media = self.client.post(f'{self.admin_path}/projects', {
             'profile': self.profile.pk, 'title': 'Private media', 'slug': 'private-media',
-            'category': 'Platform', 'role': 'Engineer',
+            'categories': [self.category('Platform')], 'role': 'Engineer',
             'project_media': [{'asset': private_asset.pk, 'role': 'gallery', 'position': 0}],
             **self.published,
         }, content_type='application/json', **self.headers)

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useConfirm } from "@/components/admin/ui/confirm";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import { UploadImageButton } from "@/components/admin/ui/upload-image-button";
 
 export type MediaReference = { content_type: string; object_id: number; role: string; label: string };
 export type MediaAsset = {
@@ -57,18 +58,13 @@ export function MediaLibrary({ onSelect, label = "Media library", dialogId }: {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState("");
-  const [x, setX] = useState(50);
-  const [y, setY] = useState(50);
-  const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [editing, setEditing] = useState<MediaAsset | null>(null);
   const [edit, setEdit] = useState({ alt: "", caption: "", credit: "", focal_x: 50, focal_y: 50 });
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState<number | null>(null);
 
-  useEffect(() => { return () => { if (preview) URL.revokeObjectURL(preview); }; }, [preview]);
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
@@ -92,47 +88,16 @@ export function MediaLibrary({ onSelect, label = "Media library", dialogId }: {
     } finally { setLoading(false); }
   }
 
-  async function upload(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    event.stopPropagation();
-    const formElement = event.currentTarget;
-    setError(""); setMessage("");
-    if (!file) { setError("Choose an image."); return; }
-    if (file.size > 8 * 1024 * 1024) { setError("Choose an image no larger than 8 MiB."); return; }
-    const form = new FormData(formElement);
-    form.set("focal_x", String(x / 100));
-    form.set("focal_y", String(y / 100));
-    try {
-      const token = await csrfToken();
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", "/api/media");
-        xhr.setRequestHeader("X-CSRF-Token", token);
-        xhr.upload.onprogress = (e) => { if (e.lengthComputable) setProgress(Math.round(e.loaded / e.total * 100)); };
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) resolve();
-          else {
-            let text = "Upload failed. You can retry with the same image.";
-            try { text = JSON.parse(xhr.responseText).error ?? text; } catch { /* use generic error */ }
-            reject(new Error(text));
-          }
-        };
-        xhr.onerror = () => reject(new Error("Upload failed. You can retry with the same image."));
-        xhr.send(form);
-      });
-      setMessage("Upload complete."); setFile(null); setPreview(""); formElement.reset(); await load(1, false);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Upload failed. Please retry."); }
-    finally { setProgress(null); }
-  }
-
   async function remove(item: MediaAsset) {
     if (!await confirm({ title: "Delete this unreferenced asset? This also removes it from Cloudinary.", confirmLabel: "Delete", destructive: true })) return;
+    setDeleting(item.id);
     try {
       const token = await csrfToken();
       const response = await fetch(`/api/media/${item.id}`, { method: "DELETE", headers: { "X-CSRF-Token": token } });
       if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(data.error ?? "Unable to delete."); }
       await load(1, false);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to delete."); }
+    finally { setDeleting(null); }
   }
 
   async function changeVisibility(item: MediaAsset) {
@@ -195,16 +160,12 @@ export function MediaLibrary({ onSelect, label = "Media library", dialogId }: {
           <div className="flex items-center justify-between gap-4"><h2 id={labelledBy} className="text-xl font-semibold">{label}</h2><button type="button" onClick={close} className="rounded border px-3 py-2">Close</button></div>
           {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
           {message && <p role="status" className="mt-4 text-green-700">{message}</p>}
-          <form onSubmit={upload} className="mt-6 grid gap-4 border-b pb-6 md:grid-cols-2">
-            <label>Image (JPEG, PNG or WebP; up to 8 MiB)<input className="mt-1 block w-full" type="file" name="file" accept="image/jpeg,image/png,image/webp" required onChange={(event) => { const selected = event.target.files?.[0] ?? null; setFile(selected); if (preview) URL.revokeObjectURL(preview); setPreview(selected ? URL.createObjectURL(selected) : ""); }} /></label>
-            <label>Alt text<input className="mt-1 block w-full ds-input" name="alt" required maxLength={250} /></label>
-            <label>Caption<input className="mt-1 block w-full ds-input" name="caption" maxLength={500} /></label>
-            <label>Credit<input className="mt-1 block w-full ds-input" name="credit" maxLength={250} /></label>
-            <label>Visibility<select className="mt-1 block w-full ds-input" name="visibility" defaultValue="public"><option value="public">Public</option><option value="private">Private</option></select><span className="mt-1 block text-sm">Public images are readable by anyone with their URL. Private images are only used on the site when you choose them; you can change this later from the details panel.</span></label>
-            <div><label>Focal point horizontal<input className="block w-full" type="range" min="0" max="100" value={x} onChange={(event) => setX(Number(event.target.value))} /></label><label>Focal point vertical<input className="block w-full" type="range" min="0" max="100" value={y} onChange={(event) => setY(Number(event.target.value))} /></label></div>
-            {preview && <div className="relative h-48 overflow-hidden rounded border"><Image src={preview} alt="Selected image crop preview" fill unoptimized sizes="(min-width: 768px) 40vw, 90vw" style={{ objectFit: "cover", objectPosition: `${x}% ${y}%` }} /></div>}
-            <div className="self-end"><button disabled={progress !== null} className="rounded bg-black px-4 py-2 text-white disabled:opacity-50">{progress === null ? "Upload or retry" : `Uploading ${progress}%`}</button>{progress !== null && <progress className="mt-2 block w-full" value={progress} max={100}>{progress}%</progress>}</div>
-          </form>
+          <div className="mt-6 flex flex-wrap items-center gap-3 border-b pb-6">
+            {/* Choosing a file uploads it at once (public, alt text from the file name) and, in a picker, selects it. */}
+            <UploadImageButton label="Upload from computer" onError={setError}
+              onUploaded={(asset) => { if (onSelect) { onSelect(asset); close(); } else { setMessage("Upload complete."); void load(1, false); } }} />
+            <span className="text-sm">JPEG, PNG or WebP, up to 8 MB. Alt text is taken from the file name; you can change it after.</span>
+          </div>
 
           <div className="mt-6 grid gap-6 lg:grid-cols-[2fr_1fr]">
             <div>
@@ -216,7 +177,7 @@ export function MediaLibrary({ onSelect, label = "Media library", dialogId }: {
                   {url ? <div className="relative h-36"><Image src={url} alt={item.alt} fill sizes="(min-width: 1024px) 20vw, (min-width: 640px) 40vw, 90vw" style={{ objectFit: "cover", objectPosition: `${item.focal_x * 100}% ${item.focal_y * 100}%` }} /></div> : <p className="text-sm">Private or image preview unavailable.</p>}
                   <p className="mt-2 break-words font-medium">{item.alt}</p>
                   <p className="text-sm">{item.visibility} · {item.upload_status} · {item.usage_count} references</p>
-                  <div className="mt-3 flex flex-wrap gap-2">{onSelect && item.upload_status === "ready" && <button type="button" onClick={() => { onSelect(item); close(); }} className="rounded border px-3 py-1">Select</button>}<button type="button" onClick={() => startEdit(item)} className="rounded border px-3 py-1">Edit details</button><button type="button" disabled={item.usage_count > 0} onClick={() => void remove(item)} className="rounded border px-3 py-1 disabled:opacity-40">Delete</button></div>
+                  <div className="mt-3 flex flex-wrap gap-2">{onSelect && item.upload_status === "ready" && <button type="button" onClick={() => { onSelect(item); close(); }} className="rounded border px-3 py-1">Select</button>}<button type="button" onClick={() => startEdit(item)} className="rounded border px-3 py-1">Edit details</button><button type="button" disabled={item.usage_count > 0 || deleting !== null} aria-busy={deleting === item.id || undefined} onClick={() => void remove(item)} className="rounded border px-3 py-1 disabled:opacity-40">{deleting === item.id ? <><span className="ds-spinner" aria-hidden="true" />Deleting…</> : "Delete"}</button></div>
                 </li>;
               })}</ul>}
               {hasMore && <div className="mt-4"><button type="button" className="ds-button ds-button-secondary" disabled={loading} onClick={() => void load(page + 1, true)}>{loading ? "Loading…" : "Load more"}</button></div>}

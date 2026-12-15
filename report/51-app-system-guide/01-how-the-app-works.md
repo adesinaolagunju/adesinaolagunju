@@ -18,7 +18,7 @@ The repository contains two separate applications that run side by side.
 ```text
 Browser
   │
-  │  same origin (http://localhost:3000)
+  │  same origin (http://localhost:3005)
   ▼
 Next.js (frontend/)
   ├── Public pages        → server-side fetch → Django public API
@@ -205,7 +205,7 @@ Backend (`backend/.env`, gitignored):
 Frontend (`frontend/.env.local`, gitignored):
 
 - `BACKEND_URL` — server-only Django origin, e.g. `http://127.0.0.1:8001`
-- `NEXT_PUBLIC_SITE_URL` — browser-visible canonical origin, e.g. `http://localhost:3000`
+- `NEXT_PUBLIC_SITE_URL` — browser-visible canonical origin, e.g. `http://localhost:3005`
 - `INTERNAL_AUTH_SECRET` — must exactly match the backend value; never `NEXT_PUBLIC_`
 - `SITE_PROFILE_SLUG`, `CLOUDINARY_CLOUD_NAME`, optional newsletter/preview values
 
@@ -244,7 +244,7 @@ cd frontend
 npm run dev
 ```
 
-Then open `http://localhost:3000`.
+Then open `http://localhost:3005`.
 
 The frontend `BACKEND_URL` must point at the Django process. If you run Django on a different port, update `frontend/.env.local` and restart Next.js.
 

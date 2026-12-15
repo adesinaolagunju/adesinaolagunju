@@ -24,7 +24,6 @@ TABLES = [
     ('core_skillgroup', 't.profile_id'),
     ('core_skill', 't.profile_id'),
     ('core_credential', 't.profile_id'),
-    ('core_technology', 't.profile_id'),
     ('core_project', 't.profile_id'),
     ('core_projectsection', '(SELECT p.profile_id FROM core_project p WHERE p.id = t.project_id)'),
     ('core_category', 't.profile_id'),

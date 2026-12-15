@@ -1,3 +1,4 @@
+from django.db.models.functions import Lower
 from datetime import date
 
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -30,7 +31,7 @@ from .models import (Article, CareerOrganization, ContentAudit, Credential, Educ
 def public_career(profile, settings):
     experiences = list(Experience.public.filter(profile=profile).prefetch_related('skills').order_by('id'))
     education = list(Education.public.filter(profile=profile).order_by('id'))
-    groups = list(SkillGroup.public.filter(profile=profile).order_by('position', 'id'))
+    groups = list(SkillGroup.public.filter(profile=profile).order_by(Lower('name'), 'id'))
     credentials = list(Credential.public.filter(profile=profile).prefetch_related('skills').order_by('id'))
 
     for item in experiences:
@@ -335,7 +336,9 @@ class CareerAdminList(ProtectedView):
         if not profile_id.isdigit() or len(profile_id) > 10 or not SiteProfile.objects.filter(pk=profile_id).exists():
             raise ValidationError('A valid profile is required.')
         model, serializer_class, _role = config
-        items = list(model.objects.filter(profile_id=profile_id).order_by('id')[:500])
+        # Skills and groups are listed by name; other records by when they were added.
+        ordering = (Lower('name'), 'id') if resource in ('skills', 'skill-groups') else ('id',)
+        items = list(model.objects.filter(profile_id=profile_id).order_by(*ordering)[:500])
         data = serializer_class(items, many=True).data
         if resource == 'experiences':
             overlaps = find_overlaps(items)
@@ -353,6 +356,9 @@ class CareerAdminList(ProtectedView):
         serializer = serializer_class(data=request.data)
         serializer.is_valid(raise_exception=True)
         values = dict(serializer.validated_data)
+        if resource in ('skills', 'skill-groups'):
+            # Skills and groups have no draft step in the Studio: a new one is shown on the site at once.
+            values.setdefault('status', 'published')
         profile_id = values.pop('profile').pk
         profile = SiteProfile.objects.filter(pk=profile_id).first()
         if not profile:

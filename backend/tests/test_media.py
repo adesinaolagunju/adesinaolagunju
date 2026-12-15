@@ -59,7 +59,10 @@ class MediaTests(TestCase):
         self.assertNotIn('unsafe', asset['public_id'])
         self.assertEqual(provider.call_args.kwargs['type'], 'authenticated')
         self.assertNotIn('unsigned', provider.call_args.kwargs)
-        self.assertEqual(self.upload().status_code, 409)
+        duplicate = self.upload()
+        self.assertEqual(duplicate.status_code, 409)
+        # The editor reuses the image that is already there instead of failing.
+        self.assertEqual(duplicate.json()['existing']['id'], asset['id'])
         self.assertEqual(provider.call_count, 1)
 
     @patch('core.media_services.cloudinary.uploader.upload')

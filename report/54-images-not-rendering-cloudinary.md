@@ -6,7 +6,7 @@ This report records why the profile portrait and gallery photographs were missin
 
 ## Symptom
 
-The profile portrait and the gallery photographs were absent on `http://localhost:3000` and on `https://adesinaolagunju.vercel.app`. The pages rendered their text but no `<img>` elements at all.
+The profile portrait and the gallery photographs were absent on `http://localhost:3005` and on `https://adesinaolagunju.vercel.app`. The pages rendered their text but no `<img>` elements at all.
 
 ## Investigation
 

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
 import { ConflictDialog } from "@/components/admin/ui/conflict-dialog";
 import { EditorShell, type EditorActions } from "@/components/admin/ui/editor-shell";
-import { ImageField, MoreOptions, Select, SlugField, TextArea, TextField, Toggle } from "@/components/admin/ui/index";
+import { BusyButton, ImageField, MoreOptions, Select, SlugField, TextArea, TextField, Toggle, useBusyAction } from "@/components/admin/ui/index";
 import { RichTextEditor, type AutosaveState } from "@/components/admin/rich-text-editor";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import type { MediaAsset } from "@/components/admin/media-library";
@@ -69,6 +69,7 @@ function InsightsEditorBody({ id }: { id?: number }) {
   const [newTag, setNewTag] = useState("");
   const [cover, setCover] = useState<MediaAsset | null>(null);
   const [topicOpen, setTopicOpen] = useState(false);
+  const jobs = useBusyAction();
   const [topicName, setTopicName] = useState("");
   const [topicError, setTopicError] = useState("");
   const dirty = loaded && JSON.stringify(form) !== initial;
@@ -200,51 +201,59 @@ function InsightsEditorBody({ id }: { id?: number }) {
     if (!profileId) return;
     const name = topicName.trim();
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-    try {
-      const created = await studioRequest<AdminTaxonomy>("/api/studio/writing-categories", "POST", { profile: profileId, name, slug, description: "", status: "draft", publish_at: null });
-      setTopics((current) => [...current, created]);
-      set("category", created.id);
-      setTopicOpen(false); setTopicName(""); setTopicError("");
-      toast("Topic created as a draft and selected.");
-    } catch (reason) {
-      setTopicError(reason instanceof StudioError && reason.fields?.name?.[0] ? reason.fields.name[0] : "Unable to create this topic. Check the name and try again.");
-    }
+    await jobs.run("add-topic", async () => {
+      try {
+        const created = await studioRequest<AdminTaxonomy>("/api/studio/writing-categories", "POST", { profile: profileId, name, slug, description: "", status: "draft", publish_at: null });
+        setTopics((current) => [...current, created]);
+        set("category", created.id);
+        setTopicOpen(false); setTopicName(""); setTopicError("");
+        toast("Topic created as a draft and selected.");
+      } catch (reason) {
+        setTopicError(reason instanceof StudioError && reason.fields?.name?.[0] ? reason.fields.name[0] : "Unable to create this topic. Check the name and try again.");
+      }
+    });
   }
 
   async function addTag() {
     const name = newTag.trim();
     if (!name || !profileId) return;
-    try {
-      const created = await studioRequest<AdminTaxonomy>("/api/studio/writing-tags", "POST", { profile: profileId, name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""), status: "published", publish_at: null });
-      setTagOptions((current) => [...current, created]);
-      set("tags", [...form.tags, created.id]);
-      setNewTag("");
-    } catch (reason) {
-      setFormError(reason instanceof Error ? reason.message : "Unable to create this tag.");
-    }
+    await jobs.run("add-tag", async () => {
+      try {
+        const created = await studioRequest<AdminTaxonomy>("/api/studio/writing-tags", "POST", { profile: profileId, name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""), status: "published", publish_at: null });
+        setTagOptions((current) => [...current, created]);
+        set("tags", [...form.tags, created.id]);
+        setNewTag("");
+      } catch (reason) {
+        setFormError(reason instanceof Error ? reason.message : "Unable to create this tag.");
+      }
+    });
   }
 
   async function restore(entry: AdminArticleRevision) {
     if (!article || !(await confirm({ title: `Restore revision ${entry.revision}?`, description: "Your current version stays in the history, so nothing is lost.", confirmLabel: "Restore revision" }))) return;
-    try {
-      const result = await studioRequest<AdminArticle>(`/api/studio/writing/articles/${article.id}/restore`, "POST", { expected_revision: article.revision, revision_id: entry.id });
-      setArticle(result);
-      const next = formFrom(result);
-      setForm(next); setInitial(JSON.stringify(next)); setResetKey((value) => value + 1);
-      toast("Revision restored.");
-    } catch (reason) {
-      setFormError(reason instanceof Error ? reason.message : "Unable to restore this revision.");
-    }
+    await jobs.run(`restore-${entry.id}`, async () => {
+      try {
+        const result = await studioRequest<AdminArticle>(`/api/studio/writing/articles/${article.id}/restore`, "POST", { expected_revision: article.revision, revision_id: entry.id });
+        setArticle(result);
+        const next = formFrom(result);
+        setForm(next); setInitial(JSON.stringify(next)); setResetKey((value) => value + 1);
+        toast("Revision restored.");
+      } catch (reason) {
+        setFormError(reason instanceof Error ? reason.message : "Unable to restore this revision.");
+      }
+    });
   }
 
-  async function archive() {
-    if (!article || !(await confirm({ title: `Archive “${article.title}”?`, description: "It will no longer be public. You can restore it from the archive later.", confirmLabel: "Archive article", destructive: true }))) return;
-    try {
-      await studioRequest(`/api/studio/writing-articles/${article.id}`, "DELETE", { expected_revision: article.revision });
-      router.push("/admin/insights");
-    } catch (reason) {
-      setFormError(reason instanceof Error ? reason.message : "Unable to archive this article.");
-    }
+  async function remove() {
+    if (!article || !(await confirm({ title: `Delete “${article.title}”?`, description: "The article and its history are removed. This cannot be undone.", confirmLabel: "Delete article", destructive: true }))) return;
+    await jobs.run("delete", async () => {
+      try {
+        await studioRequest(`/api/studio/writing-articles/${article.id}`, "DELETE", { expected_revision: article.revision, permanent: true, confirm: true });
+        router.push("/admin/insights");
+      } catch (reason) {
+        setFormError(reason instanceof Error ? reason.message : "Unable to delete this article.");
+      }
+    });
   }
 
   const live = article?.status === "published" && (!article.publish_at || new Date(article.publish_at) <= new Date());
@@ -283,7 +292,7 @@ function InsightsEditorBody({ id }: { id?: number }) {
             <TextField label="New topic name" required maxLength={160} value={topicName} error={topicError || undefined} onChange={(event) => setTopicName(event.target.value)} />
             <p className="ds-muted text-xs">New topics start as drafts. Publish them on the Topics &amp; tags tab.</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="ds-button ds-button-primary" disabled={!topicName.trim()} onClick={() => void addTopic()}>Add topic and select it</button>
+              <BusyButton className="ds-button ds-button-primary" disabled={!topicName.trim() || jobs.busy} busy={jobs.pending === "add-topic"} busyText="Adding topic…" onClick={() => void addTopic()}>Add topic and select it</BusyButton>
               <button type="button" className="ds-button ds-button-secondary" onClick={() => { setTopicOpen(false); setTopicError(""); }}>Cancel</button>
             </div>
           </div>}
@@ -295,7 +304,7 @@ function InsightsEditorBody({ id }: { id?: number }) {
             {tag.name}</label>)}</div>
           <div className="flex flex-wrap items-end gap-2">
             <TextField label="New tag" value={newTag} onChange={(event) => setNewTag(event.target.value)} maxLength={60} />
-            <button type="button" className="ds-button ds-button-secondary" onClick={() => void addTag()} disabled={!newTag.trim()}>Add tag</button>
+            <BusyButton className="ds-button ds-button-secondary" onClick={() => void addTag()} disabled={!newTag.trim() || jobs.busy} busy={jobs.pending === "add-tag"} busyText="Adding tag…">Add tag</BusyButton>
           </div>
         </fieldset>
         <div className="grid gap-2">
@@ -332,12 +341,12 @@ function InsightsEditorBody({ id }: { id?: number }) {
           {revisions.length === 0 ? <p className="ds-muted text-sm">No earlier versions yet.</p> : <ol className="grid gap-2 text-sm">
             {revisions.map((entry) => <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2">
               <span>Version {entry.revision} · {entry.created_at.slice(0, 16).replace("T", " ")} · {entry.event}</span>
-              <button type="button" className="ds-link" onClick={() => void restore(entry)}>Restore<span className="sr-only"> version {entry.revision}</span></button>
+              <BusyButton className="ds-link" busy={jobs.pending === `restore-${entry.id}`} busyText="Restoring…" disabled={jobs.busy} onClick={() => void restore(entry)}>Restore<span className="sr-only"> version {entry.revision}</span></BusyButton>
             </li>)}
           </ol>}
         </section>}
 
-        {article && <div><button type="button" className="ds-button studio-danger-button" onClick={() => void archive()}>Archive article</button></div>}
+        {article && <div><BusyButton className="ds-button studio-danger-button" busy={jobs.pending === "delete"} busyText="Deleting…" disabled={jobs.busy} onClick={() => void remove()}>Delete article</BusyButton></div>}
       </form>
     </EditorShell>
     <ConflictDialog open={conflict} unsaved={form} onReload={() => void load()} onClose={() => setConflict(false)} />

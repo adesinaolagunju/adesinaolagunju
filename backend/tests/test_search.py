@@ -34,10 +34,8 @@ class PublicSearchTests(TestCase):
                                title='Quantum article', excerpt='<script>alert(1)</script>', **self.public)
         Article.objects.create(profile=self.profile, category=self.category, author=self.owner, slug='draft',
                                title='Quantum draft', owner=self.owner)
-        Project.objects.create(profile=self.profile, slug='project', title='Quantum project', category='tech',
-                               role='author', **self.public)
-        Project.objects.create(profile=self.profile, slug='private', title='Quantum private', category='tech',
-                               role='author', is_confidential=True, **self.public)
+        Project.objects.create(profile=self.profile, slug='project', title='Quantum project', role='author', **self.public)
+        Project.objects.create(profile=self.profile, slug='private', title='Quantum private', role='author', is_confidential=True, **self.public)
         asset = MediaAsset.objects.create(owner=self.owner, public_id='fixture', width=1, height=1, format='jpg',
                                           size=1, alt='fixture', checksum='abc', visibility='public',
                                           upload_status='ready')

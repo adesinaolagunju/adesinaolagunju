@@ -8,3 +8,11 @@ export function slugify(title: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 120);
 }
+
+/** A slug not already taken: "founder", then "founder-2", and so on. */
+export function uniqueSlug(base: string, taken: string[]): string {
+  if (!taken.includes(base)) return base;
+  let n = 2;
+  while (taken.includes(`${base}-${n}`)) n += 1;
+  return `${base}-${n}`;
+}

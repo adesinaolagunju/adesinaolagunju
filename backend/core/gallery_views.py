@@ -1,7 +1,7 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.db.models import F, Prefetch
 from django.http import Http404
-from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema, extend_schema_field
@@ -304,6 +304,10 @@ class GalleryAdminTaxonomyDetail(ProtectedView):
         model, _cls = TAXONOMIES[kind]
         item = get_object_or_404(model.objects.select_for_update(), pk=pk)
         if permanent_requested(request):
+            if request.data.get('expected_revision') != item.revision:
+                raise Conflict
+            # Photos stay in the gallery and lose the album (the database would otherwise block the delete).
+            GalleryEntry.objects.filter(album=item).update(album=None, revision=F('revision') + 1, updated_at=timezone.now())
             delete_permanently(item=item, actor=request.user,
                                expected_revision=request.data.get('expected_revision'))
             return private(None, 204)

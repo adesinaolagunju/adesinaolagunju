@@ -19,7 +19,12 @@ FORMATS = {'JPEG': 'jpg', 'PNG': 'png', 'WEBP': 'webp'}
 
 
 class DuplicateMedia(Exception):
-    pass
+    """The same image (by checksum) is already in the library with this visibility."""
+
+    def __init__(self, checksum='', visibility=''):
+        super().__init__('Duplicate media.')
+        self.checksum = checksum
+        self.visibility = visibility
 
 
 class ProviderFailure(Exception):
@@ -109,7 +114,7 @@ def upload_media(*, actor, upload, alt, caption='', credit='', visibility='publi
         if not asset or not MediaAsset.objects.filter(pk=asset.pk, upload_status='failed').update(
             upload_status='pending', alt=alt.strip(), caption=caption, credit=credit, focal_x=focal_x, focal_y=focal_y,
         ):
-            raise DuplicateMedia from None
+            raise DuplicateMedia(checksum, visibility) from None
     delivery_type = 'authenticated' if visibility == 'private' else 'upload'
     try:
         result = cloudinary.uploader.upload(

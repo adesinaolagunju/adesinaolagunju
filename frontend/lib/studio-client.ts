@@ -1,6 +1,30 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
+
 export type StudioFieldErrors = Record<string, string[]>;
+
+// Requests in flight, shared by the whole Studio so the shell can show that work is happening.
+let inFlight = 0;
+const activityListeners = new Set<() => void>();
+function changeActivity(delta: number) {
+  inFlight = Math.max(0, inFlight + delta);
+  activityListeners.forEach((listener) => listener());
+}
+function subscribeActivity(listener: () => void) {
+  activityListeners.add(listener);
+  return () => { activityListeners.delete(listener); };
+}
+/** How many Studio requests are in progress right now (0 when idle). */
+export function useStudioActivity(): number {
+  return useSyncExternalStore(subscribeActivity, () => inFlight, () => 0);
+}
+
+/** Says what is wrong in words, for problems that no field on the form can show. */
+export function describeFieldErrors(fields: StudioFieldErrors): string {
+  return Object.entries(fields).map(([name, messages]) => name === "non_field_errors"
+    ? messages.join(" ") : `${name.replaceAll("_", " ")}: ${messages.join(" ")}`).join(" · ");
+}
 
 export class StudioError extends Error {
   constructor(public status: number, message: string, public fields?: StudioFieldErrors) { super(message); }
@@ -12,11 +36,33 @@ async function csrf(): Promise<string> {
   return (await response.json()).token;
 }
 
+// Two views (the shell check and a data request) can notice an expired access token at the same
+// time. Share one refresh so the second call cannot replay the old token, which the backend treats
+// as theft and revokes the whole session.
+let refreshInFlight: Promise<Response> | null = null;
+
 export async function adminMutation(action: "refresh" | "logout" | "revoke-all") {
+  if (action === "refresh") {
+    const pending = refreshInFlight;
+    if (pending) return pending;
+    const run = (async () => fetch("/api/admin/refresh", { method: "POST", headers: { "X-CSRF-Token": await csrf() } }))();
+    refreshInFlight = run;
+    run.then(() => { refreshInFlight = null; }, () => { refreshInFlight = null; });
+    return run;
+  }
   return fetch(`/api/admin/${action}`, { method: "POST", headers: { "X-CSRF-Token": await csrf() } });
 }
 
 export async function studioRequest<T>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE" = "GET", body?: object): Promise<T> {
+  changeActivity(1);
+  try {
+    return await runStudioRequest<T>(path, method, body);
+  } finally {
+    changeActivity(-1);
+  }
+}
+
+async function runStudioRequest<T>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: object): Promise<T> {
   async function send() {
     const headers: Record<string, string> = {};
     if (method !== "GET") {

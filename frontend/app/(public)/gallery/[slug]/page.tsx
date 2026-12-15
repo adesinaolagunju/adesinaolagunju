@@ -43,7 +43,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/gallery" parentLabel="Gallery" />;
   const photo: GalleryPhoto = result.data;
   const url = safeMediaUrl(photo.url);
-  const share = new URL(`/gallery/${encodeURIComponent(slug)}`, process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").href;
+  const share = new URL(`/gallery/${encodeURIComponent(slug)}`, process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3005").href;
   const origin = structuredOrigin();
   const owner = await ownerDisplayName();
   const photoNodeValue = url && origin ? photoNode({

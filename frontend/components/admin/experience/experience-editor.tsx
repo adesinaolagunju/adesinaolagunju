@@ -8,11 +8,14 @@ import { DateWithPrecision, TextArea, TextField, Select, Toggle, type DateValue 
 import { ImageField } from "@/components/admin/ui/image-field";
 import { MoreOptions } from "@/components/admin/ui/more-options";
 import { EditorShell } from "@/components/admin/ui/editor-shell";
+import { BusyButton, useBusyAction } from "@/components/admin/ui/busy-button";
+import { FormDialog } from "@/components/admin/ui/form-dialog";
 import { loadMediaIndex } from "@/components/admin/media/media-index";
 import type { MediaAsset } from "@/components/admin/media-library";
 import { useStudioToast } from "@/components/admin/studio-shell";
-import { studioRequest, StudioError } from "@/lib/studio-client";
-import { slugify } from "@/lib/slug";
+import { SkillChips, byLetter, byName } from "@/components/admin/ui/skill-chips";
+import { studioRequest, StudioError, describeFieldErrors } from "@/lib/studio-client";
+import { slugify, uniqueSlug } from "@/lib/slug";
 import { toLocalDateTime, toUtcDateTime } from "@/lib/dates";
 
 /** Experience: four tabs. Organisations are created inline from the combobox; there is no separate tab. */
@@ -22,11 +25,13 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "skills", label: "Skills" }, { key: "credentials", label: "Credentials" },
 ];
 const RESOURCE: Record<Exclude<Tab, "skills">, string> = { jobs: "experiences", education: "education", credentials: "credentials" };
-const EMPLOYMENT = ["Full-time", "Part-time", "Contract", "Freelance", "Internship", "Volunteer"];
+const EMPLOYMENT = ["Founder", "Co-Founder", "Administrator", "Full-time", "Part-time", "Contract", "Freelance", "Internship", "Volunteer"];
 
 export type Row = { id: number; revision: number; [key: string]: unknown };
 type Org = { id: number; name: string };
 type Choice = { id: number; name: string };
+/** A skill or group as the API returns it (a group has no `group`). */
+type Item = Choice & { group?: number; revision: number };
 export type Form = Record<string, unknown>;
 
 const text = (value: unknown) => (typeof value === "string" ? value : value == null ? "" : String(value));
@@ -55,6 +60,8 @@ export function asForm(row: Row): Form {
   const form: Form = { ...row, achievements: Array.isArray(row.achievements) ? row.achievements : [], skills: Array.isArray(row.skills) ? row.skills : [] };
   form.publish_local = toLocalDateTime(typeof row.publish_at === "string" ? row.publish_at : null);
   form.organization_name = text(row.organization_name) || "";
+  // The API reports the certificate image as attached_media_id; the form field is media_asset_id.
+  if (typeof row.attached_media_id === "number") form.media_asset_id = row.attached_media_id;
   return form;
 }
 
@@ -78,10 +85,16 @@ export function OrganisationCombobox({ id, label, value, onChange, orgs, hint, e
 async function resolveOrganisation(profile: number, name: string, orgs: Org[]): Promise<number | null> {
   const clean = name.trim();
   if (!clean) return null;
-  const found = orgs.find((org) => org.name.toLowerCase() === clean.toLowerCase());
+  const key = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
+  const match = (list: (Org & { slug?: string })[]) => list.find((org) => key(org.name) === key(clean));
+  const known = match(orgs);
+  if (known) return known.id;
+  // The list on screen can be out of date (an earlier save may have created this organisation and then failed).
+  const fresh = (await studioRequest<{ results: (Org & { slug?: string })[] }>(`/api/studio/career-organizations?profile=${profile}`)).results;
+  const found = match(fresh);
   if (found) return found.id;
   const created = await studioRequest<Org>("/api/studio/career-organizations", "POST", {
-    profile, name: clean, slug: slugify(clean).slice(0, 110) || "organisation", status: "published",
+    profile, name: clean, slug: uniqueSlug(slugify(clean).slice(0, 110) || "organisation", fresh.map((org) => org.slug ?? "")), status: "published",
   });
   return created.id;
 }
@@ -129,6 +142,8 @@ function ExperienceBody({ id }: { id: string }) {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const actions = useBusyAction();
   const [conflict, setConflict] = useState(false);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const dirty = JSON.stringify({ ...form, orgName }) !== JSON.stringify({ ...initial, orgName: initial.organization_name ?? "" });
@@ -159,15 +174,23 @@ function ExperienceBody({ id }: { id: string }) {
   async function setTab(next: Tab) {
     if (next === tab) return;
     if (dirty && !await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true })) return;
-    setSelected(null); setForm(emptyForm(next)); setInitial(emptyForm(next)); setOrgName(""); setError(""); setMessage("");
+    setSelected(null); setForm(emptyForm(next)); setInitial(emptyForm(next)); setOrgName(""); setError(""); setMessage(""); setEditorOpen(false);
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", next);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }
-  async function pick(row: Row | null) {
+  async function pick(row: Row | null, openEditor = true) {
     if (dirty && !await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true })) return;
     const next = row ? asForm(row) : emptyForm(tab);
+    // A linked organisation arrives as an id, so look up its name for the box (a blank box would unlink it on save).
+    if (row) next.organization_name = orgs.find((org) => org.id === row.organization)?.name ?? (text(row.organization_name) || text(row.issuer_name));
     setSelected(row); setForm(next); setInitial(next); setOrgName(text(next.organization_name)); setError(""); setMessage("");
+    setEditorOpen(openEditor);
+  }
+  /** Closing the editor asks before it discards unsaved changes. */
+  async function closeEditor() {
+    if (dirty && !await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true })) return;
+    setForm(initial); setOrgName(text(initial.organization_name)); setError(""); setEditorOpen(false);
   }
 
   /** mode: "draft" keeps the entry unpublished, "publish" makes it live, "unpublish" takes it down, "keep" leaves status as it is. */
@@ -182,33 +205,43 @@ function ExperienceBody({ id }: { id: string }) {
         ...(tab === "jobs" ? { organization, organization_name: "" } : {}),
         ...(tab === "education" ? { organization, organization_name: "" } : {}),
         ...(tab === "credentials" ? { organization, issuer_name: "" } : {}),
-        slug: text(form.slug) || slugify(text(form.role) || text(form.degree) || text(form.title)),
+        // A generated slug must not repeat another entry's (two "Founder" roles). A typed one is kept as it is.
+        slug: text(form.slug) || uniqueSlug(slugify(text(form.role) || text(form.degree) || text(form.title)).slice(0, 110),
+          rows.filter((row) => row.id !== selected?.id).map((row) => text(row.slug))),
         status: mode === "publish" ? "published" : mode === "unpublish" || (mode === "draft" && !selected) ? "draft" : text(form.status) || "draft",
         publish_at: toUtcDateTime(text(form.publish_local), selected && typeof selected.publish_at === "string" ? selected.publish_at : null),
       };
       delete payload.publish_local;
       if (tab === "credentials") payload.verification_status = text(form.verification_status) || "unverified";
-      if (selected) payload.expected_revision = selected.revision; else payload.profile = profile;
+      if (selected) {
+        payload.expected_revision = selected.revision;
+        // The entry's profile is fixed; the API rejects any PATCH that carries it.
+        delete payload.profile;
+      } else payload.profile = profile;
       const result = selected
         ? await studioRequest<Row>(`${endpoint}/${selected.id}`, "PATCH", payload)
         : await studioRequest<Row>(endpoint, "POST", payload);
-      setSelected(result); setForm(asForm(result)); setInitial(asForm(result)); setOrgName(text(result.organization_name));
+      const saved = { ...asForm(result), organization_name: orgName };
+      setSelected(result); setForm(saved); setInitial(saved);
       setMessage(publish ? "Published. It shows on the public site when the profile is published and due." : mode === "unpublish" ? "Unpublished." : "Saved.");
       toast("Experience saved.");
+      setEditorOpen(false);
       await loadAll();
     } catch (reason) {
       if (reason instanceof StudioError && reason.status === 409) setConflict(true);
-      else if (reason instanceof StudioError && reason.fields && Object.keys(reason.fields).length) { setErrors(reason.fields); setError("Check the highlighted fields."); }
+      else if (reason instanceof StudioError && reason.fields && Object.keys(reason.fields).length) { setErrors(reason.fields); setError(describeFieldErrors(reason.fields)); }
       else setError(reason instanceof Error ? reason.message : "Unable to save this entry.");
     } finally { setSaving(false); }
   }
-  async function archive(row: Row) {
-    if (!await confirm({ title: "Archive this entry? It will no longer appear publicly.", confirmLabel: "Archive", destructive: true })) return;
-    try {
-      await studioRequest(`${endpoint}/${row.id}`, "DELETE", { expected_revision: row.revision });
-      if (selected?.id === row.id) await pick(null);
-      toast("Entry archived."); await loadAll();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to archive this entry."); }
+  async function remove(row: Row) {
+    if (!await confirm({ title: "Delete this entry? This cannot be undone.", confirmLabel: "Delete", destructive: true })) return;
+    await actions.run(`delete-${row.id}`, async () => {
+      try {
+        await studioRequest(`${endpoint}/${row.id}`, "DELETE", { expected_revision: row.revision, permanent: true, confirm: true });
+        if (selected?.id === row.id) await pick(null, false);
+        toast("Entry deleted."); await loadAll();
+      } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to delete this entry."); }
+    });
   }
 
   const set = (key: string, value: unknown) => setForm((current) => ({ ...current, [key]: value }));
@@ -222,11 +255,11 @@ function ExperienceBody({ id }: { id: string }) {
       {TABS.map((item) => <button key={item.key} type="button" role="tab" id={`exp-tab-${item.key}`} aria-selected={tab === item.key} aria-controls="exp-panel"
         className="ds-tab" data-studio-navigation onClick={() => void setTab(item.key)}>{item.label}</button>)}
     </div>
-    {error && <div role="alert" className="ds-card">{error} <button type="button" className="ds-link" onClick={() => void loadAll()}>Retry</button></div>}
+    {error && !editorOpen && <div role="alert" className="ds-card">{error} <button type="button" className="ds-link" onClick={() => void loadAll()}>Retry</button></div>}
     {message && <p role="status" className="ds-card text-sm">{message}</p>}
-    <div id="exp-panel" role="tabpanel" aria-labelledby={`exp-tab-${tab}`} className="grid gap-6 lg:grid-cols-2">
+    <div id="exp-panel" role="tabpanel" aria-labelledby={`exp-tab-${tab}`} className="grid gap-6">
       {tab === "skills"
-        ? <SkillsTab profile={profile} groups={groups} skills={skills} onChanged={loadAll} onError={setError} />
+        ? <SkillsTab profile={profile} groups={groups} skills={skills} onReplace={(nextGroups, nextSkills) => { setGroups(nextGroups); setSkills(nextSkills); }} />
         : <>
           <section className="ds-card">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -237,10 +270,11 @@ function ExperienceBody({ id }: { id: string }) {
               <ul className="mt-4 space-y-3">{rows.map((row) => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--border)] pb-3">
                 <button type="button" className="ds-link text-left" onClick={() => void pick(row)}>{label(row)}</button>
                 <span className="ds-muted text-xs">{text(row.status) || "draft"}</span>
-                <button type="button" className="ds-link text-sm" aria-label={`Archive entry ${row.id}`} onClick={() => void archive(row)}>Archive</button>
+                <BusyButton className="ds-link text-sm" aria-label={`Delete entry ${row.id}`} busy={actions.pending === `delete-${row.id}`} busyText="Deleting…"
+                  disabled={actions.busy} onClick={() => void remove(row)}>Delete</BusyButton>
               </li>)}</ul>}
           </section>
-          <section className="ds-card">
+          <FormDialog wide open={editorOpen} error={error} title={selected ? label(selected) : "New entry"} onRequestClose={() => void closeEditor()}>
             <EditorShell title={selected ? label(selected) : "New entry"} status={text(form.status) || "draft"} publishAt={typeof selected?.publish_at === "string" ? selected.publish_at : null}
               dirty={dirty} busy={saving} actions={{ saveDraft: () => void save("draft"), publish: () => void save("publish"),
                 unpublish: () => void save("unpublish"), viewOnSite: tab === "credentials" ? "/experience#credentials" : "/experience" }}>
@@ -255,7 +289,7 @@ function ExperienceBody({ id }: { id: string }) {
                 {form.is_current !== true && <DateWithPrecision label="End" value={dateOf(form, "end")} onChange={(value) => setForm((c) => withDate(c, "end", value))} />}
                 <TextArea label="Summary" value={text(form.summary)} onChange={(e) => set("summary", e.target.value)} />
                 <TextArea label="Highlights (one per line)" value={lines(form.achievements)} onChange={(e) => set("achievements", toLines(e.target.value))} />
-                <SkillChips skills={skills} value={Array.isArray(form.skills) ? form.skills as number[] : []} onChange={(ids) => set("skills", ids)} />
+                <SkillChips skills={skills} value={Array.isArray(form.skills) ? form.skills as number[] : []} onChange={(ids) => set("skills", ids)} profile={profile} groups={groups} onCreated={(skill, group) => { if (group) setGroups((current) => current.some((item) => item.id === group.id) ? current : [...current, group]); setSkills((current) => current.some((item) => item.id === skill.id) ? current : [...current, skill]); }} />
               </>}
               {tab === "education" && <>
                 <OrganisationCombobox id="exp-org" label="Institution" value={orgName} onChange={setOrgName} orgs={orgs} hint="Pick an existing institution or type a new one." />
@@ -271,11 +305,11 @@ function ExperienceBody({ id }: { id: string }) {
                 <TextField label="Credential name" value={text(form.title)} error={errors.title?.[0]} onChange={(e) => set("title", e.target.value)} />
                 <DateWithPrecision label="Issued" value={dateOf(form, "issued")} onChange={(value) => setForm((c) => withDate(c, "issued", value))} />
                 <ImageField id="exp-credential-image" label="Certificate image" value={typeof form.media_asset_id === "number" ? media.get(form.media_asset_id) ?? null : null}
-                  onChange={(asset) => set("media_asset_id", asset?.id ?? null)} hint="Public credentials need a ready public image." />
+                  onChange={(asset) => { if (asset) setMedia((current) => new Map(current).set(asset.id, asset)); set("media_asset_id", asset?.id ?? null); }} hint="Public credentials need a ready public image." />
                 <TextField label="Verification URL" value={text(form.verified_url)} error={errors.verified_url?.[0]} onChange={(e) => set("verified_url", e.target.value)} />
                 <Toggle id="exp-verified" label="Verified" checked={verified} hint="Unverified links are hidden from the public site."
                   onChange={(value) => set("verification_status", value ? "verified" : "unverified")} />
-                <SkillChips skills={skills} value={Array.isArray(form.skills) ? form.skills as number[] : []} onChange={(ids) => set("skills", ids)} />
+                <SkillChips skills={skills} value={Array.isArray(form.skills) ? form.skills as number[] : []} onChange={(ids) => set("skills", ids)} profile={profile} groups={groups} onCreated={(skill, group) => { if (group) setGroups((current) => current.some((item) => item.id === group.id) ? current : [...current, group]); setSkills((current) => current.some((item) => item.id === skill.id) ? current : [...current, skill]); }} />
                 <MoreOptions label="More options">
                   <TextField label="Credential ID" value={text(form.credential_id)} onChange={(e) => set("credential_id", e.target.value)} />
                   <TextField label="Type" value={text(form.credential_type)} onChange={(e) => set("credential_type", e.target.value)} />
@@ -300,7 +334,7 @@ function ExperienceBody({ id }: { id: string }) {
               <TextField label="Publish at (optional)" type="datetime-local" value={text(form.publish_local)} onChange={(e) => set("publish_local", e.target.value)} />
             </form>
             </EditorShell>
-          </section>
+          </FormDialog>
         </>}
     </div>
     {tab === "credentials" && <CredentialImport profile={profile} onDone={loadAll} onError={setError} onMessage={setMessage} />}
@@ -308,85 +342,189 @@ function ExperienceBody({ id }: { id: string }) {
   </div>;
 }
 
-/** Chips for related skills: click to add or remove. */
-export function SkillChips({ skills, value, onChange }: { skills: Choice[]; value: number[]; onChange: (ids: number[]) => void }) {
-  return <fieldset className="grid gap-2"><legend className="ds-label">Related skills</legend>
-    {skills.length === 0 ? <p className="ds-muted text-sm">No skills yet. Add them on the Skills tab.</p> :
-      <div className="flex flex-wrap gap-2">{skills.map((skill) => <label key={skill.id} className="career-badge">
-        <input type="checkbox" className="mr-1" checked={value.includes(skill.id)} onChange={(event) => onChange(event.target.checked ? [...value, skill.id] : value.filter((item) => item !== skill.id))} />{skill.name}
-      </label>)}</div>}
-  </fieldset>;
-}
-
-function SkillsTab({ profile, groups, skills, onChanged, onError }: {
-  profile: number; groups: Choice[]; skills: Choice[]; onChanged: () => Promise<void>; onError: (message: string) => void;
+function SkillsTab({ profile, groups, skills, onReplace }: {
+  profile: number; groups: Choice[]; skills: Choice[]; onReplace: (groups: Choice[], skills: Choice[]) => void;
 }) {
+  const confirm = useConfirm();
+  const toast = useStudioToast();
+  const actions = useBusyAction();
   const [groupName, setGroupName] = useState("");
   const [skillName, setSkillName] = useState<Record<number, string>>({});
+  /** A problem shown inside the card: for the whole section (id 0) or beside one group. */
+  const [notice, setNotice] = useState<{ group: number; text: string } | null>(null);
+  /** The group or skill being edited, with its form values. */
+  const [editing, setEditing] = useState<{ kind: "group" | "skill"; item: Item; name: string; group: number } | null>(null);
+  const [editError, setEditError] = useState("");
+  const allGroups = groups as Item[];
+  const allSkills = skills as Item[];
+  const route = (kind: "group" | "skill") => `/api/studio/career-${kind === "group" ? "skill-groups" : "skills"}`;
+  const failure = (reason: unknown, fallback: string) => (reason instanceof StudioError && reason.fields ? describeFieldErrors(reason.fields) : "") ||
+    (reason instanceof Error ? reason.message : fallback);
+
+  /** Reloads only groups and skills (not the whole Experience screen), so the list catches up quickly. */
+  async function refresh() {
+    try {
+      const [g, k] = await Promise.all([
+        studioRequest<{ results: Item[] }>(`${route("group")}?profile=${profile}`),
+        studioRequest<{ results: Item[] }>(`${route("skill")}?profile=${profile}`),
+      ]);
+      onReplace(g.results, k.results);
+    } catch { setNotice({ group: 0, text: "Saved, but the list could not be reloaded. Refresh the page." }); }
+  }
+
   async function addGroup(event: FormEvent) {
     event.preventDefault();
-    if (!groupName.trim()) return;
-    try { await studioRequest("/api/studio/career-skill-groups", "POST", { profile, name: groupName.trim(), slug: slugify(groupName).slice(0, 110) || "group", position: groups.length }); setGroupName(""); await onChanged(); }
-    catch (reason) { onError(reason instanceof Error ? reason.message : "Unable to add the group."); }
+    const name = groupName.trim();
+    if (!name) return;
+    setNotice(null);
+    await actions.run("add-group", async () => {
+      try {
+        const slug = uniqueSlug(slugify(name).slice(0, 110) || "group", allGroups.map((item) => text((item as Item & { slug?: string }).slug)));
+        const created = await studioRequest<Item>(route("group"), "POST", { profile, name, slug, position: groups.length });
+        onReplace([...allGroups, created], allSkills); setGroupName(""); toast("Group added."); void refresh();
+      } catch (reason) { setNotice({ group: 0, text: failure(reason, "Unable to add the group.") }); }
+    });
   }
-  async function addSkill(group: Choice, event: FormEvent) {
+  async function addSkill(group: Item, event: FormEvent) {
     event.preventDefault();
     const name = (skillName[group.id] ?? "").trim();
     if (!name) return;
-    try { await studioRequest("/api/studio/career-skills", "POST", { profile, group: group.id, name, slug: slugify(name).slice(0, 110) || "skill", position: skills.length }); setSkillName({ ...skillName, [group.id]: "" }); await onChanged(); }
-    catch (reason) { onError(reason instanceof Error ? reason.message : "Unable to add the skill."); }
+    setNotice(null);
+    await actions.run(`add-skill-${group.id}`, async () => {
+      try {
+        const slug = uniqueSlug(slugify(name).slice(0, 110) || "skill", allSkills.map((item) => text((item as Item & { slug?: string }).slug)));
+        const created = await studioRequest<Item>(route("skill"), "POST", { profile, group: group.id, name, slug, position: skills.length });
+        onReplace(allGroups, [...allSkills, created]); setSkillName({ ...skillName, [group.id]: "" }); toast("Skill added."); void refresh();
+      } catch (reason) { setNotice({ group: group.id, text: failure(reason, "Unable to add the skill.") }); }
+    });
   }
-  async function move(skill: Choice & { group?: number; revision?: number }, group: number) {
-    try { await studioRequest(`/api/studio/career-skills/${skill.id}`, "PATCH", { group, expected_revision: skill.revision }); await onChanged(); }
-    catch (reason) { onError(reason instanceof Error ? reason.message : "Unable to move the skill."); }
+  function startEdit(kind: "group" | "skill", item: Item) {
+    setNotice(null); setEditError(""); setEditing({ kind, item, name: item.name, group: item.group ?? 0 });
   }
-  return <section className="ds-card grid gap-5">
-    <h2 className="text-xl font-semibold">Skill groups</h2>
-    <p className="ds-muted text-sm">Groups hold skills without proficiency claims. Use a Move to button under a skill to put it in another group.</p>
+  async function saveEdit(event: FormEvent) {
+    event.preventDefault();
+    if (!editing) return;
+    const name = editing.name.trim();
+    if (!name) { setEditError("Enter a name."); return; }
+    const { kind, item } = editing;
+    await actions.run("save-edit", async () => {
+      try {
+        // The address (slug) stays as it was, so a rename does not change any page address.
+        const saved = await studioRequest<Item>(`${route(kind)}/${item.id}`, "PATCH",
+          { name, ...(kind === "skill" ? { group: editing.group } : {}), expected_revision: item.revision });
+        if (kind === "group") onReplace(allGroups.map((g) => (g.id === saved.id ? saved : g)), allSkills);
+        else onReplace(allGroups, allSkills.map((k) => (k.id === saved.id ? saved : k)));
+        setEditing(null); toast(kind === "group" ? "Group saved." : "Skill saved."); void refresh();
+      } catch (reason) {
+        setEditError(reason instanceof StudioError && reason.status === 409
+          ? "This changed somewhere else. Close this popup; the list has been reloaded." : failure(reason, "Unable to save."));
+        if (reason instanceof StudioError && reason.status === 409) void refresh();
+      }
+    });
+  }
+  async function removeItem(kind: "group" | "skill", item: Item) {
+    setNotice(null);
+    const members = allSkills.filter((skill) => skill.group === item.id).length;
+    if (kind === "group" && members > 0) {
+      setNotice({ group: item.id, text: `“${item.name}” still has ${members} skill${members === 1 ? "" : "s"}. Move ${members === 1 ? "it" : "them"} to another group (Edit › Group) or delete ${members === 1 ? "it" : "them"} first.` });
+      return;
+    }
+    if (!await confirm({ title: `Delete “${item.name}”?`,
+      description: kind === "skill" ? "It is also removed from any job or credential that lists it. This cannot be undone." : "This cannot be undone.",
+      confirmLabel: kind === "group" ? "Delete group" : "Delete skill", destructive: true })) return;
+    await actions.run(`delete-${kind}-${item.id}`, async () => {
+      try {
+        await studioRequest(`${route(kind)}/${item.id}`, "DELETE", { expected_revision: item.revision, permanent: true, confirm: true });
+        if (kind === "group") onReplace(allGroups.filter((g) => g.id !== item.id), allSkills);
+        else onReplace(allGroups, allSkills.filter((k) => k.id !== item.id));
+        toast(kind === "group" ? "Group deleted." : "Skill deleted."); void refresh();
+      } catch (reason) {
+        setNotice({ group: kind === "group" ? item.id : item.group ?? 0, text: failure(reason, "Unable to delete.") });
+        void refresh();
+      }
+    });
+  }
+
+  const sectionNotice = notice?.group === 0 ? notice.text : "";
+  return <section className="ds-card grid gap-6">
+    <div>
+      <h2 className="text-xl font-semibold">Skill groups</h2>
+      <p className="ds-muted mt-1 text-sm">Groups hold skills without proficiency claims. To move a skill to another group, choose Edit.</p>
+    </div>
+    {sectionNotice && <p role="alert" className="studio-dialog-error">{sectionNotice}</p>}
     <form onSubmit={addGroup} className="flex flex-wrap items-end gap-3">
-      <TextField label="New group name" value={groupName} onChange={(e) => setGroupName(e.target.value)} />
-      <button type="submit" className="ds-button ds-button-secondary">Add group</button>
+      <div className="min-w-60 flex-1"><TextField label="New group name" value={groupName} onChange={(e) => setGroupName(e.target.value)} /></div>
+      <BusyButton type="submit" className="ds-button ds-button-primary" busy={actions.pending === "add-group"} busyText="Adding…" disabled={!groupName.trim()}>Add group</BusyButton>
     </form>
-    {groups.map((group) => {
-      const members = skills.filter((skill) => (skill as Choice & { group?: number }).group === group.id);
-      return <div key={group.id} className="grid gap-3 border-t border-[color:var(--border)] pt-4">
-        <h3 className="font-semibold">{group.name}</h3>
-        <ul className="grid gap-2">{members.map((skill) => <li key={skill.id} className="flex flex-wrap items-center gap-2">
-          <span className="mr-2">{skill.name}</span>
-          <span className="ds-muted text-sm">Move to:</span>
-          {groups.filter((option) => option.id !== group.id).map((option) => <button key={option.id} type="button" className="ds-button ds-button-secondary"
-            aria-label={`Move ${skill.name} to ${option.name}`} onClick={() => void move(skill as Choice & { group?: number; revision?: number }, option.id)}>{option.name}</button>)}
-          {groups.length < 2 && <span className="ds-muted text-sm">Add another group to move this skill.</span>}
-        </li>)}</ul>
+    {allGroups.length === 0 && <p className="ds-muted">No groups yet. Add one above, then add skills to it.</p>}
+    {byName(allGroups).map((group) => {
+      const members = byName(allSkills.filter((skill) => skill.group === group.id));
+      return <div key={group.id} className="grid gap-3 rounded-lg border border-[color:var(--border)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-semibold">{group.name} <span className="ds-muted text-sm font-normal">· {members.length} skill{members.length === 1 ? "" : "s"}</span></h3>
+          <span className="flex gap-2">
+            <button type="button" className="ds-button ds-button-secondary studio-small-button" disabled={actions.busy} onClick={() => startEdit("group", group)}>Edit<span className="sr-only"> group {group.name}</span></button>
+            <BusyButton className="ds-button ds-button-secondary studio-small-button text-red-700" busy={actions.pending === `delete-group-${group.id}`} busyText="Deleting…" disabled={actions.busy}
+              onClick={() => void removeItem("group", group)}>Delete<span className="sr-only"> group {group.name}</span></BusyButton>
+          </span>
+        </div>
+        {notice && notice.group === group.id && <p role="alert" className="studio-dialog-error">{notice.text}</p>}
+        {members.length === 0 ? <p className="ds-muted text-sm">No skills in this group yet.</p> :
+          <div className="grid gap-3">{byLetter(members).map((section) => <section key={section.letter} aria-label={`${group.name}: skills starting with ${section.letter}`} className="studio-letter-row">
+          <h4 className="studio-letter">{section.letter}</h4>
+          <ul className="grid divide-y divide-[color:var(--border)] rounded-md border border-[color:var(--border)]">{section.items.map((skill) =>
+            <li key={skill.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <span>{skill.name}</span>
+              <span className="flex gap-2">
+                <button type="button" className="ds-button ds-button-secondary studio-small-button" disabled={actions.busy} onClick={() => startEdit("skill", skill)}>Edit<span className="sr-only"> skill {skill.name}</span></button>
+                <BusyButton className="ds-button ds-button-secondary studio-small-button text-red-700" busy={actions.pending === `delete-skill-${skill.id}`} busyText="Deleting…" disabled={actions.busy}
+                  onClick={() => void removeItem("skill", skill)}>Delete<span className="sr-only"> skill {skill.name}</span></BusyButton>
+              </span>
+            </li>)}</ul>
+          </section>)}</div>}
         <form onSubmit={(event) => void addSkill(group, event)} className="flex flex-wrap items-end gap-3">
-          <TextField label={`Add a skill to ${group.name}`} value={skillName[group.id] ?? ""} onChange={(e) => setSkillName({ ...skillName, [group.id]: e.target.value })} />
-          <button type="submit" className="ds-button ds-button-secondary">Add skill</button>
+          <div className="min-w-60 flex-1"><TextField label={`Add a skill to ${group.name}`} value={skillName[group.id] ?? ""} onChange={(e) => setSkillName({ ...skillName, [group.id]: e.target.value })} /></div>
+          <BusyButton type="submit" className="ds-button ds-button-secondary" busy={actions.pending === `add-skill-${group.id}`} busyText="Adding…" disabled={!(skillName[group.id] ?? "").trim()}>Add skill</BusyButton>
         </form>
       </div>;
     })}
+    <FormDialog open={editing !== null} title={editing?.kind === "group" ? "Edit group" : "Edit skill"} error={editError} onRequestClose={() => setEditing(null)}>
+      {editing && <form onSubmit={(event) => void saveEdit(event)} className="flex flex-col gap-4" aria-label={editing.kind === "group" ? "Edit group" : "Edit skill"}>
+        <TextField label="Name" required maxLength={160} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
+        {editing.kind === "skill" && <Select label="Group" hint="Choose another group to move this skill." value={String(editing.group)} onChange={(e) => setEditing({ ...editing, group: Number(e.target.value) })}>
+          {byName(allGroups).map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</Select>}
+        <div className="studio-dialog-actions">
+          <button type="button" className="ds-button ds-button-secondary" onClick={() => setEditing(null)} disabled={actions.busy}>Cancel</button>
+          <BusyButton type="submit" className="ds-button ds-button-primary" busy={actions.pending === "save-edit"} busyText="Saving…">Save</BusyButton>
+        </div>
+      </form>}
+    </FormDialog>
   </section>;
 }
 
 function CredentialImport({ profile, onDone, onError, onMessage }: { profile: number; onDone: () => Promise<void>; onError: (message: string) => void; onMessage: (message: string) => void }) {
   const confirm = useConfirm();
   const [json, setJson] = useState("");
+  const actions = useBusyAction();
   async function run(dryRun: boolean) {
     let credentials: unknown;
     try { credentials = JSON.parse(json); } catch { onError("The import box must contain valid JSON."); return; }
     if (!dryRun && !await confirm({ title: "Import these credentials as private drafts? Nothing will be published automatically.", confirmLabel: "Import", destructive: true })) return;
-    try {
-      const result = await studioRequest<{ created: number; skipped: number; dry_run: boolean }>("/api/studio/career/import", "POST", { profile, credentials, dry_run: dryRun });
-      onError("");
-      if (!dryRun) await onDone();
-      onMessage(`${result.dry_run ? "Validated" : "Imported"} ${result.created} credentials; skipped ${result.skipped} duplicates. Imported credentials remain private drafts.`);
-    } catch (reason) { onError(reason instanceof Error ? reason.message : "Unable to import credentials."); }
+    await actions.run(dryRun ? "validate" : "import", async () => {
+      try {
+        const result = await studioRequest<{ created: number; skipped: number; dry_run: boolean }>("/api/studio/career/import", "POST", { profile, credentials, dry_run: dryRun });
+        onError("");
+        if (!dryRun) await onDone();
+        onMessage(`${result.dry_run ? "Validated" : "Imported"} ${result.created} credentials; skipped ${result.skipped} duplicates. Imported credentials remain private drafts.`);
+      } catch (reason) { onError(reason instanceof Error ? reason.message : "Unable to import credentials."); }
+    });
   }
   return <MoreOptions label="More: import credentials">
     <label className="ds-label" htmlFor="credential-import">Credential JSON</label>
     <textarea id="credential-import" className="ds-input min-h-32 font-mono text-xs" value={json} onChange={(event) => setJson(event.target.value)} />
     <div className="flex flex-wrap gap-3">
-      <button type="button" className="ds-button ds-button-secondary" disabled={!json.trim()} onClick={() => void run(true)}>Validate without creating</button>
-      <button type="button" className="ds-button ds-button-primary" disabled={!json.trim()} onClick={() => void run(false)}>Import private drafts</button>
+      <BusyButton className="ds-button ds-button-secondary" disabled={!json.trim() || actions.busy} busy={actions.pending === "validate"} busyText="Validating…" onClick={() => void run(true)}>Validate without creating</BusyButton>
+      <BusyButton className="ds-button ds-button-primary" disabled={!json.trim() || actions.busy} busy={actions.pending === "import"} busyText="Importing…" onClick={() => void run(false)}>Import private drafts</BusyButton>
     </div>
   </MoreOptions>;
 }

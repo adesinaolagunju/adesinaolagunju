@@ -1,4 +1,5 @@
 """Structured identity data drawn exclusively from existing public managers."""
+from django.db.models.functions import Lower
 from urllib.parse import urlsplit
 
 from django.shortcuts import get_object_or_404
@@ -51,7 +52,7 @@ class PublicStructuredIdentityView(APIView):
         initiatives = [{'title': item.title, 'path': '/initiatives'}
                        for item in Initiative.public.filter(profile=profile)]
         skills = list(Skill.public.filter(profile=profile, group__in=SkillGroup.public.filter(profile=profile))
-                      .values_list('name', flat=True))
+                      .order_by(Lower('name'), 'id').values_list('name', flat=True))
         portrait = MediaUsage.objects.filter(content_type='core.siteprofile', object_id=profile.pk, role='portrait',
                                              asset__visibility='public', asset__upload_status='ready',
                                              asset__resource_type='image').select_related('asset').order_by('pk').first()

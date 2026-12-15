@@ -92,6 +92,13 @@ test("Profile sections save, and the pillar shows on /about", async ({ page, req
   await form.getByRole("button", { name: "Save section" }).click();
   await expect(page.locator("#story span.font-medium", { hasText: "Chapter from the Studio" })).toBeVisible();
 
+  // Editing an existing section must not resend its fixed kind: the real backend rejects that.
+  await page.locator("#story li", { hasText: "Chapter from the Studio" }).getByRole("button", { name: /^Edit/ }).click();
+  const editForm = page.getByRole("form", { name: "Story section form" });
+  await editForm.getByLabel("Title", { exact: false }).fill("Chapter edited in the Studio");
+  await editForm.getByRole("button", { name: "Save section" }).click();
+  await expect(page.locator("#story span.font-medium", { hasText: "Chapter edited in the Studio" })).toBeVisible();
+
   const about = await publicAbout(request);
   expect(about).toContain('id="pillars"');
   expect(about).toContain("Fixture pillar");

@@ -130,8 +130,7 @@ class AttentionTests(TestCase):
         self.assertEqual([item['id'] for item in items], [article.pk])
 
     def test_projects_without_a_cover_are_listed(self):
-        Project.objects.create(owner=self.owner, profile=self.profile, slug='case', title='Case', category='Work',
-                               role='Dev', status='published', publish_at=self.now - timedelta(days=1))
+        Project.objects.create(owner=self.owner, profile=self.profile, slug='case', title='Case', role='Dev', status='published', publish_at=self.now - timedelta(days=1))
         self.assertIn('missing_cover', self.reasons())
 
     def test_unverified_credential_with_a_link_is_listed(self):

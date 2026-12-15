@@ -10,7 +10,7 @@ from core.content_services import create_profile
 from core.models import AdminSession, IdentitySection, MediaAsset, MediaUsage, SiteSettings
 
 
-@override_settings(ALLOWED_HOSTS=['testserver'])
+@override_settings(ALLOWED_HOSTS=['testserver'], CLOUDINARY_CLOUD_NAME='test-cloud')
 class IdentityTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_superuser(username='owner', password='test-password')
@@ -123,6 +123,20 @@ class IdentityTests(TestCase):
         self.assertNotIn('SECRET_VALUE', body)
 
     @override_settings(CLOUDINARY_CLOUD_NAME='test-cloud')
+    def test_patch_rejects_kind_and_profile_but_saves_the_other_fields(self):
+        item = self.create(slug='editable').json()
+        rejected = self.client.patch(f"{self.path}/{item['id']}",
+                                     {'expected_revision': item['revision'], 'kind': 'chapter', 'title': 'Nope'},
+                                     content_type='application/json', **self.headers)
+        self.assertEqual(rejected.status_code, 400)
+
+        edited = self.client.patch(f"{self.path}/{item['id']}",
+                                   {'expected_revision': item['revision'], 'title': 'Edited', 'body': 'Edited body',
+                                    'slug': 'edited', 'is_private': False, 'status': 'draft'},
+                                   content_type='application/json', **self.headers)
+        self.assertEqual(edited.status_code, 200, edited.content)
+        self.assertEqual(edited.json()['title'], 'Edited')
+
     def test_settings_and_portrait_updates_are_revisioned_and_public_only(self):
         settings_path = f'/api/v1/admin/profiles/{self.profile.pk}/settings'
         current = self.client.get(settings_path, **self.headers).json()

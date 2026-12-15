@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useConfirm } from "@/components/admin/ui/confirm";
 import { StatusChip } from "@/components/admin/status-chip";
 import { useStudioToast } from "@/components/admin/studio-shell";
+import { BusyButton, useBusyAction } from "@/components/admin/ui/busy-button";
 import { studioRequest, StudioError } from "@/lib/studio-client";
 
 type Attention = { kind: string; id: number | null; title: string; reason_code: string; reason_text: string; fix_url: string };
@@ -40,6 +41,7 @@ export function Dashboard() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [error, setError] = useState("");
+  const jobs = useBusyAction();
 
   const load = useCallback(async () => {
     setError("");
@@ -66,19 +68,21 @@ export function Dashboard() {
       ? { title: "Go live?", description: "Your public site becomes visible now. Pages update immediately.", confirmLabel: "Go live" }
       : { title: "Take the site offline?", description: "Nothing on your public site will be visible until you go live again. Pages stop showing your content.", confirmLabel: "Take site offline", destructive: true });
     if (!ok) return;
-    try {
-      const updated = await studioRequest<ProfileSummary>(`/api/studio/profiles/${profile.id}`, "PATCH", {
-        status: live ? "published" : "draft", ...(live ? { publish_at: new Date().toISOString() } : {}),
-        expected_revision: profile.revision,
-      });
-      setProfile(updated);
-      toast(live ? "Your site is live." : "Your site is offline.");
-      await load();
-    } catch (reason) {
-      setError(reason instanceof StudioError && reason.status === 409
-        ? "The profile changed elsewhere. Reload and try again."
-        : "Unable to change the site status. Please retry.");
-    }
+    await jobs.run(live ? "go-live" : "go-offline", async () => {
+      try {
+        const updated = await studioRequest<ProfileSummary>(`/api/studio/profiles/${profile.id}`, "PATCH", {
+          status: live ? "published" : "draft", ...(live ? { publish_at: new Date().toISOString() } : {}),
+          expected_revision: profile.revision,
+        });
+        setProfile(updated);
+        toast(live ? "Your site is live." : "Your site is offline.");
+        await load();
+      } catch (reason) {
+        setError(reason instanceof StudioError && reason.status === 409
+          ? "The profile changed elsewhere. Reload and try again."
+          : "Unable to change the site status. Please retry.");
+      }
+    });
   }
 
   const live = profile?.status === "published";
@@ -95,8 +99,8 @@ export function Dashboard() {
         {!profile && <p className="ds-muted mt-1 text-sm"><Link className="ds-link" href="/admin/profile">Create your profile</Link> to start.</p>}
       </div>
       {profile && (live
-        ? <button type="button" className="ds-button studio-danger-button" onClick={() => void setLive(false)}>Take site offline</button>
-        : <button type="button" className="ds-button ds-button-primary" onClick={() => void setLive(true)}>Go live</button>)}
+        ? <BusyButton className="ds-button studio-danger-button" busy={jobs.pending === "go-offline"} busyText="Taking offline…" disabled={jobs.busy} onClick={() => void setLive(false)}>Take site offline</BusyButton>
+        : <BusyButton className="ds-button ds-button-primary" busy={jobs.pending === "go-live"} busyText="Going live…" disabled={jobs.busy} onClick={() => void setLive(true)}>Go live</BusyButton>)}
     </section>
 
     <section aria-labelledby="needs-attention" className="grid gap-4">

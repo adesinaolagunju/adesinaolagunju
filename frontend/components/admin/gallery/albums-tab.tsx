@@ -11,6 +11,8 @@ import type { Album } from "@/components/admin/gallery/photos-tab";
 import { ImageField } from "@/components/admin/ui/image-field";
 import { loadMediaIndex } from "@/components/admin/media/media-index";
 import type { MediaAsset } from "@/components/admin/media-library";
+import { BusyButton, useBusyAction } from "@/components/admin/ui/busy-button";
+import { FormDialog } from "@/components/admin/ui/form-dialog";
 
 /** Albums group photos on the public gallery. An album shows on the site only when it is published and has photos. */
 export function AlbumsTab() {
@@ -34,6 +36,7 @@ function AlbumsBody() {
   const [formError, setFormError] = useState("");
   const [cover, setCover] = useState<MediaAsset | null>(null);
   const [coverId, setCoverId] = useState<number | null>(null);
+  const jobs = useBusyAction();
 
   const load = useCallback(async () => {
     const [list, profiles] = await Promise.all([
@@ -60,24 +63,31 @@ function AlbumsBody() {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const payload = { name, slug, description, status, position: Number(position), cover: coverId };
-    try {
-      if (editing && editing !== "new") await studioRequest(`/api/studio/gallery-albums/${editing.id}`, "PATCH", { ...payload, expected_revision: editing.revision });
-      else await studioRequest("/api/studio/gallery-albums", "POST", { ...payload, profile });
-      setEditing(null);
-      toast("Album saved.");
-      await load();
-    } catch (reason) {
-      if (reason instanceof StudioError && reason.fields) setErrors(reason.fields);
-      else if (reason instanceof StudioError && reason.status === 409) setFormError("This album changed in another tab. Reload and try again.");
-      else setFormError("Unable to save this album.");
-    }
+    await jobs.run("save", async () => {
+      try {
+        if (editing && editing !== "new") await studioRequest(`/api/studio/gallery-albums/${editing.id}`, "PATCH", { ...payload, expected_revision: editing.revision });
+        else await studioRequest("/api/studio/gallery-albums", "POST", { ...payload, profile });
+        setEditing(null);
+        toast("Album saved.");
+        await load();
+      } catch (reason) {
+        if (reason instanceof StudioError && reason.fields) setErrors(reason.fields);
+        else if (reason instanceof StudioError && reason.status === 409) setFormError("This album changed in another tab. Reload and try again.");
+        else setFormError("Unable to save this album.");
+      }
+    });
   }
 
   async function remove(item: Album) {
     if (!(await confirm({ title: `Delete “${item.name}”?`, description: "Photos in this album stay in the gallery and lose the album.", confirmLabel: "Delete album", destructive: true }))) return;
-    await studioRequest(`/api/studio/gallery-albums/${item.id}`, "DELETE", { expected_revision: item.revision });
-    setEditing(null);
-    await load();
+    await jobs.run("delete", async () => {
+      try {
+        await studioRequest(`/api/studio/gallery-albums/${item.id}`, "DELETE", { expected_revision: item.revision, permanent: true, confirm: true });
+        setEditing(null);
+        toast("Album deleted.");
+        await load();
+      } catch (reason) { setFormError(reason instanceof Error ? reason.message : "Unable to delete this album."); }
+    });
   }
 
   if (albums === null) return <p role="status" className="ds-muted">Loading albums…</p>;
@@ -90,7 +100,8 @@ function AlbumsBody() {
       <button type="button" className="ds-link text-left" onClick={() => open(album)}>{album.name}</button>
       <span className="ds-muted text-sm">{album.status}</span>
     </li>)}</ul>
-    {editing !== null && <form onSubmit={save} className="ds-card grid max-w-2xl gap-4" aria-label="Album">
+    <FormDialog open={editing !== null} title={editing === "new" ? "New album" : "Edit album"} onRequestClose={() => setEditing(null)}>
+    {editing !== null && <form onSubmit={save} className="flex flex-col gap-4" aria-label="Album">
       {formError && <p role="alert" className="text-sm text-red-700">{formError}</p>}
       <TextField label="Title" required maxLength={120} value={name} error={errors.name?.[0]} onChange={(event) => { setName(event.target.value); if (!manual) setSlug(event.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")); }} />
       <TextArea label="Description" value={description} error={errors.description?.[0]} onChange={(event) => setDescription(event.target.value)} />
@@ -102,11 +113,12 @@ function AlbumsBody() {
         <option value="published">Published</option><option value="draft">Draft</option></Select>
       <ImageField id="album-cover" label="Cover image" value={cover} hint="Shown on the gallery and in link previews. Must be a public image."
         error={errors.cover?.[0]} onChange={(asset) => { setCover(asset); setCoverId(asset?.id ?? null); }} />
-      <div className="flex flex-wrap gap-3">
-        <button type="submit" className="ds-button ds-button-primary">Save album</button>
-        <button type="button" className="ds-button ds-button-secondary" onClick={() => setEditing(null)}>Cancel</button>
-        {editing !== "new" && editing && <button type="button" className="ds-button studio-danger-button" onClick={() => void remove(editing)}>Delete album</button>}
+      <div className="studio-dialog-actions">
+        {editing !== "new" && editing && <BusyButton className="ds-button studio-danger-button studio-dialog-start" busy={jobs.pending === "delete"} busyText="Deleting…" disabled={jobs.busy} onClick={() => void remove(editing)}>Delete album</BusyButton>}
+        <button type="button" className="ds-button ds-button-secondary" onClick={() => setEditing(null)} disabled={jobs.busy}>Cancel</button>
+        <BusyButton type="submit" className="ds-button ds-button-primary" busy={jobs.pending === "save"} busyText="Saving…" disabled={jobs.busy}>Save album</BusyButton>
       </div>
     </form>}
+    </FormDialog>
   </div>;
 }

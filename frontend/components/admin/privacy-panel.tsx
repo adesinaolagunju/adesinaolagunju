@@ -4,6 +4,7 @@ import { useDocumentTitle } from "@/components/shared/use-document-title";
 import { useEffect, useState } from "react";
 import { Card, Field } from "@/components/design-system/primitives";
 import { studioRequest } from "@/lib/studio-client";
+import { BusyButton } from "@/components/admin/ui/busy-button";
 import type { PrivacySnapshot } from "@/lib/analytics";
 
 export function PrivacyPanel() {
@@ -12,6 +13,7 @@ export function PrivacyPanel() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -25,6 +27,7 @@ export function PrivacyPanel() {
     event.preventDefault();
     if (!settings) return;
     setMessage("");
+    setSaving(true);
     try {
       const updated = await studioRequest<PrivacySnapshot>("/api/studio/privacy", "POST", {
         analytics_enabled: settings.analytics_enabled,
@@ -35,7 +38,7 @@ export function PrivacyPanel() {
       setMessage("Privacy settings saved. The public policy now reflects this configuration.");
     } catch {
       setError("Unable to save privacy settings. Please retry.");
-    }
+    } finally { setSaving(false); }
   }
 
   return <div className="space-y-8">
@@ -55,7 +58,7 @@ export function PrivacyPanel() {
           onChange={(event) => setSettings({ ...settings, audit_retention_days: Number(event.target.value) })} />
         <p className="ds-muted text-sm">Deletion is never automatic. Run the explicit analytics retention command after review.</p>
         {message && <p role="status" className="text-sm">{message}</p>}
-        <div><button className="ds-button ds-button-primary" type="submit">Save settings</button></div>
+        <div><BusyButton className="ds-button ds-button-primary" type="submit" busy={saving} busyText="Saving…">Save settings</BusyButton></div>
       </form></Card>}
   </div>;
 }

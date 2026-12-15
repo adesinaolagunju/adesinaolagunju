@@ -1,8 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import { textFromFileName } from "@/lib/image-upload";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
+import { BusyButton, useBusyAction } from "@/components/admin/ui/busy-button";
+import { FormDialog } from "@/components/admin/ui/form-dialog";
 import { TextArea, TextField, Select } from "@/components/admin/ui/fields";
 import { DropZone, PeopleNotice, ReviewCard, acceptFiles } from "@/components/admin/photos/upload-parts";
 import { useStudioToast } from "@/components/admin/studio-shell";
@@ -43,6 +46,7 @@ function MediaLibraryPage() {
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [batch, setBatch] = useState<BatchEntry[]>([]);
+  const jobs = useBusyAction();
 
   const refresh = useCallback(async () => {
     try { setItems(await loadAll()); setError(""); }
@@ -60,7 +64,7 @@ function MediaLibraryPage() {
   function addFiles(files: File[]) {
     const { accepted, rejected } = acceptFiles(files);
     if (rejected.length) setError(rejected.join(" "));
-    if (accepted.length) setBatch((current) => [...current, ...accepted.map((file) => ({ key: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`, file, alt: "", caption: "", credit: "", visibility: "public" as const }))]);
+    if (accepted.length) setBatch((current) => [...current, ...accepted.map((file) => ({ key: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`, file, alt: textFromFileName(file.name), caption: "", credit: "", visibility: "public" as const }))]);
   }
   function patch(key: string, change: Partial<BatchEntry>) {
     setBatch((current) => current.map((entry) => (entry.key === key ? { ...entry, ...change } : entry)));
@@ -107,52 +111,57 @@ function MediaLibraryPage() {
       ? { title: "Make this image private?", description: `Every page that uses it (${item.usage_count} reference${item.usage_count === 1 ? "" : "s"}) will stop showing it until it is public again.`, confirmLabel: "Make private", destructive: true }
       : { title: "Make this image public?", description: "Anyone who has its address will be able to see it.", confirmLabel: "Make public" });
     if (!ok) return;
-    try {
-      const token = await csrf();
-      const response = await fetch(`/api/media/${item.id}/visibility`, {
-        method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
-        body: JSON.stringify({ expected_revision: item.revision, visibility: next }),
-      });
-      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? "Unable to change visibility.");
-      const updated = (await response.json()) as MediaAsset;
-      setSelected(updated);
-      toast(`Image is now ${next}.`);
-      await refresh();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to change visibility."); }
+    await jobs.run(`visibility-${item.id}`, async () => {
+      try {
+        const token = await csrf();
+        const response = await fetch(`/api/media/${item.id}/visibility`, {
+          method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
+          body: JSON.stringify({ expected_revision: item.revision, visibility: next }),
+        });
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? "Unable to change visibility.");
+        const updated = (await response.json()) as MediaAsset;
+        setSelected((current) => (current?.id === updated.id ? updated : current));
+        toast(`Image is now ${next}.`);
+        await refresh();
+      } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to change visibility."); }
+    });
   }
 
   async function saveDetails(event: FormEvent<HTMLFormElement>, item: MediaAsset) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    try {
-      const token = await csrf();
-      const response = await fetch(`/api/media/${item.id}`, {
-        method: "PATCH", headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
-        body: JSON.stringify({ expected_revision: item.revision, alt: String(data.get("alt") ?? ""), caption: String(data.get("caption") ?? ""), credit: String(data.get("credit") ?? "") }),
-      });
-      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? "Unable to save details.");
-      const updated = (await response.json()) as MediaAsset;
-      setSelected(updated);
-      toast("Details saved.");
-      await refresh();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to save details."); }
+    await jobs.run("save-details", async () => {
+      try {
+        const token = await csrf();
+        const response = await fetch(`/api/media/${item.id}`, {
+          method: "PATCH", headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
+          body: JSON.stringify({ expected_revision: item.revision, alt: String(data.get("alt") ?? ""), caption: String(data.get("caption") ?? ""), credit: String(data.get("credit") ?? "") }),
+        });
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? "Unable to save details.");
+        setSelected(null);
+        toast("Details saved.");
+        await refresh();
+      } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to save details."); }
+    });
   }
 
   async function remove(item: MediaAsset) {
     if (!(await confirm({ title: "Delete this image?", description: "The image is removed from the library and from Cloudinary. This cannot be undone.", confirmLabel: "Delete image", destructive: true }))) return;
-    try {
-      const token = await csrf();
-      const response = await fetch(`/api/media/${item.id}`, { method: "DELETE", headers: { "X-CSRF-Token": token } });
-      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? "Unable to delete this image.");
-      setSelected(null);
-      toast("Image deleted.");
-      await refresh();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to delete this image."); }
+    await jobs.run("delete", async () => {
+      try {
+        const token = await csrf();
+        const response = await fetch(`/api/media/${item.id}`, { method: "DELETE", headers: { "X-CSRF-Token": token } });
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? "Unable to delete this image.");
+        setSelected(null);
+        toast("Image deleted.");
+        await refresh();
+      } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to delete this image."); }
+    });
   }
 
   return <div className="grid gap-8">
     <header><h1 className="text-3xl font-semibold">Media</h1><p className="ds-muted mt-2">Every image on your site. Upload, describe, and choose what is public.</p></header>
-    {error && <p role="alert" className="ds-card">{error}</p>}
+    {error && !selected && <p role="alert" className="ds-card">{error}</p>}
 
     <section aria-labelledby="upload-heading" className="grid gap-4">
       <h2 id="upload-heading" className="text-xl font-semibold">Upload</h2>
@@ -170,7 +179,7 @@ function MediaLibraryPage() {
             <option value="public">Public</option><option value="private">Private</option></Select>
         </ReviewCard>)}
         <div className="flex flex-wrap gap-3">
-          <button type="button" className="ds-button ds-button-primary" disabled={uploading || batch.length === 0} onClick={() => void uploadBatch()}>{uploading ? "Uploading…" : "Upload all"}</button>
+          <BusyButton className="ds-button ds-button-primary" disabled={uploading || batch.length === 0} busy={uploading} busyText="Uploading…" onClick={() => void uploadBatch()}>Upload all</BusyButton>
           <button type="button" className="ds-button ds-button-secondary" disabled={uploading} onClick={() => setBatch([])}>Clear the batch</button>
         </div>
       </div>}
@@ -198,27 +207,30 @@ function MediaLibraryPage() {
           <p className="ds-muted text-xs break-words">{item.alt || "No alt text"}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="ds-button ds-button-secondary" onClick={() => setSelected(item)}>Details<span className="sr-only"> for image {item.id}</span></button>
-            <button type="button" className="ds-button ds-button-secondary" onClick={() => void setVisibility(item, item.visibility === "public" ? "private" : "public")}>
-              {item.visibility === "public" ? "Make private" : "Make public"}</button>
+            <BusyButton className="ds-button ds-button-secondary" busy={jobs.pending === `visibility-${item.id}`} busyText="Saving…" disabled={jobs.busy}
+              onClick={() => void setVisibility(item, item.visibility === "public" ? "private" : "public")}>
+              {item.visibility === "public" ? "Make private" : "Make public"}</BusyButton>
           </div>
         </li>;
       })}</ul>
     </section>
 
-    {selected && <section aria-labelledby="details-heading" className="ds-card grid max-w-2xl gap-4">
-      <h2 id="details-heading" className="text-xl font-semibold">Image details</h2>
-      <form key={selected.id} onSubmit={(event) => void saveDetails(event, selected)} className="grid gap-4">
+    <FormDialog open={selected !== null} title="Image details" error={error} onRequestClose={() => { setSelected(null); setError(""); }}>
+    {selected && <section aria-label="Image details">
+      <form key={selected.id} onSubmit={(event) => void saveDetails(event, selected)} className="flex flex-col gap-4">
         <TextField label="Alt text" name="alt" required maxLength={250} defaultValue={selected.alt} />
         <TextArea label="Caption" name="caption" maxLength={500} defaultValue={selected.caption} />
         <TextField label="Credit" name="credit" maxLength={250} defaultValue={selected.credit} />
-        <div className="flex flex-wrap gap-3">
-          <button type="submit" className="ds-button ds-button-primary">Save details</button>
-          <button type="button" className="ds-button ds-button-secondary" onClick={() => setSelected(null)}>Close</button>
-          <button type="button" className="ds-button studio-danger-button" disabled={selected.usage_count > 0} title={selected.usage_count > 0 ? "Remove this image from every place that uses it first." : undefined}
-            onClick={() => void remove(selected)}>Delete image</button>
-        </div>
         {selected.usage_count > 0 && <p className="ds-muted text-sm">Used in {selected.usage_count} place{selected.usage_count === 1 ? "" : "s"}; it cannot be deleted while in use.</p>}
+        <div className="studio-dialog-actions">
+          <BusyButton className="ds-button studio-danger-button studio-dialog-start" disabled={selected.usage_count > 0 || jobs.busy} busy={jobs.pending === "delete"} busyText="Deleting…"
+            title={selected.usage_count > 0 ? "Remove this image from every place that uses it first." : undefined}
+            onClick={() => void remove(selected)}>Delete image</BusyButton>
+          <button type="button" className="ds-button ds-button-secondary" onClick={() => setSelected(null)} disabled={jobs.busy}>Cancel</button>
+          <BusyButton type="submit" className="ds-button ds-button-primary" busy={jobs.pending === "save-details"} busyText="Saving…" disabled={jobs.busy}>Save details</BusyButton>
+        </div>
       </form>
     </section>}
+    </FormDialog>
   </div>;
 }

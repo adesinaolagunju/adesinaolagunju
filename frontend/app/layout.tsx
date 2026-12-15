@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
     other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
   };
   return {
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3005"),
     title: { default: headline ? `${name} — ${headline}` : name, template: `%s | ${name}` },
     description,
     applicationName: name,

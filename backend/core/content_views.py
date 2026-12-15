@@ -1,3 +1,4 @@
+from django.db.models.functions import Lower
 import os
 
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -18,9 +19,10 @@ from .auth_views import ProtectedView
 from .content_services import RevisionConflict, SlugConflict, create_profile, create_related, publish_profile_and_settings, update_profile, update_related
 from .delete_services import delete_permanently, permanent_requested
 from .errors import Conflict
+from .media_views import MediaSerializer
 from .media_services import public_url
 from .models import (Article, ContentAudit, Credential, Education, Experience, IdentitySection, MediaAsset, MediaUsage,
-                     ProfileSlug, Project, SiteProfile, SiteSettings, Skill, SkillGroup, SocialLink, Technology)
+                     ProfileSlug, Project, SiteProfile, SiteSettings, Skill, SkillGroup, SocialLink)
 from .serializers import ProfilePreviewSerializer, ProfileUpdateSerializer, PublicProfileSerializer, PublicSiteIdentitySerializer
 from .career_serializers import PublicCareerSerializer
 from .portfolio_serializers import PublicPortfolioSerializer
@@ -364,17 +366,17 @@ def admin_preview_payload(profile):
         career['experiences'] = [item for item in career.get('experiences', []) if not item.get('is_redacted')]
         career['navigation'] = [n for n in career.get('navigation', []) if n != 'resume' or settings and settings.show_resume]
 
-    projects = list(Project.objects.filter(profile=profile, is_confidential=False).exclude(status='archived').select_related('profile').prefetch_related('technologies').order_by('-featured', 'featured_order', '-start_year', 'id'))
+    projects = list(Project.objects.filter(profile=profile, is_confidential=False).exclude(status='archived').select_related('profile').prefetch_related('skills').order_by('-featured', 'featured_order', '-start_year', 'id'))
     portfolio = None
     if settings:
         # visible technologies for these projects
-        tech_ids = Technology.objects.filter(projects__in=projects).exclude(status='archived').order_by('position', 'id').distinct()
+        tech_ids = Skill.objects.filter(projects__in=projects).exclude(status='archived').order_by(Lower('name'), 'id').distinct()
         portfolio = PublicPortfolioSerializer({
             'slug': profile.slug,
             'display_name': profile.display_name,
             'headline': profile.headline,
             'navigation': site_navigation(profile, settings),
-            'categories': sorted({p.category for p in projects}),
+            'categories': sorted({name for p in projects for name in p.categories.values_list('name', flat=True)}, key=str.lower),
             'technologies': list(tech_ids),
             'active_category': '',
             'active_technology': '',
@@ -393,7 +395,10 @@ def admin_preview_payload(profile):
 class ProfileAdminView(ProtectedView):
     def get(self, request, pk):
         profile = generics.get_object_or_404(SiteProfile, pk=pk)
-        payload = ProfilePreviewSerializer(profile).data
+        payload = dict(ProfilePreviewSerializer(profile).data)
+        usage = MediaUsage.objects.filter(content_type='core.siteprofile', object_id=profile.pk,
+                                          role='portrait').select_related('asset').order_by('pk').first()
+        payload['portrait'] = MediaSerializer(usage.asset).data if usage else None
         if request.query_params.get('view') == 'preview':
             payload = admin_preview_payload(profile)
         response = Response(payload)

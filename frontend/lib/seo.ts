@@ -8,10 +8,10 @@ import { getPublicSite } from "./public-site";
 
 export function siteOrigin(): string {
   try {
-    const url = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000");
+    const url = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3005");
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error();
     return url.origin;
-  } catch { return "http://localhost:3000"; }
+  } catch { return "http://localhost:3005"; }
 }
 
 export function canonical(path: string): string {

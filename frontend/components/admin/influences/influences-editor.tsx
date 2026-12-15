@@ -4,11 +4,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
 import { ConflictDialog } from "@/components/admin/ui/conflict-dialog";
 import { EditorShell } from "@/components/admin/ui/editor-shell";
+import { BusyButton, useBusyAction } from "@/components/admin/ui/busy-button";
+import { FormDialog } from "@/components/admin/ui/form-dialog";
 import { TextArea, TextField } from "@/components/admin/ui/fields";
 import { MoreOptions } from "@/components/admin/ui/more-options";
 import { SlugField } from "@/components/admin/ui/slug";
 import { useStudioToast } from "@/components/admin/studio-shell";
-import { studioRequest, StudioError } from "@/lib/studio-client";
+import { studioRequest, StudioError, describeFieldErrors } from "@/lib/studio-client";
 import { toLocalDateTime, toUtcDateTime } from "@/lib/dates";
 
 /** Influences: people, books and ideas that shaped the work. Influence does not imply endorsement. */
@@ -43,6 +45,7 @@ function InfluencesBody() {
   const [profile, setProfile] = useState(0);
   const [rows, setRows] = useState<Row[]>([]);
   const [selected, setSelected] = useState<Row | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [form, setForm] = useState<Form>(emptyForm());
   const [initial, setInitial] = useState<Form>(emptyForm());
   const [manualSlug, setManualSlug] = useState(false);
@@ -52,6 +55,7 @@ function InfluencesBody() {
   const [saving, setSaving] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [loading, setLoading] = useState(true);
+  const actions = useBusyAction();
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
 
   async function load() {
@@ -68,10 +72,16 @@ function InfluencesBody() {
     return () => { active = false; };
   }, []);
 
-  async function pick(row: Row | null) {
+  async function pick(row: Row | null, openEditor = true) {
     if (dirty && !await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true })) return;
     const next = row ? asForm(row) : emptyForm();
     setSelected(row); setForm(next); setInitial(next); setManualSlug(Boolean(row)); setErrors({}); setError(""); setMessage("");
+    setEditorOpen(openEditor);
+  }
+  /** Closing the editor asks before it discards unsaved changes. */
+  async function closeEditor() {
+    if (dirty && !await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true })) return;
+    setForm(initial); setError(""); setEditorOpen(false);
   }
 
   /** mode: "draft" keeps an existing entry's status; "publish" and "unpublish" change it. */
@@ -93,20 +103,23 @@ function InfluencesBody() {
       setSelected(saved); setForm(asForm(saved)); setInitial(asForm(saved)); setManualSlug(true);
       setMessage(mode === "publish" ? "Published." : mode === "unpublish" ? "Unpublished." : "Saved.");
       toast("Influence saved.");
+      setEditorOpen(false);
       await load();
     } catch (reason) {
       if (reason instanceof StudioError && reason.status === 409) setConflict(true);
-      else if (reason instanceof StudioError && reason.fields && Object.keys(reason.fields).length) { setErrors(reason.fields); setError("Check the highlighted fields."); }
+      else if (reason instanceof StudioError && reason.fields && Object.keys(reason.fields).length) { setErrors(reason.fields); setError(describeFieldErrors(reason.fields)); }
       else setError(reason instanceof Error ? reason.message : "Unable to save this influence.");
     } finally { setSaving(false); }
   }
-  async function archive(row: Row) {
-    if (!await confirm({ title: `Archive ${row.name}? It will no longer appear publicly.`, confirmLabel: "Archive", destructive: true })) return;
-    try {
-      await studioRequest(`/api/studio/editorial-influences/${row.id}`, "DELETE", { expected_revision: row.revision });
-      if (selected?.id === row.id) await pick(null);
-      toast("Influence archived."); await load();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to archive this influence."); }
+  async function remove(row: Row) {
+    if (!await confirm({ title: `Delete ${row.name}? This cannot be undone.`, confirmLabel: "Delete", destructive: true })) return;
+    await actions.run(`delete-${row.id}`, async () => {
+      try {
+        await studioRequest(`/api/studio/editorial-influences/${row.id}`, "DELETE", { expected_revision: row.revision, permanent: true, confirm: true });
+        if (selected?.id === row.id) await pick(null, false);
+        toast("Influence deleted."); await load();
+      } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to delete this influence."); }
+    });
   }
 
   const set = (key: string, value: unknown) => setForm((current) => ({ ...current, [key]: value }));
@@ -114,9 +127,9 @@ function InfluencesBody() {
 
   return <div className="grid gap-6">
     <p className="ds-muted text-sm">Influence does not imply endorsement.</p>
-    {error && <div role="alert" className="ds-card">{error} <button type="button" className="ds-link" onClick={() => void load()}>Retry</button></div>}
+    {error && !editorOpen && <div role="alert" className="ds-card">{error} <button type="button" className="ds-link" onClick={() => void load()}>Retry</button></div>}
     {message && <p role="status" className="ds-card text-sm">{message}</p>}
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-6">
       <div className="ds-card">
         <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-lg font-semibold">Entries</h3>
           <button type="button" className="ds-button ds-button-secondary" onClick={() => void pick(null)}>New influence</button></div>
@@ -124,10 +137,11 @@ function InfluencesBody() {
           <ul className="mt-4 grid gap-3">{rows.map((row) => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2">
             <button type="button" className="ds-link text-left" onClick={() => void pick(row)}>{row.name}</button>
             <span className="ds-muted text-xs">{row.status}</span>
-            <button type="button" className="ds-link text-sm" aria-label={`Archive ${row.name}`} onClick={() => void archive(row)}>Archive</button>
+            <BusyButton className="ds-link text-sm" aria-label={`Delete ${row.name}`} busy={actions.pending === `delete-${row.id}`} busyText="Deleting…"
+              disabled={actions.busy} onClick={() => void remove(row)}>Delete</BusyButton>
           </li>)}</ul>}
       </div>
-      <div className="ds-card">
+      <FormDialog wide open={editorOpen} error={error} title={selected ? selected.name : "New influence"} onRequestClose={() => void closeEditor()}>
         <EditorShell title={selected ? selected.name : "New influence"} status={text(form.status) || "draft"}
           publishAt={selected && typeof selected.publish_at === "string" ? selected.publish_at : null} dirty={dirty} busy={saving}
           actions={{ saveDraft: () => void save("draft"), publish: () => void save("publish"), unpublish: () => void save("unpublish"), viewOnSite: "/about" }}>
@@ -147,7 +161,7 @@ function InfluencesBody() {
             </MoreOptions>
           </form>
         </EditorShell>
-      </div>
+      </FormDialog>
     </div>
     <ConflictDialog open={conflict} unsaved={form} onReload={() => { setConflict(false); void load(); }} onClose={() => setConflict(false)} />
   </div>;

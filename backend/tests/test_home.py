@@ -37,9 +37,9 @@ class HomeTests(TestCase):
         MediaUsage.objects.create(asset=asset, content_type='core.siteprofile', object_id=self.profile.pk, role='portrait')
         for i in range(8):
             Project.objects.create(owner=self.owner, profile=self.profile, title=f'Project {i}', slug=f'project-{i}',
-                                   category='Fixture', role='Fixture', featured=True, **self.pub)
+                                   role='Fixture', featured=True, **self.pub)
         Project.objects.create(owner=self.owner, profile=self.profile, title='SECRET PROJECT', slug='private',
-                               category='Fixture', role='Fixture', featured=True, is_confidential=True, **self.pub)
+                               role='Fixture', featured=True, is_confidential=True, **self.pub)
         category = Category.objects.create(owner=self.owner, profile=self.profile, name='Fixture', slug='fixture', **self.pub)
         Article.objects.create(owner=self.owner, profile=self.profile, author=self.owner, category=category,
                                title='PUBLIC ARTICLE', slug='public', featured=True, **self.pub)

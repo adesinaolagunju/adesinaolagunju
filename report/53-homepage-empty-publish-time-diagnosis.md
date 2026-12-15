@@ -153,7 +153,7 @@ The live deployment was then checked directly:
 
 So the Render backend and the Vercel frontend share the corrected database. A stale browser tab was showing the old fallback; a fresh load shows content.
 
-## Local development: why `http://localhost:3000` stayed empty
+## Local development: why `http://localhost:3005` stayed empty
 
 After the data fix the deployed site rendered, but the local frontend still showed the fallback. The cause was latency, not data:
 

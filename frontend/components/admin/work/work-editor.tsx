@@ -8,29 +8,40 @@ import { ConflictDialog } from "@/components/admin/ui/conflict-dialog";
 import { EditorShell, type EditorActions } from "@/components/admin/ui/editor-shell";
 import { DateWithPrecision, Select, TextArea, TextField, Toggle } from "@/components/admin/ui/fields";
 import { ImageField } from "@/components/admin/ui/image-field";
+import { BusyButton } from "@/components/admin/ui/busy-button";
+import { SkillChips, byLetter, type SkillItem } from "@/components/admin/ui/skill-chips";
 import { MoreOptions } from "@/components/admin/ui/more-options";
 import { SlugField } from "@/components/admin/ui/slug";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import { loadMediaIndex } from "@/components/admin/media/media-index";
 import type { MediaAsset } from "@/components/admin/media-library";
 import { CLASSIFICATIONS, SECTION_PRESETS, linkValue, payloadFor, projectFrom, withLinkValue, type Image, type Link as LinkItem, type Metric, type Project, type Section } from "@/components/admin/work/project-model";
-import { StudioError, studioRequest } from "@/lib/studio-client";
+import { StudioError, studioRequest, describeFieldErrors } from "@/lib/studio-client";
+import { slugify, uniqueSlug } from "@/lib/slug";
 
-type Technology = { id: number; name: string; slug: string; status: string; revision: number };
+
+/** Fields with a box on screen; problems with any other field are described in words. */
+const ON_SCREEN = new Set(["title", "summary", "categories", "role", "work_type", "start_year", "end_year", "cover_asset_id", "links"]);
 
 export function WorkEditor({ id }: { id?: number }) {
   return <ConfirmProvider><WorkEditorBody id={id} /></ConfirmProvider>;
 }
 
-function WorkEditorBody({ id }: { id?: number }) {
+function WorkEditorBody({ id: routeId }: { id?: number }) {
   const confirm = useConfirm();
   const toast = useStudioToast();
   const router = useRouter();
+  // The case study's id: from the address, or from the first save of a new one (later saves update it).
+  const [id, setId] = useState<number | undefined>(routeId);
   const [project, setProject] = useState<Project | null>(null);
   const [initial, setInitial] = useState("");
   const [profileId, setProfileId] = useState<number | null>(null);
-  const [technologies, setTechnologies] = useState<Technology[]>([]);
-  const [newTech, setNewTech] = useState("");
+  // Technologies are skills: the same list as Experience › Skills.
+  const [skills, setSkills] = useState<SkillItem[]>([]);
+  const [groups, setGroups] = useState<SkillItem[]>([]);
+  // Category: one of the skill groups, or a new group made here.
+  const [newCategory, setNewCategory] = useState<string | null>(null);
+  const [categoryBusy, setCategoryBusy] = useState(false);
   const [cover, setCover] = useState<MediaAsset | null>(null);
   const [media, setMedia] = useState<Map<number, MediaAsset>>(new Map());
   const [manualSlug, setManualSlug] = useState(false);
@@ -47,13 +58,17 @@ function WorkEditorBody({ id }: { id?: number }) {
     setFormError("");
     try {
       const profiles = await studioRequest<{ results: { id: number }[] }>("/api/studio/profiles");
-      const tech = await studioRequest<{ results: Technology[] }>(`/api/studio/portfolio-technologies?profile=${profiles.results[0]?.id ?? 0}`);
+      const profile = profiles.results[0]?.id ?? 0;
+      const [skillList, groupList] = await Promise.all([
+        studioRequest<{ results: SkillItem[] }>(`/api/studio/career-skills?profile=${profile}`),
+        studioRequest<{ results: SkillItem[] }>(`/api/studio/career-skill-groups?profile=${profile}`),
+      ]);
       const index = await loadMediaIndex().catch(() => new Map<number, MediaAsset>());
-      const raw = id ? await studioRequest<Record<string, unknown>>(`/api/studio/portfolio-projects/${id}`) : null;
+      const raw = routeId ? await studioRequest<Record<string, unknown>>(`/api/studio/portfolio-projects/${routeId}`) : null;
       const coverId = raw && typeof raw.attached_cover_asset_id === "number" ? raw.attached_cover_asset_id : null;
       const next = raw ? projectFrom(raw, coverId) : { ...projectFrom({}, null), status: "draft" };
       setProfileId(profiles.results[0]?.id ?? null);
-      setTechnologies(tech.results);
+      setSkills(skillList.results); setGroups(groupList.results);
       setMedia(index);
       setCover(coverId ? index.get(coverId) ?? null : null);
       setProject(next);
@@ -65,7 +80,7 @@ function WorkEditorBody({ id }: { id?: number }) {
     } catch (reason) {
       setFormError(reason instanceof Error ? reason.message : "Unable to load this case study. Check your connection and retry.");
     }
-  }, [id]);
+  }, [routeId]);
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   function set<K extends keyof Project>(key: K, value: Project[K]) {
@@ -73,8 +88,50 @@ function WorkEditorBody({ id }: { id?: number }) {
     setErrors((current) => ({ ...current, [String(key)]: [] }));
   }
 
+  /** Makes the typed category a skill group (or reuses one with that name) and ticks it. */
+  async function createCategory() {
+    const name = (newCategory ?? "").replace(/\s+/g, " ").trim();
+    if (!name || !profileId || categoryBusy) return;
+    const known = groups.find((group) => group.name.toLowerCase() === name.toLowerCase());
+    const tick = (groupId: number) => setProject((current) => current && !current.categories.includes(groupId) ? { ...current, categories: [...current.categories, groupId] } : current);
+    if (known) { tick(known.id); setNewCategory(null); return; }
+    setCategoryBusy(true);
+    try {
+      const created = await studioRequest<SkillItem>("/api/studio/career-skill-groups", "POST", { profile: profileId, name,
+        slug: uniqueSlug(slugify(name).slice(0, 110) || "group", groups.map((group) => String((group as SkillItem & { slug?: string }).slug ?? ""))), position: groups.length });
+      setGroups((current) => [...current, created]);
+      tick(created.id); setNewCategory(null);
+      setErrors((current) => ({ ...current, categories: [] }));
+      toast(`Category “${created.name}” created.`);
+    } catch (reason) {
+      setErrors((current) => ({ ...current, categories: [reason instanceof StudioError && reason.fields ? describeFieldErrors(reason.fields) : reason instanceof Error ? reason.message : "Unable to create the category."] }));
+    } finally { setCategoryBusy(false); }
+  }
+
+  /** Shows field problems: each one beside its field, the first one scrolled into view, and in words any that have no field on screen. */
+  function showProblems(fields: Record<string, string[]>) {
+    setErrors(fields);
+    const hidden = Object.entries(fields).filter(([name]) => !ON_SCREEN.has(name));
+    const words = hidden.map(([name, messages]) => name === "non_field_errors" && messages.some((message) => message.includes("already in use"))
+      ? "Another case study already uses this address (slug). Change the title, or the slug under More options."
+      : describeFieldErrors({ [name]: messages })).join(" ");
+    setFormError(hidden.length && !Object.keys(fields).some((name) => ON_SCREEN.has(name)) ? words
+      : `Please correct the highlighted fields.${words ? ` ${words}` : ""}`);
+    window.requestAnimationFrame(() => {
+      const first = document.querySelector<HTMLElement>('form[aria-label="Case study"] input[aria-invalid="true"], form[aria-label="Case study"] textarea[aria-invalid="true"], form[aria-label="Case study"] select[aria-invalid="true"], form[aria-label="Case study"] fieldset[aria-invalid="true"] button');
+      if (typeof first?.scrollIntoView === "function") first.scrollIntoView({ block: "center", behavior: "smooth" });
+      first?.focus({ preventScroll: true });
+    });
+  }
+
   async function save(nextStatus: string, nextPublishAt: string | null) {
     if (!project || busy) return;
+    // The backend requires these; say so before sending.
+    const missing: Record<string, string[]> = {};
+    if (!project.title.trim()) missing.title = ["Enter a title."];
+    if (!project.categories.length) missing.categories = [newCategory !== null ? "Create the new category first, or tick one from the list." : "Tick at least one category, or create a new one."];
+    if (!project.role.trim()) missing.role = ["Enter your role on this project."];
+    if (Object.keys(missing).length) { showProblems(missing); return; }
     setBusy(true); setFormError(""); setErrors({});
     const body = { ...payloadFor({ ...project, status: nextStatus, publish_local: nextPublishAt ?? "" }, profileId ?? 0), status: nextStatus,
       publish_at: nextPublishAt ? new Date(nextPublishAt).toISOString() : null };
@@ -85,25 +142,17 @@ function WorkEditorBody({ id }: { id?: number }) {
       const next = projectFrom(saved, typeof saved.attached_cover_asset_id === "number" ? saved.attached_cover_asset_id : project.cover_asset_id);
       setProject(next); setInitial(JSON.stringify(next)); setStatus(next.status);
       setPublishAt(typeof saved.publish_at === "string" ? saved.publish_at : null);
-      if (!id && typeof saved.id === "number") window.history.replaceState(null, "", `/admin/work/${saved.id}`);
+      if (!id && typeof saved.id === "number") { setId(saved.id); window.history.replaceState(null, "", `/admin/work/${saved.id}`); }
       toast(nextStatus === "published" ? "Case study published." : nextStatus === "draft" ? "Draft saved." : "Saved.");
+      // Once it is published (or updated while published, or scheduled), go back to the list of case studies.
+      if (nextStatus === "published") { setInitial(JSON.stringify(next)); router.push("/admin/work"); }
     } catch (reason) {
       if (reason instanceof StudioError && reason.status === 409) setConflict(true);
-      else if (reason instanceof StudioError && reason.fields) { setErrors(reason.fields); setFormError("Please correct the highlighted fields."); }
+      else if (reason instanceof StudioError && reason.fields) showProblems(reason.fields);
       else setFormError(reason instanceof Error ? reason.message : "Unable to save this case study.");
     } finally { setBusy(false); }
   }
 
-  async function addTechnology() {
-    const name = newTech.trim();
-    if (!name || !profileId) return;
-    try {
-      const created = await studioRequest<Technology>("/api/studio/portfolio-technologies", "POST", { profile: profileId, name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""), position: technologies.length, status: "published", publish_at: null });
-      setTechnologies((current) => [...current, created]);
-      if (project) set("technologies", [...project.technologies, created.id]);
-      setNewTech("");
-    } catch { setFormError("Unable to add this technology."); }
-  }
 
   function moveItem<T>(items: T[], index: number, direction: -1 | 1): T[] {
     const target = index + direction;
@@ -113,10 +162,14 @@ function WorkEditorBody({ id }: { id?: number }) {
     return next;
   }
 
-  async function archive() {
-    if (!id || !project || !(await confirm({ title: `Archive “${project.title}”?`, description: "It will no longer be public. You can restore it later.", confirmLabel: "Archive case study", destructive: true }))) return;
-    await studioRequest(`/api/studio/portfolio-projects/${id}`, "DELETE", { expected_revision: project.revision });
-    router.push("/admin/work");
+  async function remove() {
+    if (!id || !project || !(await confirm({ title: `Delete “${project.title}”?`, description: "The case study is removed. This cannot be undone.", confirmLabel: "Delete case study", destructive: true }))) return;
+    setBusy(true);
+    try {
+      await studioRequest(`/api/studio/portfolio-projects/${id}`, "DELETE", { expected_revision: project.revision, permanent: true, confirm: true });
+      router.push("/admin/work");
+    } catch (reason) { setFormError(reason instanceof Error ? reason.message : "Unable to delete this case study."); }
+    finally { setBusy(false); }
   }
 
   if (!project) return <p role="status" className="ds-muted">{formError || "Loading the case study…"}</p>;
@@ -140,7 +193,28 @@ function WorkEditorBody({ id }: { id?: number }) {
       <form className="grid gap-6" onSubmit={(event: FormEvent<HTMLFormElement>) => event.preventDefault()} aria-label="Case study">
         <TextField label="Title" required maxLength={200} value={project.title} error={errors.title?.[0]} onChange={(event) => { set("title", event.target.value); if (!manualSlug) set("slug", event.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")); }} />
         <TextArea label="Summary" hint="One or two sentences. Shown on the Work list." maxLength={1200} value={project.summary} error={errors.summary?.[0]} onChange={(event) => set("summary", event.target.value)} />
-        <TextField label="Your role" maxLength={200} value={project.role} error={errors.role?.[0]} onChange={(event) => set("role", event.target.value)} />
+        <fieldset className="grid gap-2" aria-invalid={errors.categories?.[0] ? true : undefined} aria-describedby="work-categories-help">
+          <legend className="ds-label"><span>Categories<span aria-hidden="true" className="text-red-700"> *</span><span className="sr-only"> (required, one or more)</span></span></legend>
+          <p id="work-categories-help" className="ds-muted text-xs">Tick one or more. They group case studies on the Work page; the categories are your skill groups.</p>
+          {groups.length === 0 ? <p className="ds-muted text-sm">No categories yet. Create one below.</p> :
+            <div className="grid gap-2">{byLetter(groups).map((section) => <div key={section.letter} role="group" aria-label={`Categories starting with ${section.letter}`} className="studio-letter-row">
+              <span className="studio-letter" aria-hidden="true">{section.letter}</span>
+              <div className="flex flex-wrap gap-2">{section.items.map((group) => <label key={group.id} className="career-badge">
+              <input type="checkbox" className="mr-1" aria-invalid={errors.categories?.[0] ? true : undefined} checked={project.categories.includes(group.id)}
+                onChange={(event) => { set("categories", event.target.checked ? [...project.categories, group.id] : project.categories.filter((value) => value !== group.id));
+                  setErrors((current) => ({ ...current, categories: [] })); }} />{group.name}</label>)}</div>
+            </div>)}</div>}
+          {errors.categories?.[0] && <p role="alert" className="text-sm text-red-700">{errors.categories[0]}</p>}
+          {newCategory === null ? <div><button type="button" className="ds-link text-sm" onClick={() => setNewCategory("")}>+ New category</button></div>
+            : <div className="flex flex-wrap items-end gap-2" role="group" aria-label="New category">
+              <div className="min-w-60 flex-1"><TextField label="New category name" required maxLength={160} value={newCategory} autoFocus
+                onChange={(event) => setNewCategory(event.target.value)}
+                onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void createCategory(); } }} /></div>
+              <BusyButton className="ds-button ds-button-primary" busy={categoryBusy} busyText="Creating…" disabled={!newCategory.trim()} onClick={() => void createCategory()}>Create category</BusyButton>
+              <button type="button" className="ds-button ds-button-secondary" disabled={categoryBusy} onClick={() => setNewCategory(null)}>Cancel</button>
+            </div>}
+        </fieldset>
+        <TextField label="Your role" required maxLength={200} value={project.role} error={errors.role?.[0]} onChange={(event) => set("role", event.target.value)} />
         <Select label="Work type" hint="Shown as a badge on the case study and in the Work list." value={project.work_type} error={errors.work_type?.[0]} onChange={(event) => set("work_type", event.target.value)}>
           <option value="independent">Independent</option><option value="team">Team</option><option value="client">Client</option></Select>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -153,16 +227,10 @@ function WorkEditorBody({ id }: { id?: number }) {
         <TextField label="Live URL" type="url" value={liveUrl} error={errors.links?.[0]} onChange={(event) => set("links", withLinkValue(project, "demo", event.target.value).links)} />
         <TextField label="Repository URL" type="url" value={repoUrl} onChange={(event) => set("links", withLinkValue(project, "repository", event.target.value).links)} />
 
-        <fieldset className="grid gap-2">
-          <legend className="ds-label">Technologies</legend>
-          <div className="flex flex-wrap gap-2">{technologies.map((tech) => <label key={tech.id} className="ds-check flex items-center gap-2 rounded-full border px-3 py-1">
-            <input type="checkbox" checked={project.technologies.includes(tech.id)} onChange={(event) => set("technologies", event.target.checked ? [...project.technologies, tech.id] : project.technologies.filter((value) => value !== tech.id))} />
-            {tech.name}</label>)}</div>
-          <div className="flex flex-wrap items-end gap-2">
-            <TextField label="New technology" maxLength={80} value={newTech} onChange={(event) => setNewTech(event.target.value)} />
-            <button type="button" className="ds-button ds-button-secondary" disabled={!newTech.trim()} onClick={() => void addTechnology()}>Add technology</button>
-          </div>
-        </fieldset>
+        <SkillChips legend="Technologies" skills={skills} value={project.technologies} onChange={(ids) => set("technologies", ids)}
+          profile={profileId ?? undefined} groups={groups}
+          onCreated={(skill, group) => { if (group) setGroups((current) => current.some((item) => item.id === group.id) ? current : [...current, group]);
+            setSkills((current) => current.some((item) => item.id === skill.id) ? current : [...current, skill]); }} />
 
         <section aria-labelledby="sections-heading" className="grid gap-4">
           <h2 id="sections-heading" className="text-xl font-semibold">Case study sections</h2>
@@ -212,7 +280,7 @@ function WorkEditorBody({ id }: { id?: number }) {
           <h2 id="images-heading" className="text-xl font-semibold">Images</h2>
           {project.images.map((image: Image, index) => <div key={index} className="ds-card grid gap-3">
             <ImageField id={`work-image-${index}`} label={`Image ${index + 1}`} value={image.asset ? media.get(image.asset) ?? null : null}
-              onChange={(asset) => set("images", project.images.map((item, at) => (at === index ? { ...item, asset: asset?.id ?? null } : item)))} />
+              onChange={(asset) => { if (asset) setMedia((current) => new Map(current).set(asset.id, asset)); set("images", project.images.map((item, at) => (at === index ? { ...item, asset: asset?.id ?? null } : item))); }} />
             <TextField label={`Image ${index + 1} caption`} maxLength={500} value={image.caption} onChange={(event) => set("images", project.images.map((item, at) => (at === index ? { ...item, caption: event.target.value } : item)))} />
             <Select label={`Image ${index + 1} role`} value={image.role} onChange={(event) => set("images", project.images.map((item, at) => (at === index ? { ...item, role: event.target.value } : item)))}>
               <option value="gallery">Gallery</option><option value="cover">Cover</option><option value="architecture">Architecture</option></Select>
@@ -233,7 +301,7 @@ function WorkEditorBody({ id }: { id?: number }) {
           <TextArea label="Private note" hint="Never shown publicly." value={project.private_note} onChange={(event) => set("private_note", event.target.value)} />
         </MoreOptions>
 
-        {id && <div><button type="button" className="ds-button studio-danger-button" onClick={() => void archive()}>Archive case study</button></div>}
+        {id && <div><BusyButton className="ds-button studio-danger-button" busy={busy} busyText="Deleting…" disabled={busy} onClick={() => void remove()}>Delete case study</BusyButton></div>}
       </form>
     </EditorShell>
     <ConflictDialog open={conflict} unsaved={project} onReload={() => void load()} onClose={() => setConflict(false)} />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { BusyButton } from "@/components/admin/ui/busy-button";
 
 /** A destructive action that requires typing DELETE before it will fire. */
 export function PermanentDeleteButton({ itemName, onDelete, label = "Delete permanently" }: {
@@ -56,8 +57,8 @@ export function PermanentDeleteButton({ itemName, onDelete, label = "Delete perm
         </label>
         <div className="mt-6 flex flex-wrap gap-3">
           <button type="button" onClick={close} className="ds-button ds-button-secondary" autoFocus>Cancel</button>
-          <button type="button" disabled={confirmation !== "DELETE" || busy} onClick={() => void remove()}
-            className="ds-button ds-button-primary">{busy ? "Deleting…" : "Delete permanently"}</button>
+          <BusyButton disabled={confirmation !== "DELETE" || busy} busy={busy} busyText="Deleting…" onClick={() => void remove()}
+            className="ds-button ds-button-primary">Delete permanently</BusyButton>
         </div>
       </dialog>
     </>

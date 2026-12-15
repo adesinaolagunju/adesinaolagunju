@@ -9,7 +9,7 @@ test("a published case study edit is reflected on its public detail page", async
   const slug = `e2e-project-${suffix}`;
   const title = `E2E project ${suffix}`;
   const created = await studioFetch<Project>(page, "/api/studio/portfolio-projects", "POST", {
-    profile: 1, title, slug, category: "Platform", summary: "Isolated fixture summary.",
+    profile: 1, title, slug, categories: [2], summary: "Isolated fixture summary.",
     role: "Engineer", technologies: [1], status: "published",
   });
   expect(created.status).toBe(201);
@@ -21,6 +21,7 @@ test("a published case study edit is reflected on its public detail page", async
   await page.getByLabel(/^Title/).fill(editedTitle);
   await page.getByRole("button", { name: "Update", exact: true }).click();
   await expect(page.getByText("Case study published.")).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/work$/);
   const state = await (await request.get("http://127.0.0.1:14201/__e2e/state")).json();
   expect(state.projects.find((item: { id: number }) => item.id === project.id)?.title).toBe(editedTitle);
 

@@ -207,13 +207,10 @@ try:
     assert 'Details withheld' in resume_page and 'Ajobabalaje' not in resume_page and 'Print / save as PDF' in resume_page
     with urllib.request.urlopen(f'{origin}/api/resume/studio-created') as pdf:
         assert pdf.headers['Content-Type'] == 'application/pdf' and pdf.read().startswith(b'%PDF')
-    status, _, technology = request('/api/studio/portfolio-technologies', 'POST', {
-        'profile': created['id'], 'name': 'Fixture stack', 'slug': 'fixture-stack', 'position': 0, **published_career,
-    }, {'Origin': origin, 'X-CSRF-Token': csrf})
-    assert status == 201
+    technology = skill  # Technologies are skills.
     portfolio_payload = {
         'profile': created['id'], 'title': 'Fixture case study', 'slug': 'fixture-case-study',
-        'category': 'Platform', 'summary': 'Fixture summary.', 'role': 'Engineer',
+        'categories': [group['id']], 'summary': 'Fixture summary.', 'role': 'Engineer',
         'start_precision': 'year', 'start_year': 2024, 'featured': True, 'featured_order': 1,
         'technologies': [technology['id']], 'problem': 'Fixture problem', 'solution': 'Fixture solution',
         'architecture': 'Fixture architecture', 'outcomes': 'Fixture outcome', 'lessons': 'Fixture lesson',

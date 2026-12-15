@@ -519,7 +519,6 @@ export interface components {
             programmes: components["schemas"]["HomeCard"][];
             milestones: components["schemas"]["HomeText"][];
             philosophy: components["schemas"]["HomeText"] | null;
-            /** Format: uri */
             enquiry_url: string;
             brand_statement: string[];
             highlights: string[];
@@ -648,7 +647,6 @@ export interface components {
             readonly position: number;
         };
         PublicContact: {
-            /** Format: email */
             email: string;
             whatsapp: string;
             location: string;
@@ -827,7 +825,7 @@ export interface components {
         PublicProjectDetail: {
             readonly slug: string;
             readonly title: string;
-            readonly category: string;
+            readonly categories: string[];
             readonly classification: components["schemas"]["ClassificationEnum"];
             readonly work_type: components["schemas"]["WorkTypeEnum"];
             readonly meta_title: string;
@@ -873,7 +871,7 @@ export interface components {
         PublicProjectSummary: {
             readonly slug: string;
             readonly title: string;
-            readonly category: string;
+            readonly categories: string[];
             readonly classification: components["schemas"]["ClassificationEnum"];
             readonly work_type: components["schemas"]["WorkTypeEnum"];
             readonly meta_title: string;
@@ -1028,6 +1026,7 @@ export interface components {
             readonly slug: string;
             readonly name: string;
         };
+        /** @description A technology shown on the public site. Technologies are skills; the public name stays "technology". */
         PublicTechnology: {
             readonly slug: string;
             readonly name: string;

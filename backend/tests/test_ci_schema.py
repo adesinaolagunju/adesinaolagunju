@@ -24,7 +24,7 @@ class MigrationConsistencyTests(TestCase):
     def test_all_core_models_have_applied_tables_and_columns(self):
         tables = set(connection.introspection.table_names())
         core_models = [model for model in apps.get_models() if model._meta.app_label == 'core']
-        self.assertGreater(len(core_models), 40)
+        self.assertGreaterEqual(len(core_models), 40)  # Technology removed
         for model in core_models:
             with self.subTest(model=model.__name__):
                 self.assertIn(model._meta.db_table, tables)

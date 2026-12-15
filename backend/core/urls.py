@@ -21,7 +21,7 @@ from .identity_views import IdentityAdminDetail, IdentityAdminList, IdentityPort
 from .career_views import (CareerAdminDetail, CareerAdminList, CareerCredentialImportView, PublicCareerView,
                             PublicResumePdfView, PublicResumeView)
 from .portfolio_views import (PortfolioAdminDetail, PortfolioAdminList, PortfolioAdminPreview,
-                               PortfolioAdminTechnologyDetail, PortfolioAdminTechnologyList, PublicPortfolioView,
+                               PublicPortfolioView,
                                PublicProjectView)
 from .article_views import (PublicArticleIndexView, PublicReadingListView,
                             PublicReadingDetailView, PublicReadingTopicView, PublicReadingTagView,
@@ -109,8 +109,6 @@ admin_patterns = ([
     path('career/credentials/import', CareerCredentialImportView.as_view(), name='career-import'),
     path('career/<str:resource>', CareerAdminList.as_view(), name='career-list'),
     path('career/<str:resource>/<int:pk>', CareerAdminDetail.as_view(), name='career-detail'),
-    path('portfolio/technologies', PortfolioAdminTechnologyList.as_view(), name='portfolio-technology-list'),
-    path('portfolio/technologies/<int:pk>', PortfolioAdminTechnologyDetail.as_view(), name='portfolio-technology-detail'),
     path('portfolio/projects', PortfolioAdminList.as_view(), name='portfolio-list'),
     path('portfolio/projects/<int:pk>', PortfolioAdminDetail.as_view(), name='portfolio-detail'),
     path('portfolio/projects/<int:pk>/preview', PortfolioAdminPreview.as_view(), name='portfolio-preview'),

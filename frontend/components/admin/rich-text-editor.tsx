@@ -10,6 +10,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { isValidYoutubeUrl } from "@tiptap/extension-youtube";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { MediaLibrary, type MediaAsset } from "@/components/admin/media-library";
+import { UploadImageButton } from "@/components/admin/ui/upload-image-button";
 import { isSafeHttpUrl, sanitizeDocument, youtubeIdFromUrl, type TiptapDocument } from "@/lib/writing";
 import { Attachment, StudioImage, YoutubeVideo } from "@/lib/writing-editor-nodes";
 
@@ -207,6 +208,7 @@ export function RichTextEditor({ value, resetKey, autosave, onChange, onError }:
       <div className="studio-rich-text__group" aria-label="Links and media">
         <ToolButton label="Add or edit link" title="Link" toggle active={editor?.isActive("link")} testId="editor-link"
           onClick={openLink}>Link</ToolButton>
+        <span className="studio-rich-text__picker"><UploadImageButton label="Upload image" className="ds-button ds-button-secondary" onUploaded={insertImage} /></span>
         <span className="studio-rich-text__picker"><MediaLibrary label="Insert image" dialogId="editor-image-library-title" onSelect={insertImage} /></span>
         <span className="studio-rich-text__picker"><MediaLibrary label="Insert attachment" dialogId="editor-attachment-library-title" onSelect={insertAttachment} /></span>
         <ToolButton label="Insert video" title="Allowlisted YouTube embed" testId="editor-youtube"

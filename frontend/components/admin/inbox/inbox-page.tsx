@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
+import { BusyButton, useBusyAction } from "@/components/admin/ui/busy-button";
 import { studioRequest } from "@/lib/studio-client";
 
 /** Tells the studio shell to refresh the unread badge. */
@@ -28,6 +29,7 @@ function InboxBody() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const jobs = useBusyAction();
 
   async function load() {
     try {
@@ -49,28 +51,35 @@ function InboxBody() {
   }), [items, filter, enquiry]);
   const selected = items?.find((item) => item.id === selectedId) ?? null;
 
+  // The key of each action is its success message, so only the button that was pressed shows progress.
   async function change(item: Message, body: Record<string, unknown>, done: string) {
-    try {
-      await studioRequest(`/api/studio/contact-messages/${item.id}`, "PATCH", body);
-      setMessage(done); await load(); notifyShell();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to update this message."); }
+    await jobs.run(done, async () => {
+      try {
+        await studioRequest(`/api/studio/contact-messages/${item.id}`, "PATCH", body);
+        setMessage(done); await load(); notifyShell();
+      } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to update this message."); }
+    });
   }
   async function open(item: Message) {
     setSelectedId(item.id); setMessage(""); setError("");
     if (item.status === "unread") await change(item, { status: "read" }, "Marked read.");
   }
   async function retry(item: Message) {
-    try {
-      await studioRequest(`/api/studio/contact-messages/${item.id}?operation=retry`, "POST", {});
-      setMessage("Notification retried."); await load(); notifyShell();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to retry the notification."); }
+    await jobs.run("Notification retried.", async () => {
+      try {
+        await studioRequest(`/api/studio/contact-messages/${item.id}?operation=retry`, "POST", {});
+        setMessage("Notification retried."); await load(); notifyShell();
+      } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to retry the notification."); }
+    });
   }
   async function remove(item: Message) {
     if (!await confirm({ title: "Permanently delete this message? This cannot be undone.", confirmLabel: "Delete", destructive: true })) return;
-    try {
-      await studioRequest(`/api/studio/contact-messages/${item.id}`, "DELETE", { confirm: true });
-      setSelectedId(null); setMessage("Message deleted."); await load(); notifyShell();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to delete this message."); }
+    await jobs.run("Message deleted.", async () => {
+      try {
+        await studioRequest(`/api/studio/contact-messages/${item.id}`, "DELETE", { confirm: true });
+        setSelectedId(null); setMessage("Message deleted."); await load(); notifyShell();
+      } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to delete this message."); }
+    });
   }
 
   if (items === null && !error) return <p role="status">Loading the inbox…</p>;
@@ -112,12 +121,12 @@ function InboxBody() {
             <p className="ds-muted text-sm">Status: {selected.status} · Notification: {selected.delivery_state}</p>
             <div className="flex flex-wrap gap-3">
               <a className="ds-button ds-button-primary" href={`mailto:${selected.email}?subject=${encodeURIComponent(`Re: ${selected.subject}`)}`}>Reply by email</a>
-              {selected.status === "unread" ? <button type="button" className="ds-button ds-button-secondary" onClick={() => void change(selected, { status: "read" }, "Marked read.")}>Mark read</button>
-                : selected.status === "read" ? <button type="button" className="ds-button ds-button-secondary" onClick={() => void change(selected, { status: "unread" }, "Marked unread.")}>Mark unread</button> : null}
-              {selected.status !== "archived" ? <button type="button" className="ds-button ds-button-secondary" onClick={() => void change(selected, { status: "archived" }, "Archived.")}>Archive</button>
-                : <button type="button" className="ds-button ds-button-secondary" onClick={() => void change(selected, { status: "read" }, "Restored.")}>Restore</button>}
-              {selected.delivery_state === "failed" && <button type="button" className="ds-button ds-button-secondary" onClick={() => void retry(selected)}>Retry notification</button>}
-              <button type="button" className="ds-link" onClick={() => void remove(selected)}>Delete permanently</button>
+              {selected.status === "unread" ? <BusyButton className="ds-button ds-button-secondary" busy={jobs.pending === "Marked read."} busyText="Saving…" disabled={jobs.busy} onClick={() => void change(selected, { status: "read" }, "Marked read.")}>Mark read</BusyButton>
+                : selected.status === "read" ? <BusyButton className="ds-button ds-button-secondary" busy={jobs.pending === "Marked unread."} busyText="Saving…" disabled={jobs.busy} onClick={() => void change(selected, { status: "unread" }, "Marked unread.")}>Mark unread</BusyButton> : null}
+              {selected.status !== "archived" ? <BusyButton className="ds-button ds-button-secondary" busy={jobs.pending === "Archived."} busyText="Archiving…" disabled={jobs.busy} onClick={() => void change(selected, { status: "archived" }, "Archived.")}>Archive</BusyButton>
+                : <BusyButton className="ds-button ds-button-secondary" busy={jobs.pending === "Restored."} busyText="Restoring…" disabled={jobs.busy} onClick={() => void change(selected, { status: "read" }, "Restored.")}>Restore</BusyButton>}
+              {selected.delivery_state === "failed" && <BusyButton className="ds-button ds-button-secondary" busy={jobs.pending === "Notification retried."} busyText="Retrying…" disabled={jobs.busy} onClick={() => void retry(selected)}>Retry notification</BusyButton>}
+              <BusyButton className="ds-link" busy={jobs.pending === "Message deleted."} busyText="Deleting…" disabled={jobs.busy} onClick={() => void remove(selected)}>Delete permanently</BusyButton>
             </div>
           </article>}
       </section>

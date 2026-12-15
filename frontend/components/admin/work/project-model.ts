@@ -11,7 +11,7 @@ export type Link = { id?: number; label: string; url: string; kind: string; is_p
 export type Image = { id?: number; asset: number | null; role: string; caption: string; position: number; is_confidential: boolean };
 
 export type Project = {
-  id?: number; revision?: number; title: string; slug: string; category: string; classification: string; summary: string; role: string;
+  id?: number; revision?: number; title: string; slug: string; categories: number[]; classification: string; summary: string; role: string;
   problem: string; solution: string; architecture: string; outcomes: string; lessons: string;
   start: DateValue; end: DateValue; is_ongoing: boolean; is_confidential: boolean; private_note: string;
   featured: boolean; featured_order: number; technologies: number[]; status: string; publish_local: string;
@@ -39,7 +39,7 @@ const EMPTY_DATE: DateValue = { precision: "", year: null, month: null, day: nul
 
 export function emptyProject(): Project {
   return {
-    title: "", slug: "", category: "", classification: "creative_work", summary: "", role: "", problem: "", solution: "",
+    title: "", slug: "", categories: [], classification: "creative_work", summary: "", role: "", problem: "", solution: "",
     architecture: "", outcomes: "", lessons: "", start: EMPTY_DATE, end: EMPTY_DATE, is_ongoing: false, is_confidential: false,
     private_note: "", featured: false, featured_order: 0, technologies: [], status: "draft", publish_local: "", cover_asset_id: null,
     sections: [], metrics: [], links: [], images: [], work_type: "independent", meta_title: "", meta_description: "",
@@ -63,7 +63,7 @@ export function projectFrom(raw: Raw, cover: number | null): Project {
     ...base,
     id: typeof raw.id === "number" ? raw.id : undefined,
     revision: typeof raw.revision === "number" ? raw.revision : undefined,
-    title: text(raw.title), slug: text(raw.slug), category: text(raw.category), classification: text(raw.classification) || "creative_work",
+    title: text(raw.title), slug: text(raw.slug), categories: Array.isArray(raw.categories) ? raw.categories.filter((value): value is number => typeof value === "number") : [], classification: text(raw.classification) || "creative_work",
     summary: text(raw.summary), role: text(raw.role), problem: text(raw.problem), solution: text(raw.solution),
     architecture: text(raw.architecture), outcomes: text(raw.outcomes), lessons: text(raw.lessons),
     start: dateFrom(raw, "start"), end: dateFrom(raw, "end"), is_ongoing: raw.is_ongoing === true,
@@ -102,7 +102,7 @@ export function withLinkValue(project: Project, kind: "demo" | "repository", url
 /** The save payload. Empty sections, metrics and links are dropped; positions follow the order on screen. */
 export function payloadFor(project: Project, profile: number): Record<string, unknown> {
   const payload: Record<string, unknown> = {
-    title: project.title, slug: project.slug, category: project.category, classification: project.classification,
+    title: project.title, slug: project.slug, categories: project.categories, classification: project.classification,
     summary: project.summary, role: project.role, problem: project.problem, solution: project.solution,
     architecture: project.architecture, outcomes: project.outcomes, lessons: project.lessons,
     start_precision: project.start.precision, start_year: project.start.year, start_month: project.start.month, start_day: project.start.day,

@@ -9,8 +9,8 @@ function FieldFrame({ id, label, hint, error, required, children }: {
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   return <div className="grid gap-1.5">
-    <label htmlFor={id} className="ds-label">{label}{required && <span aria-hidden="true" className="text-red-700"> *</span>}
-      {required && <span className="sr-only"> (required)</span>}</label>
+    <label htmlFor={id} className="ds-label"><span>{label}{required && <span aria-hidden="true" className="text-red-700"> *</span>}
+      {required && <span className="sr-only"> (required)</span>}</span></label>
     {children}
     {hint && !error && <p id={hintId} className="ds-muted text-xs">{hint}</p>}
     {error && <p id={errorId} role="alert" className="text-sm text-red-700">{error}</p>}

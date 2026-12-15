@@ -10,7 +10,7 @@ from core.authentication import issue_token
 from core.content_services import create_profile
 from core.models import (AdminSession, Album, Article, CareerOrganization, Category, ContentAudit, Education,
                          GalleryEntry, IdentitySection, Influence, Initiative, MediaAsset,
-                         MediaUsage, Programme, Project, SiteSettings, SocialLink, Tag, Technology)
+                         MediaUsage, Programme, Project, SiteSettings, SocialLink, Skill, SkillGroup, Tag)
 
 
 @override_settings(ALLOWED_HOSTS=['testserver'])
@@ -74,18 +74,24 @@ class PermanentDeleteTests(TestCase):
                                      permanent=True, confirm=True).status_code, 204)
         self.assertFalse(CareerOrganization.objects.filter(pk=organization.pk).exists())
 
-    def test_portfolio_project_and_technology_can_be_deleted_permanently(self):
-        technology = Technology.objects.create(owner=self.owner, profile=self.profile, name='Framework',
-                                               slug='framework')
+    def test_portfolio_project_and_its_technology_skill_can_be_deleted_permanently(self):
+        group = SkillGroup.objects.create(owner=self.owner, profile=self.profile, name='Stack', slug='stack')
+        technology = Skill.objects.create(owner=self.owner, profile=self.profile, group=group, name='Framework',
+                                          slug='framework')
         project = Project.objects.create(owner=self.owner, profile=self.profile, title='Case study', slug='case-study',
-                                         category='Software', role='Builder')
-        project.technologies.add(technology)
+                                         role='Builder')
+        project.skills.add(technology)
+        # A skill used by a case study can still be deleted; the case study simply loses it.
+        other = Project.objects.create(owner=self.owner, profile=self.profile, title='Other', slug='other',
+                                       role='Builder')
+        other.skills.add(technology)
         self.assertEqual(self.delete(f'/api/v1/admin/portfolio/projects/{project.pk}', project,
                                      permanent=True, confirm=True).status_code, 204)
         self.assertFalse(Project.objects.filter(pk=project.pk).exists())
-        self.assertEqual(self.delete(f'/api/v1/admin/portfolio/technologies/{technology.pk}', technology,
+        self.assertEqual(self.delete(f'/api/v1/admin/career/skills/{technology.pk}', technology,
                                      permanent=True, confirm=True).status_code, 204)
-        self.assertFalse(Technology.objects.filter(pk=technology.pk).exists())
+        self.assertFalse(Skill.objects.filter(pk=technology.pk).exists())
+        self.assertEqual(list(other.skills.all()), [])
 
     def test_writing_category_is_protected_and_cover_usage_is_cleaned(self):
         category = Category.objects.create(owner=self.owner, profile=self.profile, name='Category', slug='category')
@@ -112,7 +118,7 @@ class PermanentDeleteTests(TestCase):
         self.assertEqual(self.delete(f'/api/v1/admin/writing/tags/{tag.pk}', tag,
                                      permanent=True, confirm=True).status_code, 204)
 
-    def test_gallery_album_is_protected_and_entry_delete_cleans_usage(self):
+    def test_gallery_album_delete_keeps_its_entries_and_entry_delete_cleans_usage(self):
         album = Album.objects.create(owner=self.owner, profile=self.profile, name='Album', slug='album')
         asset = MediaAsset.objects.create(owner=self.owner, public_id='personal-brand/media/' + 'g' * 32,
                                           width=10, height=10, format='png', size=100, alt='Gallery',
@@ -121,16 +127,17 @@ class PermanentDeleteTests(TestCase):
                                             title='Entry', slug='entry', alt='Entry')
         MediaUsage.objects.create(asset=asset, content_type='core.galleryentry', object_id=entry.pk, role='image')
 
-        blocked = self.delete(f'/api/v1/admin/gallery/albums/{album.pk}', album, permanent=True, confirm=True)
-        self.assertEqual(blocked.status_code, 409)
-        self.assertEqual(blocked.json()['error']['code'], 'delete_blocked')
+        # Deleting an album is a real delete: its photos stay in the gallery, without the album.
+        response = self.delete(f'/api/v1/admin/gallery/albums/{album.pk}', album, permanent=True, confirm=True)
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Album.objects.filter(pk=album.pk).exists())
+        entry.refresh_from_db()
+        self.assertIsNone(entry.album_id)
 
         self.assertEqual(self.delete(f'/api/v1/admin/gallery/entries/{entry.pk}', entry,
                                      permanent=True, confirm=True).status_code, 204)
         self.assertFalse(MediaUsage.objects.filter(content_type='core.galleryentry', object_id=entry.pk).exists())
         self.assertTrue(MediaAsset.objects.filter(pk=asset.pk).exists())
-        self.assertEqual(self.delete(f'/api/v1/admin/gallery/albums/{album.pk}', album,
-                                     permanent=True, confirm=True).status_code, 204)
 
     def test_gallery_taxonomy_archives_by_default_and_deletes_permanently(self):
         archived = Album.objects.create(owner=self.owner, profile=self.profile, name='Archived album', slug='archived')

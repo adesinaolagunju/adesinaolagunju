@@ -39,16 +39,14 @@ class PhaseSixBBackendTests(TestCase):
         self.client = APIClient()
 
     def test_case_study_work_type_and_search_fields_are_public(self):
-        Project.objects.create(owner=self.owner, profile=self.profile, slug='team-work', title='Team work', category='Work',
-                               role='Dev', work_type='team', meta_title='Team work | Fixture', meta_description='A team project.', **self.pub)
+        Project.objects.create(owner=self.owner, profile=self.profile, slug='team-work', title='Team work', role='Dev', work_type='team', meta_title='Team work | Fixture', meta_description='A team project.', **self.pub)
         data = self.client.get('/api/v1/public/portfolio/team-work').json()
         self.assertEqual(data['work_type'], 'team')
         self.assertEqual(data['meta_title'], 'Team work | Fixture')
         self.assertEqual(data['meta_description'], 'A team project.')
 
     def test_work_type_defaults_to_independent_and_rejects_unknown_values(self):
-        project = Project.objects.create(owner=self.owner, profile=self.profile, slug='plain', title='Plain', category='Work',
-                                         role='Dev', **self.pub)
+        project = Project.objects.create(owner=self.owner, profile=self.profile, slug='plain', title='Plain', role='Dev', **self.pub)
         self.assertEqual(project.work_type, 'independent')
         project.work_type = 'freelance'
         with self.assertRaises(Exception):
@@ -79,7 +77,7 @@ class PhaseSixBBackendTests(TestCase):
         self.assertIsNone(next((item for item in data if item['slug'] == 'harbour'), {'cover': None})['cover'])
 
     def test_attention_lists_case_studies_without_search_text_and_albums_without_cover(self):
-        Project.objects.create(owner=self.owner, profile=self.profile, slug='bare', title='Bare', category='Work', role='Dev', **self.pub)
+        Project.objects.create(owner=self.owner, profile=self.profile, slug='bare', title='Bare', role='Dev', **self.pub)
         Album.objects.create(owner=self.owner, profile=self.profile, name='Bare album', slug='bare-album', status='published')
         response = self.client.get('/api/v1/admin/attention', **self.headers).json()
         reasons = {item['reason_code'] for item in response['items']}

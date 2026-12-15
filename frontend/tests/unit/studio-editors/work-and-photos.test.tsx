@@ -9,21 +9,31 @@ vi.mock("@/lib/studio-client", () => {
   class StudioErrorStub extends Error {
     constructor(public status: number, message: string, public fields?: Record<string, string[]>) { super(message); }
   }
-  return { studioRequest: vi.fn(), StudioError: StudioErrorStub };
+  return { studioRequest: vi.fn(), StudioError: StudioErrorStub,
+    describeFieldErrors: (fields: Record<string, string[]>) => Object.entries(fields).map(([name, messages]) => `${name}: ${messages.join(" ")}`).join(" · ") };
 });
 vi.mock("@/components/admin/studio-shell", () => ({ useStudioToast: () => () => {} }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
+const navigation = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: navigation.push }) }));
 vi.mock("@/components/admin/media-library", () => ({ MediaLibrary: () => null, safeImageUrl: () => null }));
 
 const request = vi.mocked(studioRequest);
 
 function baseAnswers(path: string, method?: string) {
   if (path === "/api/studio/profiles") return { results: [{ id: 1 }] };
-  if (path.startsWith("/api/studio/portfolio-technologies")) return { results: [] };
+  if (path.startsWith("/api/studio/career-skill-groups") && method === "POST") return { id: 7, name: "Data", slug: "data", revision: 1 };
+  if (path.startsWith("/api/studio/career-skill-groups")) return { results: [{ id: 3, name: "Web", slug: "web", revision: 1 }] };
+  if (path.startsWith("/api/studio/career-skills")) return { results: [] };
   if (path.startsWith("/api/media")) return { results: [], has_more: false };
   if (path.startsWith("/api/studio/gallery-entries") && !method) return { results: [] };
   if (path.startsWith("/api/studio/gallery-albums") && !method) return { results: [] };
   return undefined;
+}
+
+async function fillRequired(title: string) {
+  await userEvent.type(await screen.findByLabelText(/^Title/), title);
+  await userEvent.click(screen.getByRole("checkbox", { name: "Web" }));
+  await userEvent.type(screen.getByLabelText(/^Your role/), "Engineer");
 }
 
 describe("WorkEditor", () => {
@@ -38,16 +48,74 @@ describe("WorkEditor", () => {
     expect(screen.getByLabelText(/Address \(slug\)/)).toHaveValue("ledger-reconciler");
   });
 
-  it("shows a server field error next to its field", async () => {
-    request.mockImplementation(async (path: string, method?: string) => {
-      if (method === "POST" && path === "/api/studio/portfolio-projects") throw new StudioError(400, "invalid", { title: ["This field may not be blank."] });
+  it("highlights the required Title, Categories and Role before sending anything", async () => {
+    request.mockImplementation(async (path: string, method?: string) => baseAnswers(path, method) as never);
+    render(<WorkEditor />);
+    await screen.findByLabelText(/^Title/);
+    await userEvent.click(screen.getByRole("button", { name: "Publish" }));
+    expect(await screen.findByText("Please correct the highlighted fields.")).toBeInTheDocument();
+    for (const label of [/^Title/, /^Your role/]) expect(screen.getByLabelText(label)).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("checkbox", { name: "Web" })).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("Tick at least one category, or create a new one.")).toBeInTheDocument();
+    expect(request).not.toHaveBeenCalledWith("/api/studio/portfolio-projects", "POST", expect.anything());
+  });
+
+  it("creates a new category (a skill group) from the page and selects it", async () => {
+    request.mockImplementation(async (path: string, method?: string) => baseAnswers(path, method) as never);
+    render(<WorkEditor />);
+    await userEvent.type(await screen.findByLabelText(/^Title/), "Pipeline");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Web" }));
+    await userEvent.click(screen.getByRole("button", { name: "+ New category" }));
+    await userEvent.type(screen.getByLabelText(/^New category name/), "Data{Enter}");
+    await waitFor(() => expect(request).toHaveBeenCalledWith("/api/studio/career-skill-groups", "POST", expect.objectContaining({ name: "Data", profile: 1 })));
+    // Several categories: the new one is ticked next to Web.
+    expect(await screen.findByRole("checkbox", { name: "Data" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Web" })).toBeChecked();
+    await userEvent.type(screen.getByLabelText(/^Your role/), "Engineer");
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith("/api/studio/portfolio-projects", "POST", expect.objectContaining({ categories: [3, 7] })));
+  });
+
+  it("returns to the Work list after publishing, stays after a draft, and updates the saved draft instead of creating it again", async () => {
+    navigation.push.mockReset();
+    request.mockImplementation(async (path: string, method?: string, body?: unknown) => {
+      if (method === "POST" && path === "/api/studio/portfolio-projects") return { id: 9, revision: 1, title: "Ledger", ...(body as object) } as never;
+      if (method === "PATCH" && path === "/api/studio/portfolio-projects/9") return { title: "Ledger", ...(body as object), id: 9, revision: 2 } as never;
       return baseAnswers(path, method) as never;
     });
     render(<WorkEditor />);
-    await userEvent.type(await screen.findByLabelText(/^Title/), " ");
+    await fillRequired("Ledger");
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith("/api/studio/portfolio-projects", "POST", expect.objectContaining({ status: "draft" })));
+    expect(navigation.push).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/admin/work"));
+    // The draft saved first is updated, not created a second time.
+    expect(request).toHaveBeenCalledWith("/api/studio/portfolio-projects/9", "PATCH", expect.objectContaining({ status: "published", expected_revision: 1 }));
+    expect(request.mock.calls.filter(([path, method]) => path === "/api/studio/portfolio-projects" && method === "POST")).toHaveLength(1);
+  });
+
+  it("shows a server field error next to its field", async () => {
+    request.mockImplementation(async (path: string, method?: string) => {
+      if (method === "POST" && path === "/api/studio/portfolio-projects") throw new StudioError(400, "invalid", { role: ["This field may not be blank."] });
+      return baseAnswers(path, method) as never;
+    });
+    render(<WorkEditor />);
+    await fillRequired("Ledger");
     await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(screen.getByText("This field may not be blank.")).toBeInTheDocument());
-    expect(screen.getByLabelText(/^Title/)).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText(/^Your role/)).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("explains in words a problem that has no field on screen (a taken address)", async () => {
+    request.mockImplementation(async (path: string, method?: string) => {
+      if (method === "POST" && path === "/api/studio/portfolio-projects") throw new StudioError(400, "invalid", { non_field_errors: ["This value is already in use."] });
+      return baseAnswers(path, method) as never;
+    });
+    render(<WorkEditor />);
+    await fillRequired("Ledger");
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText(/Another case study already uses this address/)).toBeInTheDocument();
   });
 
   it("opens the conflict dialog on HTTP 409", async () => {
@@ -56,7 +124,7 @@ describe("WorkEditor", () => {
       return baseAnswers(path, method) as never;
     });
     render(<WorkEditor />);
-    await userEvent.type(await screen.findByLabelText(/^Title/), "Conflicting");
+    await fillRequired("Conflicting");
     await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     expect(await screen.findByText("This item was changed in another tab or device.")).toBeInTheDocument();
   });
@@ -76,13 +144,22 @@ describe("gallery review (PhotosTab)", () => {
     await screen.findByText("Drop photos here");
     const input = document.querySelector<HTMLInputElement>('input[type="file"][multiple]');
     expect(input).not.toBeNull();
-    fireEvent.change(input!, { target: { files: [new File(["x"], "one.png", { type: "image/png" }), new File(["y"], "two.png", { type: "image/png" })] } });
+    fireEvent.change(input!, { target: { files: [new File(["x"], "IMG_0001.png", { type: "image/png" }), new File(["y"], "IMG_0002.png", { type: "image/png" })] } });
     expect(screen.getAllByRole("article")).toHaveLength(2);
     await userEvent.click(screen.getByRole("button", { name: "Save all as drafts" }));
     expect(await screen.findByText("2 photos are missing alt text.")).toBeInTheDocument();
     const alt = screen.getAllByLabelText(/Alt text/)[0];
     expect(alt).toHaveAttribute("aria-invalid", "true");
     expect(screen.getAllByText("Alt text is required. Describe what is in the photo.")).toHaveLength(2);
+  });
+
+  it("fills alt text from a meaningful file name", async () => {
+    request.mockImplementation(async (path: string, method?: string) => baseAnswers(path, method) as never);
+    render(<PhotosTab />);
+    await screen.findByText("Drop photos here");
+    const input = document.querySelector<HTMLInputElement>('input[type="file"][multiple]');
+    fireEvent.change(input!, { target: { files: [new File(["x"], "lagos-tech-summit-2024.jpg", { type: "image/jpeg" })] } });
+    expect(screen.getByLabelText(/Alt text/)).toHaveValue("Lagos tech summit 2024");
   });
 
   it("explains alt text and shows the soft people notice without a checkbox", async () => {

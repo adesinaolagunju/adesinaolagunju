@@ -5,14 +5,17 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
 import { ConflictDialog } from "@/components/admin/ui/conflict-dialog";
 import { EditorShell } from "@/components/admin/ui/editor-shell";
+import { BusyButton, useBusyAction } from "@/components/admin/ui/busy-button";
+import { FormDialog } from "@/components/admin/ui/form-dialog";
 import { Select, TextArea, TextField, Toggle } from "@/components/admin/ui/fields";
 import { ImageField } from "@/components/admin/ui/image-field";
 import { MoreOptions } from "@/components/admin/ui/more-options";
 import { SlugField } from "@/components/admin/ui/slug";
 import { loadMediaIndex } from "@/components/admin/media/media-index";
 import { MediaLibrary, type MediaAsset } from "@/components/admin/media-library";
+import { UploadImageButton } from "@/components/admin/ui/upload-image-button";
 import { useStudioToast } from "@/components/admin/studio-shell";
-import { studioRequest, StudioError } from "@/lib/studio-client";
+import { studioRequest, StudioError, describeFieldErrors } from "@/lib/studio-client";
 import { toLocalDateTime, toUtcDateTime } from "@/lib/dates";
 
 /** Initiatives: tabs Initiatives · Teaching · Speaking · Media. Teaching holds programmes and teaching resources. */
@@ -85,6 +88,8 @@ function InitiativesBody() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const actions = useBusyAction();
   const [conflict, setConflict] = useState(false);
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const endpoint = endpointFor(kind);
@@ -99,13 +104,19 @@ function InitiativesBody() {
     if (next === tab && (nextKind ?? sub) === sub) return;
     if (dirty && !await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true })) return;
     const blank = emptyForm();
-    setSelected(null); setForm(blank); setInitial(blank); setError(""); setMessage(""); setErrors({});
+    setSelected(null); setForm(blank); setInitial(blank); setError(""); setMessage(""); setErrors({}); setEditorOpen(false);
     go(next, nextKind);
   }
-  async function pick(row: Row | null) {
+  async function pick(row: Row | null, openEditor = true) {
     if (dirty && !await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true })) return;
     const next = row ? asForm(row) : emptyForm();
     setSelected(row); setForm(next); setInitial(next); setManualSlug(true); setError(""); setMessage(""); setErrors({});
+    setEditorOpen(openEditor);
+  }
+  /** Closing the editor asks before it discards unsaved changes. */
+  async function closeEditor() {
+    if (dirty && !await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true })) return;
+    setForm(initial); setError(""); setEditorOpen(false);
   }
   async function load() {
     try {
@@ -150,20 +161,23 @@ function InitiativesBody() {
       setSelected(result); setForm(asForm(result)); setInitial(asForm(result)); setManualSlug(true);
       setMessage(mode === "publish" ? "Published. It shows on the public site when due." : mode === "unpublish" ? "Unpublished." : "Saved.");
       toast("Saved.");
+      setEditorOpen(false);
       await load();
     } catch (reason) {
       if (reason instanceof StudioError && reason.status === 409) setConflict(true);
-      else if (reason instanceof StudioError && reason.fields && Object.keys(reason.fields).length) { setErrors(reason.fields); setError("Check the highlighted fields."); }
+      else if (reason instanceof StudioError && reason.fields && Object.keys(reason.fields).length) { setErrors(reason.fields); setError(describeFieldErrors(reason.fields)); }
       else setError(reason instanceof Error ? reason.message : "Unable to save.");
     } finally { setSaving(false); }
   }
-  async function archive(row: Row) {
-    if (!await confirm({ title: `Archive ${row.title}?`, confirmLabel: "Archive", destructive: true })) return;
-    try {
-      await studioRequest(`${endpoint}/${row.id}`, "DELETE", { expected_revision: row.revision });
-      if (selected?.id === row.id) await pick(null);
-      toast("Entry archived."); await load();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to archive."); }
+  async function remove(row: Row) {
+    if (!await confirm({ title: `Delete ${row.title}? This cannot be undone.`, confirmLabel: "Delete", destructive: true })) return;
+    await actions.run(`delete-${row.id}`, async () => {
+      try {
+        await studioRequest(`${endpoint}/${row.id}`, "DELETE", { expected_revision: row.revision, permanent: true, confirm: true });
+        if (selected?.id === row.id) await pick(null, false);
+        toast("Entry deleted."); await load();
+      } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to delete."); }
+    });
   }
 
   const set = (key: string, value: unknown) => setForm((current) => ({ ...current, [key]: value }));
@@ -180,9 +194,9 @@ function InitiativesBody() {
     {tab === "teaching" && <fieldset className="flex flex-wrap items-center gap-4"><legend className="ds-label">Teaching type</legend>
       <label className="flex items-center gap-2"><input type="radio" name="teaching-kind" checked={sub === "programmes"} onChange={() => void setTab("teaching", "programmes")} />Programmes</label>
       <label className="flex items-center gap-2"><input type="radio" name="teaching-kind" checked={sub === "teaching"} onChange={() => void setTab("teaching", "teaching")} />Teaching resources</label></fieldset>}
-    {error && <div role="alert" className="ds-card">{error} <button type="button" className="ds-link" onClick={() => void load()}>Retry</button></div>}
+    {error && !editorOpen && <div role="alert" className="ds-card">{error} <button type="button" className="ds-link" onClick={() => void load()}>Retry</button></div>}
     {message && <p role="status" className="ds-card text-sm">{message}</p>}
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-6">
       <section className="ds-card">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Entries</h2>
           <button type="button" className="ds-button ds-button-secondary" onClick={() => void pick(null)}>New entry</button></div>
@@ -191,10 +205,11 @@ function InitiativesBody() {
             <button type="button" className="ds-link text-left" onClick={() => void pick(row)}>{row.title}</button>
             {tab === "initiatives" && <span className="career-badge">{STAGES.find((item) => item.value === text(row.stage))?.label ?? text(row.stage)}</span>}
             <span className="ds-muted text-xs">{row.status}</span>
-            <button type="button" className="ds-link text-sm" aria-label={`Archive ${row.title}`} onClick={() => void archive(row)}>Archive</button>
+            <BusyButton className="ds-link text-sm" aria-label={`Delete ${row.title}`} busy={actions.pending === `delete-${row.id}`} busyText="Deleting…"
+              disabled={actions.busy} onClick={() => void remove(row)}>Delete</BusyButton>
           </li>)}</ul>}
       </section>
-      <section className="ds-card">
+      <FormDialog wide open={editorOpen} error={error} title={label} onRequestClose={() => void closeEditor()}>
         <EditorShell title={label} status={text(form.status) || "draft"} publishAt={typeof selected?.publish_at === "string" ? selected.publish_at : null}
           dirty={dirty} busy={saving} actions={{ saveDraft: () => void save("draft"), publish: () => void save("publish"),
             unpublish: () => void save("unpublish"), viewOnSite: tab === "initiatives" ? "/initiatives" : tab === "speaking" ? "/initiatives#speaking" : tab === "media" ? "/initiatives#media" : "/initiatives#teaching" }}>
@@ -219,8 +234,8 @@ function InitiativesBody() {
             <TextField label="Start date" type="date" value={text(form.start_date)} onChange={(e) => set("start_date", e.target.value)} />
             <TextField label="End date" type="date" value={text(form.end_date)} onChange={(e) => set("end_date", e.target.value)} />
             <ImageField id="initiative-image" label="Image" value={typeof form.image === "number" ? media.get(form.image) ?? null : null}
-              onChange={(asset) => set("image", asset?.id ?? null)} error={err("image")} />
-            <div className="flex flex-wrap items-center gap-3"><MediaLibrary label="Choose attachment" dialogId="initiative-attachment" onSelect={(asset) => set("attachment", asset.id)} />
+              onChange={(asset) => { if (asset) setMedia((current) => new Map(current).set(asset.id, asset)); set("image", asset?.id ?? null); }} error={err("image")} />
+            <div className="flex flex-wrap items-center gap-3"><UploadImageButton label="Upload attachment" className="ds-button ds-button-secondary" onUploaded={(asset) => set("attachment", asset.id)} onError={setError} /><MediaLibrary label="Choose attachment" dialogId="initiative-attachment" onSelect={(asset) => set("attachment", asset.id)} />
               <span className="ds-muted text-sm">Attachment: {typeof form.attachment === "number" ? `#${form.attachment}` : "none"}</span></div>
             <MoreOptions label="More options">
               <TextField label="Public URL" value={text(form.public_url)} onChange={(e) => set("public_url", e.target.value)} />
@@ -234,7 +249,7 @@ function InitiativesBody() {
             </MoreOptions>
           </form>
         </EditorShell>
-      </section>
+      </FormDialog>
     </div>
     <ConflictDialog open={conflict} unsaved={form} onReload={() => { setConflict(false); void load(); }} onClose={() => setConflict(false)} />
   </div>;

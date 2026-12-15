@@ -578,26 +578,6 @@ class ProjectMediaPublicManager(ProjectRelatedPublicManager):
     }
 
 
-class Technology(Publication):
-    profile = models.ForeignKey(SiteProfile, on_delete=models.CASCADE, related_name='technologies')
-    name = models.CharField(max_length=160)
-    slug = models.SlugField(max_length=120)
-    position = models.PositiveIntegerField(default=0)
-    objects = models.Manager()
-    public = ChildPublishedManager()
-
-    class Meta:
-        constraints = [models.UniqueConstraint(fields=['profile', 'slug'], name='unique_portfolio_technology_slug')]
-
-    def __str__(self):
-        return self.name
-
-    def clean(self):
-        super().clean()
-        if not self.name.strip():
-            raise ValidationError('A technology name is required.')
-
-
 class Project(Publication, CareerDates):
     class Classification(models.TextChoices):
         CREATIVE_WORK = 'creative_work', 'Other creative work'
@@ -610,7 +590,8 @@ class Project(Publication, CareerDates):
     profile = models.ForeignKey(SiteProfile, on_delete=models.CASCADE, related_name='projects')
     title = models.CharField(max_length=200)
     slug = models.SlugField(max_length=120)
-    category = models.CharField(max_length=100)
+    # A case study's categories are skill groups (one or more), so the Work page and Experience share one list.
+    categories = models.ManyToManyField('SkillGroup', blank=True, related_name='case_studies')
     classification = models.CharField(max_length=20, choices=Classification.choices, default=Classification.CREATIVE_WORK)
     class WorkType(models.TextChoices):
         INDEPENDENT = 'independent', 'Independent'
@@ -634,7 +615,8 @@ class Project(Publication, CareerDates):
     private_note = models.TextField(blank=True)
     featured = models.BooleanField(default=False)
     featured_order = models.PositiveIntegerField(default=0)
-    technologies = models.ManyToManyField(Technology, blank=True, related_name='projects')
+    # The technologies a case study used. They are skills: one list for the whole site (no separate technology table).
+    skills = models.ManyToManyField('Skill', blank=True, related_name='projects')
     objects = models.Manager()
     public = ProjectPublicManager()
 
@@ -648,8 +630,7 @@ class Project(Publication, CareerDates):
         super().clean()
         if not self.title.strip():
             raise ValidationError('A project title is required.')
-        if not self.category.strip():
-            raise ValidationError('A project category is required.')
+        # At least one category is required by the API (categories are a many-to-many link, set after saving).
         if not self.role.strip():
             raise ValidationError('A project role is required.')
         validate_partial_date(self.start_precision, self.start_year, self.start_month, self.start_day, 'Start')
@@ -1122,7 +1103,8 @@ class Service(Publication):
     available = models.BooleanField(default=False)
     position = models.PositiveIntegerField(default=0)
     deliverables = models.TextField(blank=True, help_text='One deliverable per line.')
-    technologies = models.TextField(blank=True, help_text='One technology per line.')
+    # The technologies a service uses, chosen from the skills.
+    skills = models.ManyToManyField('Skill', blank=True, related_name='services')
     related_projects = models.ManyToManyField('Project', blank=True, related_name='services')
     enquiry_type = models.CharField(max_length=20, choices=[('web_project', 'Web project'), ('mobile_app', 'Mobile app'),
                                                              ('other', 'Other')], default='other')

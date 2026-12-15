@@ -212,11 +212,12 @@ CONTACT_RECEIVER_EMAIL = os.environ.get('CONTACT_RECEIVER_EMAIL', '')
 JWT_SIGNING_KEY = os.environ.get('JWT_SIGNING_KEY', '')
 INTERNAL_AUTH_SECRET = os.environ.get('INTERNAL_AUTH_SECRET', '')
 ADMIN_TOTP_ATTEMPT_LIMIT = env_int('ADMIN_TOTP_ATTEMPT_LIMIT', 5, 3, 20)
-# Admin Studio session lifespan. Access tokens are short-lived; refresh tokens and the
-# server-side session bound them to the same expiry window.
+# Admin Studio session lifespan. Access tokens are short-lived and refreshed automatically.
+# The owner asked for a two-day session, so signing in lasts two days before a new login is
+# required. Refresh tokens never outlive the session (`issue_token` caps them at `expires_at`).
 ADMIN_ACCESS_TOKEN_MINUTES = env_int('ADMIN_ACCESS_TOKEN_MINUTES', 60, 5, 120)
 ADMIN_REFRESH_TOKEN_DAYS = env_int('ADMIN_REFRESH_TOKEN_DAYS', 30, 1, 90)
-ADMIN_SESSION_DAYS = env_int('ADMIN_SESSION_DAYS', 30, 1, 90)
+ADMIN_SESSION_DAYS = env_int('ADMIN_SESSION_DAYS', 2, 1, 90)
 if JWT_SIGNING_KEY and JWT_SIGNING_KEY == SECRET_KEY:
     raise ImproperlyConfigured('JWT_SIGNING_KEY must differ from SECRET_KEY.')
 if JWT_SIGNING_KEY and len(JWT_SIGNING_KEY) < 32:

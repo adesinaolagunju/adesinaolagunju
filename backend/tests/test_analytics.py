@@ -97,7 +97,7 @@ class AnalyticsTests(TestCase):
         Article.objects.create(profile=profile, category=category, owner=self.user, author=self.user,
                                slug='private-metric', title='Private metric title')
         Project.objects.create(profile=profile, owner=self.user, slug='public-project', title='Public project title',
-                               category='Fixture', role='Fixture', status='published', publish_at=past)
+                               role='Fixture', status='published', publish_at=past)
         for slug in ('public-metric', 'private-metric', 'public-project'):
             prefix = 'work' if 'project' in slug else 'insights'
             record_event(path=f'/{prefix}/{slug}', event_type='page_view', user_agent='Mozilla/5.0')

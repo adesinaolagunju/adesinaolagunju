@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
-import { adminMutation, studioRequest } from "@/lib/studio-client";
+import { adminMutation, studioRequest, useStudioActivity } from "@/lib/studio-client";
 
 const Toast = createContext<(message: string) => void>(() => {});
 export const useStudioToast = () => useContext(Toast);
+
+/** How long a notification stays on screen before it dismisses itself. */
+export const TOAST_MS = 5000;
 
 type NavItem = { label: string; href: string; badge?: "inbox" };
 type NavGroup = { group?: string; items: NavItem[] };
@@ -63,9 +66,20 @@ function StudioChrome({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
   const [query, setQuery] = useState("");
-  const [toast, setToast] = useState("");
+  // A notification is an object so that the same message shown twice still restarts the timer.
+  const [toast, setToastState] = useState<{ id: number; text: string } | null>(null);
+  const [signingOut, setSigningOut] = useState<"" | "one" | "all">("");
   const menu = useRef<HTMLDetailsElement>(null);
   const unread = useUnreadCount(Boolean(username));
+  const activity = useStudioActivity();
+  const setToast = useCallback((text: string) => setToastState({ id: Date.now() + Math.random(), text }), []);
+  const dismissToast = useCallback(() => setToastState(null), []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(dismissToast, TOAST_MS);
+    return () => window.clearTimeout(timer);
+  }, [toast, dismissToast]);
 
   useEffect(() => {
     let active = true;
@@ -89,12 +103,14 @@ function StudioChrome({ children }: { children: ReactNode }) {
   }, [attempt, router]);
 
   async function signOut(all = false) {
+    if (signingOut) return;
     if (all && !(await confirm({ title: "Revoke all administrator sessions?", description: "Every signed-in browser and device is signed out, including this one.", confirmLabel: "Revoke all sessions", destructive: true }))) return;
+    setSigningOut(all ? "all" : "one");
     try {
       const response = await adminMutation(all ? "revoke-all" : "logout");
       if (!response.ok) throw new Error();
       router.replace("/admin");
-    } catch { setToast("Unable to sign out. Please retry."); }
+    } catch { setToast("Unable to sign out. Please retry."); setSigningOut(""); }
   }
 
   const needle = query.toLowerCase().trim();
@@ -126,6 +142,7 @@ function StudioChrome({ children }: { children: ReactNode }) {
   </main>;
   return <Toast.Provider value={setToast}>
     <a href="#studio-content" className="skip-link">Skip to studio content</a>
+    {activity > 0 && <div className="studio-progress" role="progressbar" aria-label="Loading or saving" />}
     <div className="studio-wrap">
       <aside className={`studio-sidebar ${collapsed ? "studio-collapsed" : ""}`}>
         <div className="studio-sidebar-top"><Link href="/admin/dashboard" className="studio-brand">Studio</Link>
@@ -140,15 +157,15 @@ function StudioChrome({ children }: { children: ReactNode }) {
           <details ref={menu} className="studio-mobile" onKeyDown={(event) => { if (event.key === "Escape" && menu.current?.open) { event.preventDefault(); menu.current.open = false; menu.current.querySelector("summary")?.focus(); } }}>
             <summary>Menu</summary><div className="studio-mobile-panel">{nav(true)}</div>
           </details>
-          <span className="studio-topbar-title">Admin Studio</span>
+          <span className="studio-topbar-title">Admin Studio {activity > 0 && <span role="status" className="studio-working"><span className="ds-spinner" aria-hidden="true" />Working…</span>}</span>
           <div className="studio-account"><span>{username}</span>
-            <button type="button" onClick={() => void signOut()} className="studio-plain-button">Sign out</button>
-            <button type="button" onClick={() => void signOut(true)} className="studio-plain-button">Sign out everywhere</button></div>
+            <button type="button" onClick={() => void signOut()} disabled={Boolean(signingOut)} aria-busy={signingOut === "one" || undefined} className="studio-plain-button">{signingOut === "one" ? "Signing out…" : "Sign out"}</button>
+            <button type="button" onClick={() => void signOut(true)} disabled={Boolean(signingOut)} aria-busy={signingOut === "all" || undefined} className="studio-plain-button">{signingOut === "all" ? "Signing out…" : "Sign out everywhere"}</button></div>
         </header>
         <main id="studio-content" tabIndex={-1} className="studio-content">{children}</main>
       </div>
     </div>
-    <div role="status" aria-live="polite" className="studio-toast">{toast && <p><span>{toast}</span> <button type="button" onClick={() => setToast("")}>Dismiss</button></p>}</div>
+    <div role="status" aria-live="polite" className="studio-toast">{toast && <p key={toast.id}><span>{toast.text}</span> <button type="button" onClick={dismissToast}>Dismiss</button></p>}</div>
   </Toast.Provider>;
 }
 

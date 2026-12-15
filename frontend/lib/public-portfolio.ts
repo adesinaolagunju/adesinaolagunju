@@ -35,7 +35,8 @@ function cover(value: unknown) {
 function summary(value: unknown): PublicProjectSummary | null {
   if (!record(value) || typeof value.slug !== "string" || typeof value.title !== "string") return null;
   return {
-    slug: value.slug, title: value.title, category: text(value.category), classification: text(value.classification) || "creative_work",
+    slug: value.slug, title: value.title,
+    categories: Array.isArray(value.categories) ? value.categories.filter((item): item is string => typeof item === "string") : [], classification: text(value.classification) || "creative_work",
     application_category: text(value.application_category), operating_system: text(value.operating_system), summary: text(value.summary),
     role: text(value.role), start_precision: text(value.start_precision), start_year: nullableNumber(value.start_year),
     start_month: nullableNumber(value.start_month), start_day: nullableNumber(value.start_day),

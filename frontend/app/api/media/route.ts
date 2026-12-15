@@ -31,6 +31,12 @@ export async function POST(request: Request) {
   if (!body) return error(413, "Upload is too large or invalid.");
   const response = await mediaProxy("POST", "/api/v1/admin/media", body, contentType);
   if (!response) return error(503, "Media library unavailable.");
+  if (response.status === 409) {
+    const conflict: unknown = await response.json().catch(() => null);
+    const existing = conflict && typeof conflict === "object" && "existing" in conflict && conflict.existing && typeof conflict.existing === "object"
+      ? conflict.existing : null;
+    if (existing) return Response.json({ error: "This image is already in the library.", existing }, { status: 409, headers });
+  }
   if (!response.ok) {
     const status = response.status === 409 ? 409 : response.status === 400 ? 400 : response.status === 403 ? 401 : 503;
     return error(status, status === 409 ? "This image already exists." : status === 400 ? "Invalid image or metadata." : "Media library unavailable.");

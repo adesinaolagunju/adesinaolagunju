@@ -43,7 +43,7 @@ After explicit owner approval, a transactional ORM backfill set `publish_at=now`
 - `frontend && npx tsc --noEmit --incremental false` — pass.
 - `frontend && npx eslint 'app/(admin)/admin/(studio)/profiles/[id]/identity/page.tsx'` — pass.
 - Public API `GET /api/v1/public/identity/ade123` — now returns 12 sections, including all 4 chapters, on both the local and deployed API.
-- `GET http://localhost:3000/my-story` — HTTP 200 and the rendered HTML contains the chapter titles.
+- `GET http://localhost:3005/my-story` — HTTP 200 and the rendered HTML contains the chapter titles.
 - Backend unit tests were **not** run: a disposable loopback PostgreSQL credential was unavailable, and tests must not target production.
 
 ## Not done

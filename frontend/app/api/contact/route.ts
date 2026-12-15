@@ -3,7 +3,7 @@ import { boundedBody } from "@/lib/media-proxy";
 const headers = { "Cache-Control": "no-store" };
 export async function POST(request: Request) {
   let site: string;
-  try { site = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").origin; }
+  try { site = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3005").origin; }
   catch { return Response.json({ error: "Contact unavailable." }, { status: 503, headers }); }
   if (request.headers.get("origin") !== site || !(request.headers.get("content-type") ?? "").startsWith("application/json"))
     return Response.json({ error: "Request rejected." }, { status: 403, headers });

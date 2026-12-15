@@ -25,9 +25,9 @@ class DiscoveryTests(TestCase):
         Article.objects.create(profile=profile, category=category, author=owner, slug='noindex',
                                title='Noindex article', noindex=True, **pub)
         Project.objects.create(profile=profile, slug='secret', title='Confidential project',
-                               category='Work', role='Dev', is_confidential=True, **pub)
+                               role='Dev', is_confidential=True, **pub)
         Project.objects.create(profile=profile, slug='public', title='Public project',
-                               category='Work', role='Dev', **pub)
+                               role='Dev', **pub)
         asset = MediaAsset.objects.create(owner=owner, public_id='fixture', width=1, height=1, format='jpg',
                                           size=1, alt='Fixture', checksum='fixture', visibility='public',
                                           upload_status='ready')

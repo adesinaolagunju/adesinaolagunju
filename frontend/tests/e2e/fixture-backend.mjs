@@ -29,7 +29,11 @@ const state = {
     { id: 1, enquiry_type: "web_project", name: "Ada Test", email: "ada@example.com", subject: "Project enquiry", message: "Hello, about a project.", status: "unread", delivery_state: "failed", created_at: "2026-01-02T10:00:00Z" },
     { id: 2, enquiry_type: "job", name: "Grace Test", email: "grace@example.com", subject: "Role question", message: "A question about the role.", status: "read", delivery_state: "sent", created_at: "2026-01-03T10:00:00Z" },
   ],
-  career: { organizations: [], experiences: [], credentials: [], "skill-groups": [], skills: [], nextId: 10,
+  // Technologies are skills (as in the backend): case studies and services link to these ids.
+  career: { organizations: [], experiences: [], credentials: [], "skill-groups": [{ id: 1, profile: 1, name: "Stack", slug: "stack", position: 0, revision: 1, status: "published", publish_at: "2020-01-01T00:00:00Z" },
+      { id: 2, profile: 1, name: "Platform", slug: "platform", position: 1, revision: 1, status: "published", publish_at: "2020-01-01T00:00:00Z" }],
+    skills: [{ id: 1, profile: 1, group: 1, name: "Django", slug: "django", position: 0, revision: 1, status: "published", publish_at: "2020-01-01T00:00:00Z" },
+      { id: 2, profile: 1, group: 1, name: "Next.js", slug: "nextjs", position: 1, revision: 1, status: "published", publish_at: "2020-01-01T00:00:00Z" }], nextId: 10,
     initiatives: [{ id: 1, revision: 1, profile: 1, slug: "fixture-initiative", title: "Fixture initiative", description: "Fixture initiative description.",
       start_date: null, end_date: null, public_url: "", image: null, video_id: "", attachment: null, video_rights_approved: false,
       attachment_rights_approved: false, metric_label: "", metric_value: "", metric_verified: false, stage: "experiment", status: "published",
@@ -37,13 +41,11 @@ const state = {
     programmes: [], teaching: [], speaking: [], media: [],
     services: [{ id: 1, revision: 1, profile: 1, slug: "fixture-service", name: "Fixture service", contribution: "Fixture service summary.",
       category: "Web", public_url: "", enquiry_url: "", available: true, position: 0, deliverables: "Fixture design\nFixture build",
-      technologies: "Django\nNext.js", related_projects: [1], enquiry_type: "mobile_app", status: "published", publish_at: "2020-01-01T00:00:00Z" }] },
-  nextTechnologyId: 10,
+      skills: [1, 2], related_projects: [1], enquiry_type: "mobile_app", status: "published", publish_at: "2020-01-01T00:00:00Z" }] },
   nextArticleId: 10, nextProjectId: 10, nextEntryId: 10, nextMediaId: 10,
   categories: [{ id: 1, slug: "essays", name: "Essays", description: "Fixture category", position: 0 }],
   tags: [{ id: 1, slug: "fixture", name: "Fixture", description: "", position: 0 }],
   albums: [{ id: 1, slug: "fixture-album", name: "Fixture album", description: "Fixture album description.", position: 0, status: "published", publish_at: "2020-01-01T00:00:00Z", revision: 1 }],
-  technologies: [{ id: 1, slug: "django", name: "Django", position: 0 }],
   profiles: [{ id: 1, slug: "fixture", display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", ...published, revision: 1 }],
   articles: [{
     id: 1, profile: 1, title: "Fixture article", subtitle: "", excerpt: "Fixture excerpt.",
@@ -55,7 +57,7 @@ const state = {
     ...published, revision: 1, updated_at: "2020-01-01T00:00:00Z", references: [],
   }],
   projects: [{
-    id: 1, profile: 1, title: "Fixture project", slug: "fixture-project", category: "Platform",
+    id: 1, profile: 1, title: "Fixture project", slug: "fixture-project", categories: [2],
     summary: "Fixture project summary.", role: "Engineer", start_precision: "year", start_year: 2024,
     start_month: null, start_day: null, end_precision: "", end_year: null, end_month: null,
     end_day: null, is_ongoing: false, featured: false, featured_order: 0, technologies: [1],
@@ -120,6 +122,15 @@ function json(res, data, status = 200, headers = {}) {
   res.end(JSON.stringify(data));
 }
 
+/** DELETE: removes the record when `permanent` is confirmed (204), otherwise archives it. */
+async function deleteRecord(req, res, collection, item) {
+  const body = await readBody(req);
+  if (body.expected_revision && body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
+  if (body.permanent && body.confirm) { collection.splice(collection.indexOf(item), 1); res.writeHead(204); return res.end(); }
+  item.status = "archived"; item.revision += 1;
+  return json(res, item);
+}
+
 async function readBody(req) {
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
@@ -129,13 +140,26 @@ async function readBody(req) {
   return { raw };
 }
 
+/** A case study's category names: its skill groups, by id (as in the backend). */
+function categoriesOf(ids) {
+  return (ids ?? []).map((id) => state.career["skill-groups"].find((group) => group.id === id)?.name).filter(Boolean);
+}
+
+/** A case study's or service's technologies: published skills, by id. */
+function technologiesOf(ids) {
+  return (ids ?? []).map((id) => state.career.skills.find((skill) => skill.id === id))
+    .filter((skill) => skill && isLive(skill)).map((skill) => ({ slug: skill.slug, name: skill.name, position: skill.position ?? 0 }));
+}
+
 /** Admin career records (organisations, experiences, credentials, skills). Archive is a status change, as in the backend. */
 async function careerAdminRoute(req, res, name, id) {
   const collection = state.career[name];
   if (id === null && req.method === "GET") return json(res, page(collection.filter((item) => item.status !== "archived")));
   if (id === null && req.method === "POST") {
     const body = await readBody(req);
-    const item = { status: "draft", publish_at: null, ...body, id: state.career.nextId++, revision: 1 };
+    // As in the backend: a new skill or skill group is published unless a status is sent.
+    const defaults = name === "skills" || name === "skill-groups" ? { status: "published", publish_at: "2020-01-01T00:00:00Z" } : { status: "draft", publish_at: null };
+    const item = { ...defaults, ...body, id: state.career.nextId++, revision: 1 };
     delete item.expected_revision;
     collection.push(item);
     return json(res, item, 201);
@@ -144,6 +168,12 @@ async function careerAdminRoute(req, res, name, id) {
   if (!item) return json(res, { code: "not_found", message: "Not found.", fields: {}, error: { code: "not_found", message: "Not found.", fields: {} } }, 404);
   if (req.method === "PATCH") {
     const body = await readBody(req);
+    // As in the backend: a career record's PATCH may not carry its profile at all; the other collections only
+    // refuse a different one.
+    const career = ["organizations", "experiences", "credentials", "skill-groups", "skills"].includes(name);
+    if ("profile" in body && (career || body.profile !== item.profile)) {
+      return json(res, { code: "validation", message: "Profile cannot be changed.", fields: {}, error: { code: "validation", message: "Profile cannot be changed.", fields: {} } }, 400);
+    }
     if (body.expected_revision !== item.revision) {
       return json(res, { code: "conflict", message: "This item changed elsewhere.", fields: {}, error: { code: "conflict", message: "This item changed elsewhere.", fields: {} } }, 409);
     }
@@ -151,7 +181,7 @@ async function careerAdminRoute(req, res, name, id) {
     delete item.expected_revision;
     return json(res, item);
   }
-  if (req.method === "DELETE") { item.status = "archived"; item.revision += 1; return json(res, { id: item.id, archived: true }); }
+  if (req.method === "DELETE") return deleteRecord(req, res, collection, item);
   return json(res, { detail: "Method not allowed." }, 405);
 }
 
@@ -197,12 +227,12 @@ function publicArticle(item) {
 
 function publicProject(item) {
   return {
-    slug: item.slug, title: item.title, category: item.category, summary: item.summary, role: item.role,
+    slug: item.slug, title: item.title, categories: categoriesOf(item.categories), summary: item.summary, role: item.role,
     start_precision: item.start_precision, start_year: item.start_year, start_month: item.start_month,
     start_day: item.start_day, end_precision: item.end_precision, end_year: item.end_year,
     end_month: item.end_month, end_day: item.end_day, is_ongoing: item.is_ongoing,
     featured: item.featured, featured_order: item.featured_order,
-    technologies: (item.technologies ?? []).map((id) => state.technologies.find((tech) => tech.id === id)).filter(Boolean),
+    technologies: technologiesOf(item.technologies),
     cover: item.cover,
     sections: (item.sections ?? []).filter((section) => section.status !== "draft").map((section) => ({
       kind: section.kind, slug: section.slug, title: section.title, body: section.body, position: section.position ?? 0 })),
@@ -432,11 +462,13 @@ const backend = createServer(async (req, res) => {
     const category = url.searchParams.get("category") ?? "";
     const technology = url.searchParams.get("technology") ?? "";
     let projects = state.projects.filter((item) => isLive(item));
-    if (category) projects = projects.filter((item) => item.category === category);
-    if (technology) projects = projects.filter((item) => item.technologies.includes(Number(technology)));
+    if (category) projects = projects.filter((item) => categoriesOf(item.categories).includes(category));
+    const live = state.projects.filter((item) => isLive(item));
+    if (technology) projects = projects.filter((item) => technologiesOf(item.technologies).some((tech) => tech.slug === technology));
     return json(res, {
       slug: "fixture", display_name: "Fixture author", headline: "Fixture portfolio",
-      navigation: ["work"], categories: ["Platform", "Security", "Data"], technologies: state.technologies,
+      navigation: ["work"], categories: [...new Set(live.flatMap((item) => categoriesOf(item.categories)))].sort(),
+      technologies: [...new Map(live.flatMap((item) => technologiesOf(item.technologies)).map((tech) => [tech.slug, tech])).values()],
       active_category: category, active_technology: technology, projects: projects.map(publicProject),
     });
   }
@@ -471,7 +503,7 @@ const backend = createServer(async (req, res) => {
     return json(res, { results: state.career.services.filter((item) => isLive(item)).map((item) => ({
       name: item.name, slug: item.slug, summary: item.contribution, category: item.category, public_url: item.public_url,
       enquiry_url: item.enquiry_url, available: item.available, position: item.position,
-      deliverables: String(item.deliverables).split("\n").filter(Boolean), technologies: String(item.technologies).split("\n").filter(Boolean),
+      deliverables: String(item.deliverables).split("\n").filter(Boolean), technologies: technologiesOf(item.skills).map((tech) => tech.name),
       related_projects: (item.related_projects ?? []).map((id) => state.projects.find((project) => project.id === id)).filter(Boolean)
         .map((project) => ({ title: project.title, slug: project.slug })),
       enquiry_type: item.enquiry_type })) });
@@ -542,7 +574,7 @@ const backend = createServer(async (req, res) => {
     });
   }
   if (pathname === "/api/v1/admin/profiles") {
-    return req.method === "POST" ? json(res, { ...state.profiles[0], id: state.profiles.length + 1 }, 201) : json(res, page(state.profiles));
+    return req.method === "POST" ? json(res, { ...state.profiles[0], id: state.profiles.length + 1 }, 201) : json(res, page(state.profiles.map(({ id, slug, display_name, status, revision }) => ({ id, slug, display_name, status, revision }))));
   }
   const profileDetail = pathname.match(/^\/api\/v1\/admin\/profiles\/(\d+)$/);
   if (profileDetail) {
@@ -551,7 +583,7 @@ const backend = createServer(async (req, res) => {
     if (req.method === "PATCH" || req.method === "POST") {
       const body = await readBody(req);
       if (body.expected_revision !== undefined && body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
-      for (const key of ["status", "display_name", "headline", "bio", "publish_at", "slug"]) if (key in body) item[key] = body[key];
+      for (const key of ["status", "display_name", "headline", "bio", "brand_statement", "highlights", "closing_invitation", "publish_at", "slug"]) if (key in body) item[key] = body[key];
       item.revision += 1;
     }
     return json(res, item);
@@ -599,6 +631,10 @@ const backend = createServer(async (req, res) => {
     if (req.method === "DELETE") { state.identity = state.identity.filter((entry) => entry !== item); return json(res, {}, 204); }
     if (req.method === "PATCH") {
       const body = await readBody(req);
+      // As in the backend: a section's profile and kind are fixed once it exists.
+      if ("profile" in body || "kind" in body) {
+        return json(res, { error: { code: "validation", message: "Profile and kind cannot be changed.", fields: {} } }, 400);
+      }
       if (body.expected_revision !== undefined && body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
       Object.assign(item, body); item.revision += 1;
     }
@@ -616,15 +652,6 @@ const backend = createServer(async (req, res) => {
   }
   if (pathname === "/api/v1/admin/writing/tags") {
     return req.method === "POST" ? json(res, { ...state.tags[0], id: state.tags.length + 1 }, 201) : json(res, page(state.tags));
-  }
-  if (pathname === "/api/v1/admin/portfolio/technologies") {
-    if (req.method === "POST") {
-      const body = await readBody(req);
-      const tech = { id: state.nextTechnologyId++, slug: body.slug ?? "tech", name: body.name ?? "Technology", position: body.position ?? 0, status: body.status ?? "published", revision: 1 };
-      state.technologies.push(tech);
-      return json(res, tech, 201);
-    }
-    return json(res, page(state.technologies));
   }
   if (pathname === "/api/v1/admin/writing/articles" && req.method === "POST") {
     const body = await readBody(req);
@@ -661,11 +688,7 @@ const backend = createServer(async (req, res) => {
         item.safe_html = `<p>${escapeHtml(item.plain_text)}</p>`;
       }
     }
-    if (req.method === "DELETE") {
-      const body = await readBody(req);
-      if (body.expected_revision && body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
-      item.status = "archived"; item.revision += 1;
-    }
+    if (req.method === "DELETE") return deleteRecord(req, res, state.articles, item);
     return json(res, item);
   }
   const workflow = pathname.match(/^\/api\/v1\/admin\/writing\/articles\/(\d+)\/(autosave|draft|publish|preview|restore|revisions)$/);
@@ -713,7 +736,15 @@ const backend = createServer(async (req, res) => {
   const mediaDetail = pathname.match(/^\/api\/v1\/admin\/media\/(\d+)$/);
   if (mediaDetail) {
     const item = state.media.find((entry) => entry.id === Number(mediaDetail[1]));
-    return item ? json(res, item) : json(res, { detail: "Not found." }, 404);
+    if (!item) return json(res, { detail: "Not found." }, 404);
+    if (req.method === "PATCH") {
+      // As in the backend: alt text is required and the revision must match.
+      const body = await readBody(req);
+      if (body.expected_revision !== (item.revision ?? 1)) return json(res, { detail: "Conflict." }, 409);
+      if (typeof body.alt !== "string" || !body.alt.trim()) return json(res, { detail: "Invalid." }, 400);
+      Object.assign(item, { alt: body.alt, caption: body.caption ?? "", credit: body.credit ?? "", revision: (item.revision ?? 1) + 1 });
+    }
+    return json(res, item);
   }
   if (pathname === "/api/v1/admin/gallery/entries" && req.method === "POST") {
     const body = await readBody(req);
@@ -732,7 +763,7 @@ const backend = createServer(async (req, res) => {
     const item = state.galleryEntries.find((entry) => entry.id === Number(entryDetail[1]));
     if (!item) return json(res, { detail: "Not found." }, 404);
     if (req.method === "PATCH") Object.assign(item, await readBody(req), { revision: item.revision + 1 });
-    if (req.method === "DELETE") { item.status = "archived"; item.revision += 1; }
+    if (req.method === "DELETE") return deleteRecord(req, res, state.galleryEntries, item);
     return json(res, item);
   }
   if (pathname === "/api/v1/admin/gallery/batch/publish") {
@@ -749,7 +780,7 @@ const backend = createServer(async (req, res) => {
     const body = await readBody(req);
     const item = {
       id: state.nextProjectId++, profile: 1, title: body.title ?? "Untitled project", slug: body.slug ?? `project-${state.nextProjectId}`,
-      category: body.category ?? "Platform", summary: body.summary ?? "Fixture summary.", role: body.role ?? "Engineer",
+      categories: body.categories ?? [2], summary: body.summary ?? "Fixture summary.", role: body.role ?? "Engineer",
       start_precision: "year", start_year: 2024, start_month: null, start_day: null, end_precision: "",
       end_year: null, end_month: null, end_day: null, is_ongoing: false, featured: false, featured_order: 0,
       technologies: body.technologies ?? [1], cover: null, problem: body.problem ?? "", solution: body.solution ?? "",
@@ -761,7 +792,11 @@ const backend = createServer(async (req, res) => {
     state.projects.push(item);
     return json(res, item, 201);
   }
-  if (pathname === "/api/v1/admin/portfolio/projects") return json(res, page(state.projects));
+  if (pathname === "/api/v1/admin/portfolio/projects") {
+    // Like the backend: the list needs a valid profile id.
+    if (!/^\d{1,10}$/.test(url.searchParams.get("profile") ?? "")) return json(res, ["A valid profile is required."], 400);
+    return json(res, page(state.projects));
+  }
   const projectDetailRoute = pathname.match(/^\/api\/v1\/admin\/portfolio\/projects\/(\d+)$/);
   if (projectDetailRoute) {
     const item = state.projects.find((entry) => entry.id === Number(projectDetailRoute[1]));
@@ -771,11 +806,7 @@ const backend = createServer(async (req, res) => {
       if (body.expected_revision && body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
       Object.assign(item, body, { revision: item.revision + 1 });
     }
-    if (req.method === "DELETE") {
-      const body = await readBody(req);
-      if (body.expected_revision && body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
-      item.status = "archived"; item.revision += 1;
-    }
+    if (req.method === "DELETE") return deleteRecord(req, res, state.projects, item);
     return json(res, item);
   }
   const projectPreview = pathname.match(/^\/api\/v1\/admin\/portfolio\/projects\/(\d+)\/preview$/);

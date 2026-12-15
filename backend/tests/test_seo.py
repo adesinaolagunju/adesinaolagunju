@@ -32,7 +32,7 @@ class StructuredIdentityTests(TestCase):
         Article.objects.create(profile=profile, category=category, author=owner, slug='noindex',
                                title='Noindex article', noindex=True, **public)
         Project.objects.create(profile=profile, slug='private-project', title='Secret project',
-                               category='code', role='author', is_confidential=True, **public)
+                               role='author', is_confidential=True, **public)
         result = self.client.get(path)
         self.assertEqual(result.status_code, 200)
         data = result.json()
@@ -51,8 +51,7 @@ class StructuredIdentityTests(TestCase):
         public = {'owner': owner, 'status': 'published',
                   'publish_at': timezone.now() - timedelta(days=1)}
         profile = SiteProfile.objects.create(slug='project-fixture', display_name='Fixture', **public)
-        project = Project.objects.create(profile=profile, slug='old', title='Legacy', category='Work',
-                                         role='Contributor', **public)
+        project = Project.objects.create(profile=profile, slug='old', title='Legacy', role='Contributor', **public)
         self.assertEqual(project.classification, 'creative_work')
         serializer = AdminProjectSerializer(project, data={'classification': 'software',
                                             'application_category': 'Productivity', 'operating_system': 'Linux'},

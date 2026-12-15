@@ -13,12 +13,12 @@ from .auth_views import ProtectedView
 from .career_views import Conflict
 from .content_views import SiteSettings, site_navigation
 from .delete_services import delete_permanently, permanent_requested
-from .models import ContentAudit, Project, SiteProfile, Technology
+from .models import ContentAudit, Project, SiteProfile
 from .portfolio_serializers import (AdminPreviewProjectSerializer, AdminProjectSerializer,
-                                    AdminTechnologySerializer, PublicPortfolioSerializer,
+                                    PublicPortfolioSerializer,
                                     PublicProjectDetailSerializer)
 from .portfolio_services import (RevisionConflict, archive_project, save_project, validate_relations,
-                                 visible_technologies)
+                                 visible_categories, visible_technologies)
 
 
 # ---------------------------------------------------------------------------
@@ -58,17 +58,17 @@ class PublicPortfolioView(APIView):
         category = (request.query_params.get('category') or '').strip()
         technology = (request.query_params.get('technology') or '').strip()
         if category:
-            projects = [item for item in projects if item.category == category]
+            projects = [item for item in projects if item.categories.filter(name=category).exists()]
         if technology:
             projects = [item for item in projects
-                        if item.technologies.filter(slug=technology, status='published',
-                                                    publish_at__lte=timezone.now()).exists()]
+                        if item.skills.filter(slug=technology, status='published',
+                                              publish_at__lte=timezone.now()).exists()]
         data = {
             'slug': profile.slug,
             'display_name': profile.display_name,
             'headline': profile.headline,
             'navigation': site_navigation(profile, settings),
-            'categories': sorted({item.category for item in portfolio_projects(profile)}),
+            'categories': visible_categories(portfolio_projects(profile)),
             'technologies': list(visible_technologies(portfolio_projects(profile))),
             'active_category': category,
             'active_technology': technology,
@@ -86,7 +86,7 @@ class PublicProjectView(APIView):
     @extend_schema(operation_id='public_portfolio_project', responses=PublicProjectDetailSerializer, tags=['portfolio'])
     def get(self, request, slug):
         profile = visible_profile()
-        queryset = portfolio_projects(profile).filter(slug=slug).prefetch_related('technologies')
+        queryset = portfolio_projects(profile).filter(slug=slug).prefetch_related('skills')
         project = get_object_or_404(queryset)
         project._related_projects = list(portfolio_projects(profile).exclude(pk=project.pk).order_by(
             '-featured', 'featured_order', '-start_year', 'id')[:4])
@@ -100,85 +100,13 @@ class PublicProjectView(APIView):
 # ---------------------------------------------------------------------------
 
 @extend_schema(exclude=True)
-class PortfolioAdminTechnologyList(ProtectedView):
-    def get(self, request):
-        profile_id = request.query_params.get('profile', '')
-        if not profile_id.isdigit() or len(profile_id) > 10 or not SiteProfile.objects.filter(pk=profile_id).exists():
-            raise ValidationError('A valid profile is required.')
-        items = Technology.objects.filter(profile_id=profile_id).order_by('position', 'id')[:500]
-        response = Response({'results': AdminTechnologySerializer(items, many=True).data})
-        response['Cache-Control'] = 'private, no-store'
-        return response
-
-    @transaction.atomic
-    def post(self, request):
-        serializer = AdminTechnologySerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        values = dict(serializer.validated_data)
-        profile = values.pop('profile')
-        item = Technology(owner=request.user, profile=profile, **values)
-        item.full_clean()
-        item.save()
-        ContentAudit.objects.create(actor=request.user, profile=profile, event='created', revision=item.revision,
-                                    entity_type=item._meta.model_name, entity_id=item.pk)
-        response = Response(AdminTechnologySerializer(item).data, status=201)
-        response['Cache-Control'] = 'private, no-store'
-        return response
-
-
-@extend_schema(exclude=True)
-class PortfolioAdminTechnologyDetail(ProtectedView):
-    def _item(self, pk):
-        return get_object_or_404(Technology, pk=pk)
-
-    @transaction.atomic
-    def patch(self, request, pk):
-        item = self._item(pk)
-        if request.data.get('expected_revision') != item.revision:
-            raise Conflict
-        serializer = AdminTechnologySerializer(item, data=request.data, partial=True)
-        serializer.is_valid(raise_exception=True)
-        values = dict(serializer.validated_data)
-        if 'profile' in values and values['profile'].pk != item.profile_id:
-            raise ValidationError('Profile cannot be changed.')
-        values.pop('profile', None)
-        for key, value in values.items():
-            setattr(item, key, value)
-        item.revision += 1
-        item.full_clean()
-        item.save()
-        ContentAudit.objects.create(actor=request.user, profile=item.profile, event='updated', revision=item.revision,
-                                    entity_type=item._meta.model_name, entity_id=item.pk)
-        response = Response(AdminTechnologySerializer(item).data)
-        response['Cache-Control'] = 'private, no-store'
-        return response
-
-    @transaction.atomic
-    def delete(self, request, pk):
-        item = self._item(pk)
-        if permanent_requested(request):
-            item = get_object_or_404(Technology.objects.select_for_update(), pk=pk)
-            delete_permanently(item=item, actor=request.user,
-                               expected_revision=request.data.get('expected_revision'))
-            return Response(status=204, headers={'Cache-Control': 'private, no-store'})
-        if request.data.get('expected_revision') != item.revision:
-            raise Conflict
-        item.status = 'archived'
-        item.revision += 1
-        item.save(update_fields=['status', 'revision', 'updated_at'])
-        ContentAudit.objects.create(actor=request.user, profile=item.profile, event='archived', revision=item.revision,
-                                    entity_type=item._meta.model_name, entity_id=item.pk)
-        return Response(status=204, headers={'Cache-Control': 'private, no-store'})
-
-
-@extend_schema(exclude=True)
 class PortfolioAdminList(ProtectedView):
     def get(self, request):
         profile_id = request.query_params.get('profile', '')
         if not profile_id.isdigit() or len(profile_id) > 10 or not SiteProfile.objects.filter(pk=profile_id).exists():
             raise ValidationError('A valid profile is required.')
         items = Project.objects.filter(profile_id=profile_id).select_related('profile').prefetch_related(
-            'technologies', 'sections', 'metrics', 'links', 'project_media').order_by('id')[:500]
+            'skills', 'categories', 'sections', 'metrics', 'links', 'project_media').order_by('id')[:500]
         response = Response({'results': AdminProjectSerializer(items, many=True).data})
         response['Cache-Control'] = 'private, no-store'
         return response
@@ -201,7 +129,7 @@ class PortfolioAdminList(ProtectedView):
 class PortfolioAdminDetail(ProtectedView):
     def _item(self, pk):
         return get_object_or_404(Project.objects.select_related('profile').prefetch_related(
-            'technologies', 'sections', 'metrics', 'links', 'project_media'), pk=pk)
+            'skills', 'categories', 'sections', 'metrics', 'links', 'project_media'), pk=pk)
 
     def get(self, request, pk):
         response = Response(AdminProjectSerializer(self._item(pk)).data)
@@ -239,7 +167,7 @@ class PortfolioAdminDetail(ProtectedView):
 class PortfolioAdminPreview(ProtectedView):
     def get(self, request, pk):
         item = get_object_or_404(Project.objects.select_related('profile').prefetch_related(
-            'technologies', 'sections', 'metrics', 'links', 'project_media'), pk=pk)
+            'skills', 'categories', 'sections', 'metrics', 'links', 'project_media'), pk=pk)
         response = Response(AdminPreviewProjectSerializer(item).data)
         response['Cache-Control'] = 'private, no-store'
         return response

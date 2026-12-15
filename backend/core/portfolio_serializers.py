@@ -1,9 +1,9 @@
+from django.db.models.functions import Lower
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from .media_services import public_url
-from .models import (MediaAsset, MediaUsage, Project, ProjectLink, ProjectMedia, ProjectMetric, ProjectSection,
-                     Technology)
+from .models import (MediaAsset, MediaUsage, Project, ProjectLink, ProjectMedia, ProjectMetric, ProjectSection, Skill, SkillGroup)
 from .portfolio_services import safe_url
 from .career_serializers import PublicMediaSerializer
 
@@ -32,9 +32,15 @@ def cover_payload(project):
 # Public API
 # ---------------------------------------------------------------------------
 
+def category_names(obj):
+    """A case study's category names, in the order of the skill groups."""
+    return list(obj.categories.order_by(Lower('name'), 'id').values_list('name', flat=True))
+
+
 class PublicTechnologySerializer(serializers.ModelSerializer):
+    """A technology shown on the public site. Technologies are skills; the public name stays "technology"."""
     class Meta:
-        model = Technology
+        model = Skill
         fields = ('slug', 'name', 'position')
         read_only_fields = fields
 
@@ -83,18 +89,23 @@ class PublicProjectSummarySerializer(serializers.ModelSerializer):
     start_precision = serializers.CharField(allow_blank=True)
     end_precision = serializers.CharField(allow_blank=True)
     technologies = serializers.SerializerMethodField()
+    categories = serializers.SerializerMethodField()
     cover = serializers.SerializerMethodField()
 
     class Meta:
         model = Project
-        fields = ('slug', 'title', 'category', 'classification', 'work_type', 'meta_title', 'meta_description', 'application_category', 'operating_system', 'summary', 'role', 'start_precision', 'start_year', 'start_month',
+        fields = ('slug', 'title', 'categories', 'classification', 'work_type', 'meta_title', 'meta_description', 'application_category', 'operating_system', 'summary', 'role', 'start_precision', 'start_year', 'start_month',
                   'start_day', 'end_precision', 'end_year', 'end_month', 'end_day', 'is_ongoing', 'featured',
                   'featured_order', 'technologies', 'cover')
         read_only_fields = fields
 
+    @extend_schema_field(serializers.ListField(child=serializers.CharField()))
+    def get_categories(self, obj):
+        return category_names(obj)
+
     @extend_schema_field(PublicTechnologySerializer(many=True))
     def get_technologies(self, obj):
-        items = Technology.public.filter(projects=obj).order_by('position', 'id')
+        items = Skill.public.filter(projects=obj).order_by(Lower('name'), 'id')
         return PublicTechnologySerializer(items, many=True).data
 
     @extend_schema_field(PublicMediaSerializer(allow_null=True))
@@ -185,15 +196,16 @@ class AdminProjectMediaSerializer(serializers.ModelSerializer):
         fields = ('id', 'asset', 'role', 'caption', 'position', 'is_confidential')
 
 
-class AdminTechnologySerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Technology
-        fields = ('id', 'profile', 'name', 'slug', 'position', 'status', 'publish_at', 'revision')
-        read_only_fields = ('id', 'revision')
-
-
 class AdminProjectSerializer(serializers.ModelSerializer):
-    technologies = serializers.PrimaryKeyRelatedField(queryset=Technology.objects.all(), many=True, required=False)
+    # Still called `technologies` in the API; the values are skill ids.
+    technologies = serializers.PrimaryKeyRelatedField(queryset=Skill.objects.all(), many=True, required=False, source='skills')
+    # One or more skill groups.
+    categories = serializers.PrimaryKeyRelatedField(queryset=SkillGroup.objects.all(), many=True)
+
+    def validate_categories(self, value):
+        if not value:
+            raise serializers.ValidationError('Choose at least one category.')
+        return value
     sections = AdminSectionSerializer(many=True, required=False)
     metrics = AdminMetricSerializer(many=True, required=False)
     links = AdminLinkSerializer(many=True, required=False)
@@ -203,7 +215,7 @@ class AdminProjectSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Project
-        fields = ('id', 'profile', 'title', 'slug', 'category', 'classification', 'work_type', 'meta_title', 'meta_description', 'application_category', 'operating_system', 'summary', 'role', 'problem', 'solution',
+        fields = ('id', 'profile', 'title', 'slug', 'categories', 'classification', 'work_type', 'meta_title', 'meta_description', 'application_category', 'operating_system', 'summary', 'role', 'problem', 'solution',
                   'architecture', 'outcomes', 'lessons',
                   'start_precision', 'start_year', 'start_month', 'start_day',
                   'end_precision', 'end_year', 'end_month', 'end_day', 'is_ongoing',
@@ -219,7 +231,8 @@ class AdminProjectSerializer(serializers.ModelSerializer):
 
 
 class AdminPreviewProjectSerializer(serializers.ModelSerializer):
-    technologies = PublicTechnologySerializer(many=True, read_only=True)
+    categories = serializers.SerializerMethodField()
+    technologies = PublicTechnologySerializer(many=True, read_only=True, source='skills')
     cover = serializers.SerializerMethodField()
     sections = serializers.SerializerMethodField()
     metrics = serializers.SerializerMethodField()
@@ -229,12 +242,15 @@ class AdminPreviewProjectSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Project
-        fields = ('slug', 'title', 'category', 'summary', 'role', 'problem', 'solution', 'architecture',
+        fields = ('slug', 'title', 'categories', 'summary', 'role', 'problem', 'solution', 'architecture',
                   'outcomes', 'lessons', 'start_precision', 'start_year', 'start_month', 'start_day',
                   'end_precision', 'end_year', 'end_month', 'end_day', 'is_ongoing', 'featured',
                   'featured_order', 'technologies', 'cover', 'sections', 'metrics', 'links', 'media',
                   'related_projects', 'status')
         read_only_fields = fields
+
+    def get_categories(self, obj):
+        return category_names(obj)
 
     @extend_schema_field(PublicMediaSerializer(allow_null=True))
     def get_cover(self, obj):

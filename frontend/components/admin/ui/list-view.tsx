@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
+import { BusyButton } from "./busy-button";
 
 export type ListItem = { id: number; title: string; status: string; publishAt?: string | null; updated: string };
 export type BulkAction = { label: string; destructive?: boolean; run: (ids: number[]) => void | Promise<void> };
@@ -24,6 +25,12 @@ export function ListView({ items, rowHref, bulkActions = [], empty, renderMeta, 
   const [sort, setSort] = useState<Sort>("updated");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<number[]>([]);
+  const [running, setRunning] = useState<string | null>(null);
+  async function runBulk(action: BulkAction) {
+    setRunning(action.label);
+    try { await action.run(selected); setSelected([]); }
+    finally { setRunning(null); }
+  }
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const rows = items.filter((item) => (!status || item.status === status) && (!needle || item.title.toLowerCase().includes(needle)));
@@ -54,8 +61,9 @@ export function ListView({ items, rowHref, bulkActions = [], empty, renderMeta, 
     </div>
     {bulkActions.length > 0 && selected.length > 0 && <div role="group" aria-label="Bulk actions" className="flex flex-wrap items-center gap-2">
       <span className="text-sm">{selected.length} selected</span>
-      {bulkActions.map((action) => <button key={action.label} type="button" className={action.destructive ? "ds-button studio-danger-button" : "ds-button ds-button-secondary"}
-        onClick={() => { void action.run(selected); setSelected([]); }}>{action.label}</button>)}
+      {bulkActions.map((action) => <BusyButton key={action.label} className={action.destructive ? "ds-button studio-danger-button" : "ds-button ds-button-secondary"}
+        busy={running === action.label} busyText={`${action.label}…`} disabled={running !== null}
+        onClick={() => void runBulk(action)}>{action.label}</BusyButton>)}
     </div>}
     {filtered.length === 0 ? <p className="ds-muted">No items match these filters.</p> : <table className="w-full text-left text-sm">
       <thead><tr>

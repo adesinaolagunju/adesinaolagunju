@@ -30,6 +30,18 @@ class AdminAuthTests(TestCase):
         self.assertEqual(self.client.post('/api/v1/admin/auth/logout', **headers).status_code, 204)
         self.assertNotEqual(self.client.get('/api/v1/admin/auth/me', **headers).status_code, 200)
 
+    def test_login_session_lasts_two_days(self):
+        # Owner request: signing in stays valid for two days, refreshed automatically in between.
+        self.assertEqual(settings.ADMIN_SESSION_DAYS, 2)
+        tokens = self.login().json()
+        session = AdminSession.objects.get()
+        lifetime = session.expires_at - timezone.now()
+        self.assertGreater(lifetime, timedelta(days=2) - timedelta(minutes=1))
+        refresh = jwt.decode(tokens['refresh'], settings.JWT_SIGNING_KEY, algorithms=['HS256'])
+        self.assertLess(abs(refresh['exp'] - session.expires_at.timestamp()), 5)
+        access = jwt.decode(tokens['access'], settings.JWT_SIGNING_KEY, algorithms=['HS256'])
+        self.assertLess(abs(access['exp'] - (timezone.now() + timedelta(minutes=settings.ADMIN_ACCESS_TOKEN_MINUTES)).timestamp()), 5)
+
     def test_refresh_rotation_and_replay_revokes_session(self):
         tokens = self.login().json()
         path = '/api/v1/admin/auth/refresh'

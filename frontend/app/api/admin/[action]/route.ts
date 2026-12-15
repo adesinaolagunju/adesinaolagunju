@@ -3,8 +3,8 @@ import { cookies } from "next/headers";
 import { authRequest, cookieOptions, validMutation, type Action } from "@/lib/admin-auth";
 
 const noStore = { "Cache-Control": "no-store, private" };
-const accessMaxAge = 60 * 15; // 15 minutes; refreshed automatically by the studio client/BFF.
-const refreshMaxAge = 60 * 60 * 24 * 30; // 30 days; matches backend session/refresh token lifetime.
+const accessMaxAge = 60 * 60; // 60 minutes; matches the backend access token and is refreshed automatically.
+const refreshMaxAge = 60 * 60 * 24 * 2; // 2 days; matches the backend admin session lifetime.
 const failure = (status: number, message: string) => Response.json({ error: message }, { status, headers: noStore });
 
 async function readLoginBody(request: Request): Promise<unknown> {

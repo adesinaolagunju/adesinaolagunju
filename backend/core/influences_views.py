@@ -1,3 +1,4 @@
+from django.db.models.functions import Lower
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.http import Http404
@@ -12,12 +13,12 @@ from rest_framework.views import APIView
 from .auth_views import ProtectedView
 from .content_views import Conflict
 from .delete_services import delete_permanently, permanent_requested
-from .models import ContentAudit, Influence, Project, Service, SiteProfile, SiteSettings
+from .models import ContentAudit, Influence, Project, Service, SiteProfile, SiteSettings, Skill
 
 MODELS = {'influences': Influence, 'services': Service}
 PUBLIC_FIELDS = {'influences': ('name', 'slug', 'contribution', 'category', 'public_url', 'book_title', 'book_url', 'position'),
                  'services': ('name', 'slug', 'contribution', 'category', 'public_url', 'enquiry_url', 'available', 'position',
-                              'deliverables', 'technologies', 'related_projects', 'enquiry_type')}
+                              'deliverables', 'skills', 'related_projects', 'enquiry_type')}
 
 
 def lines(text):
@@ -55,7 +56,8 @@ class PublicServiceSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(serializers.ListField(child=serializers.CharField()))
     def get_technologies(self, obj):
-        return lines(obj.technologies)
+        # The service's skills, by name. Only published skills are shown.
+        return list(Skill.public.filter(services=obj).order_by(Lower('name'), 'id').values_list('name', flat=True))
 
     @extend_schema_field(serializers.ListField(child=serializers.DictField()))
     def get_related_projects(self, obj):
@@ -114,6 +116,11 @@ def serializer_for(kind):
                 profile = attrs.get('profile') or (self.instance.profile if self.instance else None)
                 if any(project.profile_id != getattr(profile, 'pk', None) for project in projects):
                     raise serializers.ValidationError({'related_projects': 'Choose projects from this profile.'})
+            skills = attrs.get('skills')
+            if skills is not None and kind == 'services':
+                profile = attrs.get('profile') or (self.instance.profile if self.instance else None)
+                if any(skill.profile_id != getattr(profile, 'pk', None) for skill in skills):
+                    raise serializers.ValidationError({'skills': 'Choose skills from this profile.'})
             return attrs
     return AdminSerializer
 
@@ -127,6 +134,7 @@ def model_for(kind):
 def persist(actor, serializer, item=None):
     values = dict(serializer.validated_data)
     related = values.pop('related_projects', None)
+    skills = values.pop('skills', None)
     if item:
         if values.get('profile', item.profile) != item.profile:
             raise ValidationError('Profile cannot be changed.')
@@ -143,6 +151,8 @@ def persist(actor, serializer, item=None):
     item.save()
     if related is not None:
         item.related_projects.set(related)
+    if skills is not None:
+        item.skills.set(skills)
     ContentAudit.objects.create(actor=actor, profile=item.profile, event='updated', revision=item.revision,
                                 entity_type=item._meta.model_name, entity_id=item.pk)
     return item

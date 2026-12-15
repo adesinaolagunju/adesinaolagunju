@@ -108,5 +108,5 @@ export async function getReadingArticleMetadata(slug: string): Promise<PublicRea
 }
 
 export function articleCanonical(slug: string): string {
-  return new URL(`/insights/${encodeURIComponent(slug)}`, process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").href;
+  return new URL(`/insights/${encodeURIComponent(slug)}`, process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3005").href;
 }

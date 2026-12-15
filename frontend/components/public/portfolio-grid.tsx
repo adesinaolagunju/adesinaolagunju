@@ -22,7 +22,7 @@ function ProjectRow({ project, reversed = false, priority = false }: {
   return <article id={`project-${project.slug}`} className={`portfolio-row${reversed ? " is-reversed" : ""}`}>
     <div className="portfolio-row-media"><Cover project={project} priority={priority} /></div>
     <div className="portfolio-row-text">
-      <p className="ds-muted text-sm">{project.category}{project.work_type ? <> <span className="career-badge">{workTypeLabel(project.work_type)}</span></> : null}</p>
+      <p className="ds-muted text-sm">{project.categories.join(" · ")}{project.work_type ? <> <span className="career-badge">{workTypeLabel(project.work_type)}</span></> : null}</p>
       <h2 className="text-2xl font-semibold"><Link href={`/work/${project.slug}`}>{project.title}</Link></h2>
       {project.summary && <p className="mt-1">{project.summary}</p>}
       <p className="ds-muted text-sm">{formatRange(project) || "Dates withheld"}</p>
@@ -37,7 +37,7 @@ export function PortfolioGrid({ portfolio }: { portfolio: PublicPortfolio }) {
   const [category, setCategory] = useState("");
   const [technology, setTechnology] = useState("");
   const visible = useMemo(() => portfolio.projects.filter((project) =>
-    (!category || project.category === category) &&
+    (!category || project.categories.includes(category)) &&
     (!technology || project.technologies.some((item) => item.slug === technology))),
   [portfolio.projects, category, technology]);
   const countLabel = `${visible.length} case ${visible.length === 1 ? "study" : "studies"}`;

@@ -5,6 +5,7 @@ import { useConfirm } from "@/components/admin/ui/confirm";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { adminMutation, StudioError, studioRequest } from "@/lib/studio-client";
+import { BusyButton } from "@/components/admin/ui/busy-button";
 
 type Session = { id: string; created_at: string; expires_at: string; current: boolean };
 type SecurityState = {
@@ -21,7 +22,9 @@ export function SecurityPanel() {
   const [state, setState] = useState<SecurityState | null>(null);
   const [provision, setProvision] = useState<Provision | null>(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  // The name of the action in progress (setup, enable, recovery, disable, revoke-session, revoke-all), or null.
+  const [pending, setPending] = useState<string | null>(null);
+  const busy = pending !== null;
 
   async function load() {
     try {
@@ -53,7 +56,7 @@ export function SecurityPanel() {
     const sessionId = String(form.get("session_id") ?? "");
     const body = { action, ...(password ? { password } : {}), ...(code ? { code } : {}),
                    ...(sessionId ? { session_id: sessionId } : {}) };
-    setBusy(true);
+    setPending(action);
     setError("");
     try {
       const result = await studioRequest<Provision | { ok: true }>("/api/admin/security", "POST", body);
@@ -65,15 +68,18 @@ export function SecurityPanel() {
         ? "Your session expired. Sign in again before changing security settings."
         : "That security change could not be completed. Verify your details and retry.");
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
 
   async function signOutAll() {
     if (!await confirm({ title: "Revoke every active administrator session, including this one?", confirmLabel: "Revoke", destructive: true })) return;
-    const response = await adminMutation("revoke-all");
-    if (response.ok) router.replace("/admin");
-    else setError("Unable to revoke all sessions. Please retry.");
+    setPending("revoke-all");
+    try {
+      const response = await adminMutation("revoke-all");
+      if (response.ok) router.replace("/admin");
+      else setError("Unable to revoke all sessions. Please retry.");
+    } finally { setPending(null); }
   }
 
   return (
@@ -92,7 +98,7 @@ export function SecurityPanel() {
             <label className="ds-label">Confirm password
               <input name="password" type="password" autoComplete="current-password" required className="ds-input" />
             </label>
-            <button disabled={busy} className="ds-button ds-button-primary">Create setup key</button>
+            <BusyButton disabled={busy} busy={pending === "setup"} busyText="Creating…" className="ds-button ds-button-primary">Create setup key</BusyButton>
           </form>}
           {provision?.secret && <div className="space-y-2 rounded border p-4">
             <p>Add this secret to your authenticator app, then confirm with a current six-digit code.</p>
@@ -102,7 +108,7 @@ export function SecurityPanel() {
               <label className="ds-label">Authenticator code
                 <input name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={6} pattern="[0-9]{6}" className="ds-input" />
               </label>
-              <button disabled={busy} className="ds-button ds-button-primary">Enable two-factor</button>
+              <BusyButton disabled={busy} busy={pending === "enable"} busyText="Enabling…" className="ds-button ds-button-primary">Enable two-factor</BusyButton>
             </form>
           </div>}
           {provision?.recovery_codes && <div className="space-y-2 rounded border p-4">
@@ -114,13 +120,13 @@ export function SecurityPanel() {
               <h3 className="font-semibold">Replace recovery codes</h3>
               <label className="ds-label">Password<input name="password" type="password" required className="ds-input" /></label>
               <label className="ds-label">Authenticator or recovery code<input name="code" required maxLength={64} className="ds-input" /></label>
-              <button disabled={busy} className="ds-button ds-button-secondary">Generate new codes</button>
+              <BusyButton disabled={busy} busy={pending === "recovery"} busyText="Generating…" className="ds-button ds-button-secondary">Generate new codes</BusyButton>
             </form>
             <form onSubmit={(event) => void submit(event, "disable")} className="space-y-3 rounded border p-4">
               <h3 className="font-semibold">Disable two-factor</h3>
               <label className="ds-label">Password<input name="password" type="password" required className="ds-input" /></label>
               <label className="ds-label">Authenticator or recovery code<input name="code" required maxLength={64} className="ds-input" /></label>
-              <button disabled={busy} className="ds-button ds-button-secondary">Disable two-factor</button>
+              <BusyButton disabled={busy} busy={pending === "disable"} busyText="Disabling…" className="ds-button ds-button-secondary">Disable two-factor</BusyButton>
             </form>
           </div>}
         </section>
@@ -134,12 +140,12 @@ export function SecurityPanel() {
               </span>
               <form onSubmit={(event) => void submit(event, "revoke-session")}>
                 <input type="hidden" name="session_id" value={session.id} />
-                <button disabled={busy || session.current} className="ds-button ds-button-secondary">Revoke</button>
+                <BusyButton disabled={busy || session.current} busy={pending === "revoke-session"} busyText="Revoking…" className="ds-button ds-button-secondary">Revoke</BusyButton>
               </form>
             </li>)}
             {!state.sessions.length && <li className="py-3">No active sessions.</li>}
           </ul>
-          <button onClick={() => void signOutAll()} className="ds-button ds-button-secondary">Revoke all sessions</button>
+          <BusyButton onClick={() => void signOutAll()} disabled={busy} busy={pending === "revoke-all"} busyText="Revoking…" className="ds-button ds-button-secondary">Revoke all sessions</BusyButton>
           <p><Link href="/admin/dashboard" className="ds-link">Return to overview</Link></p>
         </section>
       </>}

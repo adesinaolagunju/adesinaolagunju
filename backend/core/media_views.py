@@ -5,6 +5,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
 from .auth_views import ProtectedView
+from .middleware import error_body
 from .media_services import (DuplicateMedia, MediaInUse, ProviderFailure, RevisionConflict, change_media_visibility,
                              delete_media, public_url, update_media_details, upload_media)
 from .models import MediaAsset
@@ -124,8 +125,15 @@ class MediaListView(ProtectedView):
         values['upload'] = values.pop('file')
         try:
             asset = upload_media(actor=request.user, **values)
-        except DuplicateMedia:
-            raise MediaConflict from None
+        except DuplicateMedia as exc:
+            # The editor can reuse the image that is already in the library instead of failing.
+            existing = MediaAsset.objects.prefetch_related('usages').filter(
+                checksum=exc.checksum, visibility=exc.visibility, upload_status='ready').first()
+            if not existing:
+                raise MediaConflict from None
+            body = error_body('media_conflict', 'This image is already in the library.', request.request_id)
+            body['existing'] = MediaSerializer(existing).data
+            return Response(body, status=409, headers={'Cache-Control': 'private, no-store'})
         except ProviderFailure:
             raise MediaUnavailable from None
         except Exception as exc:

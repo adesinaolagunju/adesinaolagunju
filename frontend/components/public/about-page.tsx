@@ -108,7 +108,7 @@ export async function AboutPage() {
     {philosophy.length > 0 && <section id="philosophy" className="scroll-mt-28 mt-16">
       <h2 className="text-3xl font-semibold">Philosophy</h2>
       <dl className="about-definitions mt-6">{philosophy.map((item) => <div key={item.slug} id={`${item.kind}-${item.slug}`}>
-        <dt><span className="about-kind">{KIND_LABEL[item.kind] ?? item.kind}</span>{item.title}</dt>
+        <dt>{KIND_LABEL[item.kind] !== item.title && <span className="about-kind">{KIND_LABEL[item.kind] ?? item.kind}</span>}{item.title}</dt>
         {item.body && <dd className="whitespace-pre-wrap">{item.body}</dd>}
       </div>)}</dl>
     </section>}

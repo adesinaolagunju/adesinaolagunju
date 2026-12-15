@@ -12,7 +12,7 @@ function validateUrl(name: string, value: string): void {
 }
 
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:8001";
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3005";
 validateUrl("BACKEND_URL", backendUrl);
 validateUrl("NEXT_PUBLIC_SITE_URL", siteUrl);
 

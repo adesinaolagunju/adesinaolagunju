@@ -100,7 +100,7 @@ You need two programs running at the same time:
 - the **backend** (Django) on port 8000;
 - the **frontend** (Next.js) on port 3000.
 
-Then open `http://localhost:3000`.
+Then open `http://localhost:3005`.
 
 The frontend must know where the backend is (a setting called `BACKEND_URL`), and both must share a private password-like value called `INTERNAL_AUTH_SECRET` so the back office can talk to the records room. These values belong in private environment files, never in code or screenshots.
 

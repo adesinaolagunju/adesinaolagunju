@@ -23,4 +23,4 @@ There are no models, schemas, migrations, environment variable reads, external A
 
 ## Commands (not executed during this study)
 
-From `frontend/`: `npm install` or `npm ci` to install, `npm run dev` to develop, `npm run build` to build, `npm run start` to serve a production build, and `npm run lint` to lint. No test script is defined. The README identifies `http://localhost:3000` as the development URL.
+From `frontend/`: `npm install` or `npm ci` to install, `npm run dev` to develop, `npm run build` to build, `npm run start` to serve a production build, and `npm run lint` to lint. No test script is defined. The README identifies `http://localhost:3005` as the development URL.
