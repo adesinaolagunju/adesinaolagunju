@@ -85,7 +85,8 @@ RELATED_FIELDS = {
     SiteSettings: {'status', 'publish_at', 'show_social_links', 'show_resume',
                    'contact_email', 'show_contact_email', 'whatsapp_number', 'show_whatsapp',
                    'location', 'show_location'},
-    SocialLink: {'status', 'publish_at', 'slug', 'label', 'url', 'position'},
+    SocialLink: {'status', 'publish_at', 'slug', 'label', 'url', 'position', 'platform', 'handle', 'show_in_footer',
+                 'show_on_contact', 'show_in_hero', 'show_in_header', 'is_primary'},
 }
 
 

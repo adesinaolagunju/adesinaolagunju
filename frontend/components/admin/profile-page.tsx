@@ -6,6 +6,7 @@ import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
 import { BusyButton, FormDialog, DateWithPrecision, ImageField, MoreOptions, Select, SlugField, TextArea, TextField, Toggle, useBusyAction, type DateValue, type DatePrecision } from "@/components/admin/ui/index";
 import { slugify, uniqueSlug } from "@/lib/slug";
 import { ContactDisplay } from "@/components/admin/contact/contact-display";
+import { SocialLinksEditor } from "@/components/admin/social/social-links-editor";
 import { InfluencesEditor } from "@/components/admin/influences/influences-editor";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import type { MediaAsset } from "@/components/admin/media-library";
@@ -89,7 +90,7 @@ function ProfileEditor({ profile, onChanged }: { profile: Profile; onChanged: ()
   const [conflict, setConflict] = useState<unknown>(null);
   return <div className="grid gap-8 lg:grid-cols-[12rem_minmax(0,1fr)]">
     <nav aria-label="Profile sections" className="flex flex-wrap gap-3 text-sm lg:sticky lg:top-4 lg:flex-col lg:self-start">
-      {["basics", "story", "timeline", "philosophy", "pillars", "influences", "social", "contact"].map((item) => <a key={item} className="ds-link capitalize" href={`#${item}`}>{item === "contact" ? "Contact & display" : item === "social" ? "Social links" : item}</a>)}
+      {["basics", "story", "timeline", "philosophy", "pillars", "influences", "social", "contact"].map((item) => <a key={item} className="ds-link capitalize" href={`#${item}`}>{item === "contact" ? "Contact & display" : item === "social" ? "Social profiles" : item}</a>)}
     </nav>
     <div className="grid gap-12">
       <h1 className="text-3xl font-semibold">Profile</h1>
@@ -101,7 +102,7 @@ function ProfileEditor({ profile, onChanged }: { profile: Profile; onChanged: ()
         <p className="ds-muted text-sm">Influence does not imply endorsement.</p>
         <InfluencesEditor />
       </section>
-      <SocialLinks profileId={profile.id} onConflict={setConflict} />
+      <SocialLinksEditor profileId={profile.id} onConflict={setConflict} />
       <section id="contact" aria-labelledby="contact-heading" className="scroll-mt-24 grid gap-4">
         <h2 id="contact-heading" className="text-2xl font-semibold">Contact &amp; display</h2>
         <p className="ds-muted text-sm">Public email, WhatsApp, location, what is shown on the site, and the résumé PDF.</p>
@@ -292,66 +293,6 @@ function IdentitySections({ id, title, kinds, profileId, onConflict }: { id: str
         <BusyButton type="submit" className="ds-button ds-button-primary" busy={actions.pending === "save"} busyText="Saving…" disabled={actions.busy}>Save section</BusyButton>
       </div>
     </form>}
-    </FormDialog>
-  </section>;
-}
-
-function SocialLinks({ profileId, onConflict }: { profileId: number; onConflict: (unsaved: unknown) => void }) {
-  const confirm = useConfirm();
-  const toast = useStudioToast();
-  const [items, setItems] = useState<{ id: number; label: string; url: string; status: string; revision: number }[]>([]);
-  const [label, setLabel] = useState("");
-  const [url, setUrl] = useState("");
-  const [error, setError] = useState("");
-  const [adding, setAdding] = useState(false);
-  const load = useCallback(async () => {
-    const data = await studioRequest<{ results: typeof items }>(`/api/studio/social-links?profile=${profileId}`);
-    setItems(data.results);
-  }, [profileId]);
-  useEffect(() => { void Promise.resolve().then(load); }, [load]);
-  const actions = useBusyAction();
-  async function add(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    await actions.run("add", async () => {
-      try {
-        await studioRequest("/api/studio/social-links", "POST", { profile: profileId, label, url, slug: label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""), position: items.length, status: "published", publish_at: null });
-        setLabel(""); setUrl(""); setError(""); setAdding(false);
-        toast("Social link added.");
-        await load();
-      } catch (reason) {
-        if (reason instanceof StudioError && reason.status === 409) onConflict({ label, url });
-        else setError("Unable to add this link. Check the label and the address (https only).");
-      }
-    });
-  }
-  async function remove(item: (typeof items)[number]) {
-    if (!(await confirm({ title: `Remove “${item.label}”?`, description: "This link is removed from your site and footer.", confirmLabel: "Remove link", destructive: true }))) return;
-    await actions.run(`remove-${item.id}`, async () => {
-      try {
-        await studioRequest(`/api/studio/social-links/${item.id}`, "DELETE", { expected_revision: item.revision, permanent: true, confirm: true });
-        toast("Social link removed.");
-        await load();
-      } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to remove this link."); }
-    });
-  }
-  return <section id="social" aria-labelledby="social-heading" className="scroll-mt-24 grid gap-4">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 id="social-heading" className="text-2xl font-semibold">Social links</h2>
-      <button type="button" className="ds-button ds-button-secondary" onClick={() => setAdding(true)}>Add link</button>
-    </div>
-    <ul className="grid gap-2">{items.map((item) => <li key={item.id} className="ds-card flex flex-wrap items-center justify-between gap-3">
-      <span>{item.label} <span className="ds-muted text-sm break-all">{item.url}</span></span>
-      <BusyButton className="ds-link text-sm text-red-700" busy={actions.pending === `remove-${item.id}`} busyText="Removing…" disabled={actions.busy} onClick={() => void remove(item)}>Remove<span className="sr-only"> {item.label}</span></BusyButton>
-    </li>)}</ul>
-    <FormDialog open={adding} title="Add a social link" onRequestClose={() => setAdding(false)}>
-      <form onSubmit={add} className="flex flex-col gap-4" aria-label="Add a social link">
-        <TextField label="Label" required maxLength={80} value={label} onChange={(event) => setLabel(event.target.value)} />
-        <TextField label="Address (https)" type="url" required value={url} onChange={(event) => setUrl(event.target.value)} error={error || undefined} />
-        <div className="studio-dialog-actions">
-          <button type="button" className="ds-button ds-button-secondary" onClick={() => setAdding(false)}>Cancel</button>
-          <BusyButton type="submit" className="ds-button ds-button-primary" busy={actions.pending === "add"} busyText="Adding…">Add link</BusyButton>
-        </div>
-      </form>
     </FormDialog>
   </section>;
 }

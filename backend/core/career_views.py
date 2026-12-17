@@ -15,7 +15,7 @@ from rest_framework.views import APIView
 
 from .auth_views import ProtectedView
 from .career_pdf import PdfLines
-from .career_serializers import PublicCareerSerializer
+from .career_serializers import CareerLookup, PublicCareerSerializer
 from .career_services import CredentialImportError, clean_instance, find_overlaps, import_credentials, set_media_usage
 from .content_views import Conflict
 from .delete_services import delete_permanently, permanent_requested
@@ -29,10 +29,13 @@ from .models import (Article, CareerOrganization, ContentAudit, Credential, Educ
 # ---------------------------------------------------------------------------
 
 def public_career(profile, settings):
-    experiences = list(Experience.public.filter(profile=profile).prefetch_related('skills').order_by('id'))
-    education = list(Education.public.filter(profile=profile).order_by('id'))
+    experiences = list(Experience.public.filter(profile=profile).select_related('organization')
+                       .prefetch_related('skills').order_by('id'))
+    education = list(Education.public.filter(profile=profile).select_related('organization').order_by('id'))
     groups = list(SkillGroup.public.filter(profile=profile).order_by(Lower('name'), 'id'))
-    credentials = list(Credential.public.filter(profile=profile).prefetch_related('skills').order_by('id'))
+    credentials = list(Credential.public.filter(profile=profile).select_related('organization')
+                       .prefetch_related('skills').order_by('id'))
+    lookup = CareerLookup(profile, [*experiences, *education, *credentials])
 
     for item in experiences:
         item._sort_key = date_bounds(item.start_precision, item.start_year, item.start_month, item.start_day) or date.min
@@ -51,7 +54,7 @@ def public_career(profile, settings):
         navigation.append('experience')
     if education:
         navigation.append('education')
-    if Skill.public.filter(profile=profile, group__in=groups).exists():
+    if any(lookup.group_skills(group) for group in groups):
         navigation.append('skills')
     if credentials:
         navigation.append('certifications')
@@ -65,7 +68,7 @@ def public_career(profile, settings):
         'navigation': navigation, 'experiences': experiences, 'education': education,
         'skill_groups': groups, 'credentials': credentials,
     }
-    return PublicCareerSerializer(payload).data
+    return PublicCareerSerializer(payload, context={'career_lookup': lookup}).data
 
 
 def visible_profile(slug, *, require_resume=False):

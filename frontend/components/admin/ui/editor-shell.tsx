@@ -6,11 +6,15 @@ import type { PublicationStatus } from "@/lib/content";
 import { BusyButton } from "./busy-button";
 import { InDialogContext } from "./form-dialog";
 
+let leavingAfterSave = false;
+/** Call just before leaving the page after a successful save, so the unsaved-changes warning is not shown. */
+export function leaveWithoutWarning() { leavingAfterSave = true; }
+
 /** Warns before the tab closes while there are unsaved changes. In-app navigation is guarded by the shell. */
 export function useUnsavedGuard(dirty: boolean) {
   useEffect(() => {
     if (!dirty) return;
-    const handler = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    const handler = (event: BeforeUnloadEvent) => { if (leavingAfterSave) return; event.preventDefault(); event.returnValue = ""; };
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
   }, [dirty]);

@@ -65,7 +65,8 @@ export async function ArticleDetail({ slug }: { slug: string }) {
       {updated && <p className="ds-muted text-sm">Updated <time dateTime={updated}>{new Date(updated).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })}</time></p>}
       <CopyLink url={canonical} />
     </header>
-    {cover && article.cover && <figure className="article-hero-image"><Image src={cover} alt={article.cover.alt} width={article.cover.width} height={article.cover.height} sizes="(min-width: 1200px) 900px, 100vw" priority />
+    {cover && article.cover && <figure className="article-hero-image"><Image src={cover} alt={article.cover.alt} width={article.cover.width} height={article.cover.height} sizes="(min-width: 1200px) 900px, 100vw" priority
+      style={{ maxWidth: `${article.cover.width}px`, marginInline: "auto" }} />
       {(article.cover.caption || article.cover.credit) && <figcaption>{[article.cover.caption, article.cover.credit].filter(Boolean).join(" · ")}</figcaption>}</figure>}
     <div className="article-layout"><div className="article-main">
       {headings.length > 0 && <details className="article-toc-mobile"><summary>On this page</summary><Toc headings={headings} /></details>}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
 import { ListView, type ListItem } from "@/components/admin/ui/list-view";
-import { BusyButton, FormDialog, SlugField, TextArea, TextField, Select, useBusyAction } from "@/components/admin/ui/index";
+import { BusyButton, FormDialog, SlugField, TextArea, TextField, useBusyAction } from "@/components/admin/ui/index";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import { studioRequest, StudioError } from "@/lib/studio-client";
 import type { AdminArticle, AdminTaxonomy } from "@/lib/writing";
@@ -95,9 +95,10 @@ function TopicsAndTags() {
   const [slug, setSlug] = useState("");
   const [manual, setManual] = useState(false);
   const [description, setDescription] = useState("");
-  const [status, setStatus] = useState("draft");
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [adding, setAdding] = useState(false);
+  /** The topic or tag being edited; null when adding a new one. */
+  const [editing, setEditing] = useState<AdminTaxonomy | null>(null);
   const actions = useBusyAction();
   const path = kind === "topics" ? "writing-categories" : "writing-tags";
   const load = useCallback(async () => {
@@ -110,16 +111,26 @@ function TopicsAndTags() {
   }, [path]);
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
-  async function create(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    await actions.run("create", async () => {
+  const noun = kind === "topics" ? "Topic" : "Tag";
+  function openNew() {
+    setEditing(null); setName(""); setSlug(""); setManual(false); setDescription(""); setErrors({}); setAdding(true);
+  }
+  function openEdit(item: AdminTaxonomy) {
+    setEditing(item); setName(item.name); setSlug(item.slug); setManual(true); setDescription(item.description ?? ""); setErrors({}); setAdding(true);
+  }
+  /** Save as a draft or publish: the button pressed sets the status. */
+  async function save(target: "draft" | "published") {
+    await actions.run(target, async () => {
+      const body = { name, slug, description: kind === "topics" ? description : "", status: target };
       try {
-        await studioRequest(`/api/studio/${path}`, "POST", { profile, name, slug, description: kind === "topics" ? description : "", status: status === "published" ? "published" : "draft", publish_at: null });
-        setName(""); setSlug(""); setDescription(""); setErrors({}); setAdding(false);
-        toast(kind === "topics" ? "Topic saved." : "Tag saved.");
+        if (editing) await studioRequest(`/api/studio/${path}/${editing.id}`, "PATCH", { ...body, expected_revision: editing.revision, ...(target === "draft" ? { publish_at: null } : {}) });
+        else await studioRequest(`/api/studio/${path}`, "POST", { ...body, profile, publish_at: null });
+        setAdding(false); setEditing(null); setErrors({});
+        toast(target === "published" ? `${noun} published.` : `${noun} saved as draft.`);
         await load();
       } catch (reason) {
-        if (reason instanceof StudioError && reason.fields) setErrors(reason.fields);
+        if (reason instanceof StudioError && reason.status === 409) setErrors({ name: ["This changed elsewhere. Close, and open it again."] });
+        else if (reason instanceof StudioError && reason.fields) setErrors(reason.fields);
         else setErrors({ name: ["Unable to save. Check the name and try again."] });
       }
     });
@@ -138,23 +149,31 @@ function TopicsAndTags() {
     <div role="group" aria-label="Kind" className="flex gap-2">
       <button type="button" aria-pressed={kind === "topics"} className={kind === "topics" ? "ds-button ds-button-primary" : "ds-button ds-button-secondary"} onClick={() => setKind("topics")}>Topics</button>
       <button type="button" aria-pressed={kind === "tags"} className={kind === "tags" ? "ds-button ds-button-primary" : "ds-button ds-button-secondary"} onClick={() => setKind("tags")}>Tags</button>
-      <button type="button" className="ds-button ds-button-primary ml-auto" onClick={() => setAdding(true)}>{kind === "topics" ? "New topic" : "New tag"}</button>
+      <button type="button" className="ds-button ds-button-primary ml-auto" onClick={openNew}>{kind === "topics" ? "New topic" : "New tag"}</button>
     </div>
     <ul className="grid gap-2">{items.map((item) => <li key={item.id} className="ds-card flex flex-wrap items-center justify-between gap-3">
       <span><span className="font-medium">{item.name}</span> <span className="ds-muted text-sm">{item.status}</span></span>
-      <BusyButton className="ds-link text-sm text-red-700" busy={actions.pending === `delete-${item.id}`} busyText="Deleting…" disabled={actions.busy}
+      <span className="flex gap-2">
+      <button type="button" className="ds-button ds-button-secondary studio-small-button" disabled={actions.busy} onClick={() => openEdit(item)}>Edit<span className="sr-only"> {item.name}</span></button>
+      <BusyButton className="ds-button ds-button-secondary studio-small-button text-red-700" busy={actions.pending === `delete-${item.id}`} busyText="Deleting…" disabled={actions.busy}
         onClick={() => void remove(item)}>Delete<span className="sr-only"> {item.name}</span></BusyButton>
+      </span>
     </li>)}</ul>
-    <FormDialog open={adding} title={kind === "topics" ? "New topic" : "New tag"} onRequestClose={() => setAdding(false)}>
-    <form onSubmit={create} className="flex flex-col gap-4" aria-label={kind === "topics" ? "New topic" : "New tag"}>
+    <FormDialog open={adding} title={editing ? `Edit ${noun.toLowerCase()}` : `New ${noun.toLowerCase()}`} onRequestClose={() => setAdding(false)}>
+    <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void save(editing?.status === "published" ? "published" : "draft"); }} className="flex flex-col gap-4" aria-label={editing ? `Edit ${noun.toLowerCase()}` : `New ${noun.toLowerCase()}`}>
       <TextField label="Name" required maxLength={160} value={name} error={errors.name?.[0]} onChange={(event) => { setName(event.target.value); if (!manual) setSlug(slugify(event.target.value)); }} />
       <details className="rounded-lg border p-4"><summary className="cursor-pointer font-medium">More options</summary>
         <div className="mt-4 grid gap-4"><SlugField title={name} value={slug} manual={manual} error={errors.slug?.[0]} onChange={(value, isManual) => { setSlug(value); setManual(isManual); }} /></div></details>
       {kind === "topics" && <TextArea label="Description" hint="Shown on the topic page." value={description} onChange={(event) => setDescription(event.target.value)} error={errors.description?.[0]} />}
-      <Select label="Status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="draft">Draft</option><option value="published">Published</option></Select>
+      {editing && <p className="ds-muted text-sm">Now: {editing.status === "published" ? "Published" : "Draft"}</p>}
       <div className="studio-dialog-actions">
-        <button type="button" className="ds-button ds-button-secondary" onClick={() => setAdding(false)}>Cancel</button>
-        <BusyButton type="submit" className="ds-button ds-button-primary" busy={actions.pending === "create"} busyText="Saving…">Save {kind === "topics" ? "topic" : "tag"}</BusyButton>
+        <button type="button" className="ds-button ds-button-secondary" disabled={actions.busy} onClick={() => setAdding(false)}>Cancel</button>
+        <BusyButton className="ds-button ds-button-secondary" busy={actions.pending === "draft"} busyText="Saving…" disabled={actions.busy}
+          onClick={() => void save("draft")}>
+          {editing?.status === "published" ? "Unpublish" : "Save as draft"}</BusyButton>
+        <BusyButton className="ds-button ds-button-primary" busy={actions.pending === "published"} busyText="Publishing…" disabled={actions.busy}
+          onClick={() => void save("published")}>
+          {editing?.status === "published" ? "Update" : "Publish"}</BusyButton>
       </div>
     </form>
     </FormDialog>

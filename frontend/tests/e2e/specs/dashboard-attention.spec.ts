@@ -19,8 +19,9 @@ test("recent edits use the audit shape; scheduled and private-image attention it
     await page.goto(`/admin/insights/${id}`);
     await page.getByRole("button", { name: "Unpublish", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Unpublish", exact: true }).click();
-    // Unpublished: the primary action in the editor bar reads Publish again.
-    await expect(page.getByRole("toolbar", { name: "Editor actions" }).getByRole("button", { name: "Publish", exact: true })).toBeVisible();
+    // A save by the owner returns to the Insights list, where the message shows (report 70/24).
+    await expect(page).toHaveURL(/\/admin\/insights$/);
+    await expect(page.getByText("Draft saved.")).toBeVisible();
   }
 
   await page.goto("/admin/dashboard");

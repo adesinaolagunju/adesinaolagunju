@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, request, test, type Page } from "@playwright/test";
 
 export async function signIn(page: Page): Promise<void> {
   await page.goto("/admin");
@@ -31,4 +31,21 @@ export async function studioFetch<T = unknown>(
     const data = await response.json().catch(() => null);
     return { status: response.status, data };
   }, { path, method, body });
+}
+
+/**
+ * A page a visitor cannot see (switched off, or not published). Next.js streams public pages, so a page found to be
+ * missing after streaming began is a 200 with `noindex` and the not-found page; before streaming it is a 404.
+ * Either way the visitor sees "Page not found." and search engines do not index it.
+ */
+export async function expectHiddenPage(_page: Page, path: string, hiddenText?: string) {
+  // A fresh context: no Studio session cookie, as for a real visitor.
+  const visitor = await request.newContext({ baseURL: test.info().project.use.baseURL });
+  const response = await visitor.get(path);
+  const body = await response.text();
+  await visitor.dispose();
+  expect([200, 404]).toContain(response.status());
+  expect(body).toContain("Page not found.");
+  expect(body).toMatch(/<meta name="robots" content="[^"]*noindex/);
+  if (hiddenText) expect(body).not.toContain(hiddenText);
 }

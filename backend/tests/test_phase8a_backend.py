@@ -57,7 +57,8 @@ class DiscoveryImageTests(TestCase):
         article = next(record for record in data['records'] if record['kind'] == 'article')
         self.assertIn('image', article)
         self.assertIsNone(article['image'])
-        self.assertEqual(article['author'], 'eight-a-discovery')
+        # R0: the owner is credited by the profile's display name, not the sign-in username.
+        self.assertEqual(article['author'], 'Fixture')
 
 
 @override_settings(ALLOWED_HOSTS=['testserver'])
@@ -67,3 +68,31 @@ class ApiRobotsTests(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Content-Type'], 'text/plain; charset=utf-8')
         self.assertEqual(response.content.decode(), 'User-agent: *\nDisallow: /\n')
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'], CLOUDINARY_CLOUD_NAME='fixture')
+class PublicAuthorNameTests(TestCase):
+    """R0: the byline showed the sign-in username ("By adesina-olagunju")."""
+
+    def setUp(self):
+        self.owner = get_user_model().objects.create_superuser(username='owner-login', password='fixture')
+        past = timezone.now() - timedelta(days=3)
+        self.pub = {'status': 'published', 'publish_at': past}
+        self.profile = SiteProfile.objects.create(owner=self.owner, slug='author-name', display_name='Ada Owner', **self.pub)
+        publish_site_settings(profile=self.profile, **self.pub)
+        self.category = Category.objects.create(profile=self.profile, owner=self.owner, slug='essays', name='Essays', **self.pub)
+
+    def article(self, slug, author):
+        Article.objects.create(profile=self.profile, category=self.category, owner=self.owner, author=author, slug=slug,
+                               title=slug, **self.pub)
+        return APIClient().get(f'/api/v1/public/articles/{slug}').json()['author']
+
+    def test_owner_is_shown_by_display_name(self):
+        self.assertEqual(self.article('by-owner', self.owner), 'Ada Owner')
+
+    def test_other_author_keeps_full_name_then_username(self):
+        guest = get_user_model().objects.create_superuser(username='guest-login', password='fixture',
+                                                          first_name='Grace', last_name='Guest')
+        self.assertEqual(self.article('by-guest', guest), 'Grace Guest')
+        plain = get_user_model().objects.create_superuser(username='plain-login', password='fixture')
+        self.assertEqual(self.article('by-plain', plain), 'plain-login')

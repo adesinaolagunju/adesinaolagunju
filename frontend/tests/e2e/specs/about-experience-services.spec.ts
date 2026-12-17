@@ -129,11 +129,14 @@ test.describe("/experience and /resume.pdf", () => {
 });
 
 test.describe("/initiatives, /services and /contact", () => {
-  test("initiatives show their stage badge and the four sections", async ({ request }) => {
+  test("initiatives show their stage badge; groups with nothing published are not rendered (R0)", async ({ request }) => {
     const html = await (await request.get("/initiatives")).text();
     expect(html).toContain("Fixture initiative");
     expect(html).toContain('data-stage="experiment"');
-    for (const id of ["initiatives", "teaching", "speaking", "media"]) expect(html, id).toContain(`id="${id}"`);
+    expect(html).toContain('id="initiatives"');
+    // The fixture publishes no programmes, teaching resources, talks or media appearances.
+    for (const id of ["teaching", "speaking", "media"]) expect(html, id).not.toContain(`id="${id}"`);
+    expect(html).not.toContain("Nothing published here yet");
   });
 
   test("services show published content, related case studies and a discuss link with the enquiry type", async ({ request }) => {

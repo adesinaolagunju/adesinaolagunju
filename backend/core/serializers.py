@@ -20,10 +20,28 @@ class ErrorSerializer(serializers.Serializer):
     request_id = serializers.UUIDField(read_only=True)
 
 
+PLACEMENTS = (('footer', 'show_in_footer'), ('contact', 'show_on_contact'), ('hero', 'show_in_hero'),
+              ('header', 'show_in_header'))
+
+
 class PublicSocialLinkSerializer(serializers.ModelSerializer):
+    """Phase R2: ``platform`` picks the icon; ``placements`` lists where the owner wants the link shown."""
+    label = serializers.SerializerMethodField()
+    placements = serializers.SerializerMethodField()
+    primary = serializers.BooleanField(source='is_primary')
+
     class Meta:
         model = SocialLink
-        fields = ('slug', 'label', 'url', 'position')
+        fields = ('slug', 'platform', 'label', 'url', 'position', 'placements', 'primary')
+
+    @extend_schema_field(serializers.CharField())
+    def get_label(self, obj):
+        from .social_platforms import PLATFORMS
+        return obj.label.strip() or PLATFORMS.get(obj.platform, ('Link',))[0]
+
+    @extend_schema_field(serializers.ListField(child=serializers.ChoiceField(choices=[name for name, _ in PLACEMENTS])))
+    def get_placements(self, obj):
+        return [name for name, field in PLACEMENTS if getattr(obj, field)]
 
 
 class PublicSettingsSerializer(serializers.ModelSerializer):
@@ -97,6 +115,11 @@ class PublicContactSerializer(serializers.Serializer):
     location = serializers.CharField(allow_blank=True)
 
 
+class PublicEnquiryTypeSerializer(serializers.Serializer):
+    value = serializers.CharField()
+    label = serializers.CharField()
+
+
 class PublicSiteIdentitySerializer(serializers.Serializer):
     slug = serializers.SlugField()
     display_name = serializers.CharField()
@@ -107,6 +130,13 @@ class PublicSiteIdentitySerializer(serializers.Serializer):
     navigation = serializers.ListField(child=serializers.ChoiceField(
         choices=['about', 'experience', 'education', 'skills', 'certifications', 'resume', 'work',
                  'insights', 'gallery', 'contact', 'initiatives', 'teaching', 'speaking', 'media',
-                 'influences', 'services']))
+                 'influences', 'services', 'now', 'uses', 'press']))
     social_links = PublicSocialLinkSerializer(many=True)
     contact = PublicContactSerializer()
+    enquiry_types = PublicEnquiryTypeSerializer(many=True)
+    # Phase R4: header and footer (menu groups, button, availability, footer settings). Shape: core/chrome.public_chrome.
+    chrome = serializers.JSONField()
+    # Phase R6: wording overrides {key: text}; keys from core/site_text.KEYS.
+    copy = serializers.DictField(child=serializers.CharField())
+    # Phase R10: optional sections switched on (testimonials, service_pricing, links_page).
+    features = serializers.DictField(child=serializers.BooleanField())

@@ -54,8 +54,11 @@ export function ListView({ items, rowHref, bulkActions = [], empty, renderMeta, 
   return <section aria-label={label} className="grid gap-4">
     <div className="flex flex-wrap items-end gap-3">
       <label className="grid gap-1 text-sm">Search<input type="search" className="ds-input" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} /></label>
-      <label className="grid gap-1 text-sm">Status<select className="ds-input" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
-        <option value="">All</option><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+      <div role="group" aria-label="Status" className="flex flex-wrap gap-2">
+        {[["", "All"], ["draft", "Draft"], ["published", "Published"], ["archived", "Archived"]].map(([value, text]) =>
+          <button key={value} type="button" aria-pressed={status === value} className={`ds-button studio-small-button ${status === value ? "ds-button-primary" : "ds-button-secondary"}`}
+            onClick={() => { setStatus(value); setPage(1); }}>{text}</button>)}
+      </div>
       <label className="grid gap-1 text-sm">Sort<select className="ds-input" value={sort} onChange={(event) => setSort(event.target.value as Sort)}>
         <option value="updated">Recently edited</option><option value="title">Title</option></select></label>
     </div>
@@ -69,13 +72,14 @@ export function ListView({ items, rowHref, bulkActions = [], empty, renderMeta, 
       <thead><tr>
         {bulkActions.length > 0 && <th scope="col" className="w-10"><input type="checkbox" aria-label="Select all on this page" checked={allVisibleSelected}
           onChange={(event) => setSelected(event.target.checked ? [...new Set([...selected, ...visible.map((item) => item.id)])] : selected.filter((id) => !visible.some((item) => item.id === id)))} /></th>}
-        <th scope="col">Title</th><th scope="col">Status</th><th scope="col">Edited</th>
+        <th scope="col">Title</th><th scope="col">Status</th><th scope="col">Edited</th><th scope="col"><span className="sr-only">Actions</span></th>
       </tr></thead>
       <tbody>{visible.map((item) => <tr key={item.id} className="border-t">
         {bulkActions.length > 0 && <td><input type="checkbox" aria-label={`Select ${item.title}`} checked={selected.includes(item.id)} onChange={() => toggle(item.id)} /></td>}
         <td className="py-3"><Link className="ds-link font-medium" href={rowHref(item)}>{item.title || "Untitled"}</Link>{renderMeta && <div className="ds-muted text-xs">{renderMeta(item)}</div>}</td>
         <td>{item.status}</td>
         <td className="ds-muted">{item.updated.slice(0, 10)}</td>
+        <td className="text-right"><Link className="ds-button ds-button-secondary studio-small-button" href={rowHref(item)}>Edit<span className="sr-only"> {item.title || "Untitled"}</span></Link></td>
       </tr>)}</tbody>
     </table>}
     {pages > 1 && <nav aria-label="Pagination" className="flex items-center gap-3 text-sm">

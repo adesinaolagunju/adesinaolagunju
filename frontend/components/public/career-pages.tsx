@@ -7,6 +7,8 @@ import { formatPartial, formatRange, safeExternalUrl, safeMediaUrl,
 import { getPublicCareer } from "@/lib/public-career";
 import { readPublicOrUnavailable } from "@/lib/public-fetch";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
+import { getSiteCopy } from "@/lib/public-site";
+import { extrasOrNone } from "@/lib/public-extras";
 
 export type CareerMode = "experience" | "education" | "skills" | "certifications" | "resume";
 
@@ -101,13 +103,18 @@ export async function ExperiencePage() {
   const result = await readPublicOrUnavailable(getPublicCareer());
   if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/" parentLabel="Home" />;
   const career = result.data;
-  const hasContent = career.experiences.length + career.education.length + career.skill_groups.length + career.credentials.length > 0;
+  // Phase R10 part 2: awards and languages (empty unless switched on in Studio ▸ Site ▸ Features).
+  const [copy, extras] = await Promise.all([getSiteCopy(), extrasOrNone()]);
+  const hasContent = career.experiences.length + career.education.length + career.skill_groups.length + career.credentials.length +
+    extras.awards.length + extras.languages.length > 0;
   if (!hasContent) return <PublicNotFound parentHref="/" parentLabel="Home" />;
   const sections = [
     { id: "experience", label: "Experience", show: career.experiences.length > 0 },
     { id: "education", label: "Education", show: career.education.length > 0 },
     { id: "skills", label: "Skills", show: career.skill_groups.length > 0 },
     { id: "credentials", label: "Credentials", show: career.credentials.length > 0 },
+    { id: "awards", label: copy("experience.awards_title"), show: extras.awards.length > 0 },
+    { id: "languages", label: copy("experience.languages_title"), show: extras.languages.length > 0 },
   ].filter((item) => item.show);
   return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
     <p className="ds-muted">Experience</p>
@@ -117,7 +124,7 @@ export async function ExperiencePage() {
       <nav aria-label="Contents" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
         {sections.map((item) => <Link key={item.id} className="ds-link" href={`#${item.id}`}>{item.label}</Link>)}
       </nav>
-      {career.navigation.includes("resume") && <a className="ds-button ds-button-secondary" href="/resume.pdf">Download résumé (PDF)</a>}
+      {career.navigation.includes("resume") && <a className="ds-button ds-button-secondary" href="/resume.pdf">{copy("experience.download")}</a>}
     </div>
 
     {career.experiences.length > 0 && <section id="experience" className="scroll-mt-28 mt-14">
@@ -135,6 +142,22 @@ export async function ExperiencePage() {
     {career.credentials.length > 0 && <section id="credentials" className="scroll-mt-28 mt-14">
       <h2 className="text-3xl font-semibold">Credentials</h2>
       <div className="mt-8"><CertificateGallery credentials={career.credentials} /></div>
+    </section>}
+    {extras.awards.length > 0 && <section id="awards" className="scroll-mt-28 mt-14">
+      <h2 className="text-3xl font-semibold">{copy("experience.awards_title")}</h2>
+      <ul className="career-timeline mt-8">{extras.awards.map((item) => <li key={`${item.title}-${item.year ?? ""}`} className="award-item">
+        <h3 className="text-xl font-semibold">{item.url
+          ? <a className="ds-link" href={item.url} target="_blank" rel="noopener noreferrer">{item.title}<span className="sr-only"> (opens in a new tab)</span></a>
+          : item.title}</h3>
+        {(item.issuer || item.year) && <p className="ds-muted mt-1">{[item.issuer, item.year].filter(Boolean).join(", ")}</p>}
+        {item.description && <p className="mt-2">{item.description}</p>}
+      </li>)}</ul>
+    </section>}
+    {extras.languages.length > 0 && <section id="languages" className="scroll-mt-28 mt-14">
+      <h2 className="text-3xl font-semibold">{copy("experience.languages_title")}</h2>
+      <dl className="language-list mt-8">{extras.languages.map((item) => <div key={item.name}>
+        <dt className="font-semibold">{item.name}</dt><dd className="ds-muted">{item.proficiency_label}</dd>
+      </div>)}</dl>
     </section>}
   </main>;
 }

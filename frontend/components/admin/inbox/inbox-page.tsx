@@ -7,6 +7,7 @@ import { studioRequest } from "@/lib/studio-client";
 
 /** Tells the studio shell to refresh the unread badge. */
 export const INBOX_CHANGED = "studio:inbox-changed";
+/** Labels for the six original types; the list from the Studio (with any added types) is used once loaded. */
 export const ENQUIRY_LABELS: Record<string, string> = {
   web_project: "Web project", mobile_app: "Mobile app", job: "Job", collaboration: "Collaboration",
   teaching_speaking: "Teaching or speaking", other: "Other",
@@ -26,6 +27,7 @@ function InboxBody() {
   const [items, setItems] = useState<Message[] | null>(null);
   const [filter, setFilter] = useState<Filter>("unread");
   const [enquiry, setEnquiry] = useState("");
+  const [labels, setLabels] = useState<Record<string, string>>(ENQUIRY_LABELS);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -42,6 +44,10 @@ function InboxBody() {
     studioRequest<{ results: Message[] }>("/api/studio/contact-messages")
       .then((data) => { if (active) { setItems(data.results); setError(""); } })
       .catch(() => { if (active) setError("Unable to load the inbox. Check your connection and retry."); });
+    // The enquiry types, including any added in the Studio. The built-in labels stay if this fails.
+    studioRequest<{ results: { value: string; label: string }[] }>("/api/studio/editorial-enquiry-types")
+      .then((data) => { if (active && data.results.length) setLabels(Object.fromEntries(data.results.map((item) => [item.value, item.label]))); })
+      .catch(() => {});
     return () => { active = false; };
   }, []);
 
@@ -97,7 +103,7 @@ function InboxBody() {
             onClick={() => setFilter(key)}>{label}</button>))}
       </div>
       <label className="ds-label">Enquiry type<select className="ds-input" value={enquiry} onChange={(event) => setEnquiry(event.target.value)}>
-        <option value="">All types</option>{Object.entries(ENQUIRY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <option value="">All types</option>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
     </div>
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
       <section className="ds-card" aria-label="Messages">
@@ -107,14 +113,14 @@ function InboxBody() {
               className="grid w-full gap-1 rounded-lg border border-[color:var(--border)] p-3 text-left">
               <span className="flex items-center gap-2">{item.status === "unread" && <span className="h-2 w-2 rounded-full bg-sky-700" aria-hidden="true" />}
                 <span className={item.status === "unread" ? "font-semibold" : ""}>{item.subject}</span></span>
-              <span className="ds-muted text-xs">{item.name} · {ENQUIRY_LABELS[item.enquiry_type] ?? item.enquiry_type}</span>
+              <span className="ds-muted text-xs">{item.name} · {labels[item.enquiry_type] ?? item.enquiry_type}</span>
             </button>
           </li>)}</ul>}
       </section>
       <section className="ds-card" aria-label="Message">
         {!selected ? <p className="ds-muted">Choose a message to read it here.</p> :
           <article className="grid gap-4">
-            <div><p className="ds-muted text-sm">Enquiry: {ENQUIRY_LABELS[selected.enquiry_type] ?? selected.enquiry_type}</p>
+            <div><p className="ds-muted text-sm">Enquiry: {labels[selected.enquiry_type] ?? selected.enquiry_type}</p>
               <h2 className="text-2xl font-semibold">{selected.subject}</h2>
               <p className="ds-muted mt-2">{selected.name} · {selected.email} · {new Date(selected.created_at).toLocaleString()}</p></div>
             <p className="whitespace-pre-wrap">{selected.message}</p>

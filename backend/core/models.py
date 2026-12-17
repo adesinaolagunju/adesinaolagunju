@@ -10,6 +10,7 @@ from django.core.validators import URLValidator
 from django.utils import timezone
 
 from .rich_text import TIPTAP_SCHEMA_VERSION, empty_document, render_tiptap
+from .social_platforms import CHOICES as SOCIAL_PLATFORM_CHOICES
 
 
 DATE_PRECISION_CHOICES = [('year', 'Year'), ('month', 'Month'), ('day', 'Day')]
@@ -241,12 +242,130 @@ class SiteSettings(Publication):
     public = ChildPublishedManager()
 
 
+class SiteTheme(Timestamped):
+    """Brand colours and fonts for the public site (phase R1). No row means the "Original" preset.
+
+    Values are validated by ``core.theme`` (format, allow-listed fonts, contrast in light and dark mode) before they
+    are saved; the public tokens are derived from them on read.
+    """
+    profile = models.OneToOneField(SiteProfile, on_delete=models.CASCADE, related_name='theme')
+    preset = models.CharField(max_length=20, default='original')
+    primary = models.CharField(max_length=7, default='#14213D')
+    accent = models.CharField(max_length=7, default='#167D4B')
+    highlight = models.CharField(max_length=7, default='#E5B45A')
+    background = models.CharField(max_length=7, default='#FAFAF7')
+    surface = models.CharField(max_length=7, default='#FFFFFF')
+    text = models.CharField(max_length=7, default='#252A32')
+    dark_overrides = models.JSONField(default=dict, blank=True)
+    heading_font = models.CharField(max_length=20, default='montserrat')
+    body_font = models.CharField(max_length=20, default='inter')
+    reading_font = models.CharField(max_length=20, default='playfair')
+    allow_dark_mode = models.BooleanField(default=True)
+    revision = models.PositiveIntegerField(default=1)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name='+')
+
+
+class SiteThemeVersion(models.Model):
+    """A published theme, kept so the owner can restore it (the newest 20 are kept)."""
+    theme = models.ForeignKey(SiteTheme, on_delete=models.CASCADE, related_name='versions')
+    revision = models.PositiveIntegerField()
+    snapshot = models.JSONField()
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                              related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+
+class SiteChrome(Timestamped):
+    """Header, footer and menu settings (phase R4). No row means the launch layout (``core.chrome`` defaults)."""
+    profile = models.OneToOneField(SiteProfile, on_delete=models.CASCADE, related_name='chrome')
+    navigation = models.JSONField(default=list, blank=True)
+    header_cta_enabled = models.BooleanField(default=False)
+    header_cta_label = models.CharField(max_length=40, default="Let's talk")
+    header_cta_href = models.CharField(max_length=300, default='/contact')
+    availability_status = models.CharField(max_length=12, default='hidden')
+    availability_text = models.CharField(max_length=80, blank=True)
+    footer_tagline = models.CharField(max_length=200, blank=True)
+    footer_cta_enabled = models.BooleanField(default=False)
+    footer_cta_title = models.CharField(max_length=120, default="Let's build something meaningful together.")
+    footer_cta_label = models.CharField(max_length=40, default='Start a conversation')
+    footer_cta_href = models.CharField(max_length=300, default='/contact')
+    footer_note = models.CharField(max_length=120, blank=True)
+    show_local_time = models.BooleanField(default=False)
+    time_zone = models.CharField(max_length=64, default='Africa/Lagos')
+    show_back_to_top = models.BooleanField(default=True)
+    revision = models.PositiveIntegerField(default=1)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name='+')
+
+
+class HomeLayout(Timestamped):
+    """Home page blocks: order, on/off, titles, counts (phase R5). No row means the launch page (``core.home_layout``)."""
+    profile = models.OneToOneField(SiteProfile, on_delete=models.CASCADE, related_name='home_layout')
+    sections = models.JSONField(default=list, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name='+')
+
+
+class SiteText(Timestamped):
+    """The owner's wording overrides for public labels and headings (phase R6). Keys: ``core.site_text.KEYS``."""
+    profile = models.OneToOneField(SiteProfile, on_delete=models.CASCADE, related_name='site_text')
+    values = models.JSONField(default=dict, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name='+')
+
+
+class SitePage(Timestamped):
+    """A simple rich-text page: Now, Uses or Press kit (phase R6). Hidden until ``enabled`` (the owner's switch)."""
+    class Kind(models.TextChoices):
+        NOW = 'now', 'Now'
+        USES = 'uses', 'Uses'
+        PRESS = 'press', 'Press kit'
+
+    profile = models.ForeignKey(SiteProfile, on_delete=models.CASCADE, related_name='site_pages')
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    enabled = models.BooleanField(default=False)
+    title = models.CharField(max_length=120)
+    intro = models.CharField(max_length=300, blank=True)
+    body = models.JSONField(default=empty_document, blank=True)
+    safe_html = models.TextField(blank=True, editable=False)
+    plain_text = models.TextField(blank=True, editable=False)
+    meta_description = models.CharField(max_length=300, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name='+')
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['profile', 'kind'], name='unique_site_page_kind')]
+
+
 class SocialLink(Publication, Slugged):
     profile = models.ForeignKey(SiteProfile, on_delete=models.CASCADE, related_name='social_links')
-    label = models.CharField(max_length=80)
+    # Phase R2: the platform decides the icon. ``label`` is now an optional custom name (default: the platform name).
+    platform = models.CharField(max_length=40, choices=SOCIAL_PLATFORM_CHOICES, default='website')
+    handle = models.CharField(max_length=120, blank=True)
+    label = models.CharField(max_length=80, blank=True)
     url = models.URLField(max_length=500, validators=[URLValidator(schemes=['http', 'https'])])
     position = models.PositiveIntegerField(default=0)
+    show_in_footer = models.BooleanField(default=True)
+    show_on_contact = models.BooleanField(default=True)
+    show_in_hero = models.BooleanField(default=False)
+    show_in_header = models.BooleanField(default=False)
+    is_primary = models.BooleanField(default=False)
     public = SocialPublishedManager()
+
+    def clean(self):
+        from .social_platforms import url_error
+        super().clean()
+        if self.url:
+            message = url_error(self.platform, self.url) if self.platform in dict(SOCIAL_PLATFORM_CHOICES) else None
+            if message:
+                raise ValidationError({'url': message})
 
 
 class ProfileSlug(models.Model):
@@ -1106,8 +1225,27 @@ class Service(Publication):
     # The technologies a service uses, chosen from the skills.
     skills = models.ManyToManyField('Skill', blank=True, related_name='services')
     related_projects = models.ManyToManyField('Project', blank=True, related_name='services')
-    enquiry_type = models.CharField(max_length=20, choices=[('web_project', 'Web project'), ('mobile_app', 'Mobile app'),
-                                                             ('other', 'Other')], default='other')
+    # The code of an EnquiryType (see below). Stored as text so a message or service keeps its type's code.
+    enquiry_type = models.CharField(max_length=60, default='other')
+
+    # Phase R10: optional price. Shown only when the owner turns on "Service prices" (SiteFeatures) and the mode is
+    # not "hidden". "from" shows "From ₦… / $…" (one or both amounts); "quote" shows "Contact for a quote".
+    class PriceMode(models.TextChoices):
+        HIDDEN = 'hidden', 'Do not show a price'
+        FROM = 'from', 'From a starting price'
+        QUOTE = 'quote', 'Contact for a quote'
+
+    class PriceUnit(models.TextChoices):
+        PROJECT = 'project', 'per project'
+        MONTH = 'month', 'per month'
+        DAY = 'day', 'per day'
+        HOUR = 'hour', 'per hour'
+
+    price_mode = models.CharField(max_length=10, choices=PriceMode.choices, default=PriceMode.HIDDEN)
+    price_ngn = models.PositiveBigIntegerField(null=True, blank=True)
+    price_usd = models.PositiveIntegerField(null=True, blank=True)
+    price_unit = models.CharField(max_length=10, choices=PriceUnit.choices, default=PriceUnit.PROJECT)
+    price_note = models.CharField(max_length=120, blank=True)
     objects = models.Manager()
     public = ChildPublishedManager()
 
@@ -1118,21 +1256,230 @@ class Service(Publication):
         super().clean()
         if not self.name.strip():
             raise ValidationError('A name is required.')
+        if not EnquiryType.objects.filter(code=self.enquiry_type).exists():
+            raise ValidationError({'enquiry_type': 'Choose an enquiry type from the list.'})
         validate_http_url(self.public_url, 'The public URL')
         validate_http_url(self.enquiry_url, 'The enquiry URL')
+        if self.price_mode == self.PriceMode.FROM and not (self.price_ngn or self.price_usd):
+            raise ValidationError({'price_ngn': 'Enter a starting price in naira, in dollars, or both.'})
+        if self.price_ngn is not None and self.price_ngn > 10 ** 12 or self.price_usd is not None and self.price_usd > 10 ** 9:
+            raise ValidationError({'price_ngn': 'That price is too large.'})
+
+
+class SiteFeatures(Timestamped):
+    """Optional sections the owner switches on (phase R10). Everything starts off."""
+    profile = models.OneToOneField(SiteProfile, on_delete=models.CASCADE, related_name='features')
+    testimonials = models.BooleanField(default=False)
+    service_pricing = models.BooleanField(default=False)
+    links_page = models.BooleanField(default=False)
+    # Phase R10 part 2.
+    faq = models.BooleanField(default=False)
+    awards = models.BooleanField(default=False)
+    languages = models.BooleanField(default=False)
+    revision = models.PositiveIntegerField(default=1)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name='+')
+
+
+class Testimonial(Publication):
+    """A quote from a client, colleague, manager or student (phase R10). Published only with the owner's confirmation
+    that they have the author's permission."""
+    class Relationship(models.TextChoices):
+        CLIENT = 'client', 'Client'
+        COLLEAGUE = 'colleague', 'Colleague'
+        MANAGER = 'manager', 'Manager'
+        STUDENT = 'student', 'Student'
+        PARTNER = 'partner', 'Partner'
+        OTHER = 'other', 'Other'
+
+    profile = models.ForeignKey(SiteProfile, on_delete=models.CASCADE, related_name='testimonials')
+    slug = models.SlugField(max_length=120)
+    quote = models.TextField(max_length=1200)
+    author_name = models.CharField(max_length=120)
+    author_role = models.CharField(max_length=120, blank=True)
+    author_company = models.CharField(max_length=120, blank=True)
+    author_url = models.URLField(max_length=500, blank=True, validators=[URLValidator(schemes=['http', 'https'])])
+    photo = models.ForeignKey(MediaAsset, on_delete=models.PROTECT, null=True, blank=True, related_name='+')
+    relationship = models.CharField(max_length=12, choices=Relationship.choices, default=Relationship.CLIENT)
+    project = models.ForeignKey('Project', on_delete=models.SET_NULL, null=True, blank=True, related_name='testimonials')
+    service = models.ForeignKey(Service, on_delete=models.SET_NULL, null=True, blank=True, related_name='testimonials')
+    year = models.PositiveSmallIntegerField(null=True, blank=True)
+    featured = models.BooleanField(default=False)
+    permission_confirmed = models.BooleanField(default=False)
+    position = models.PositiveIntegerField(default=0)
+    objects = models.Manager()
+    public = ChildPublishedManager()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['profile', 'slug'], name='unique_testimonial_slug')]
+
+    def clean(self):
+        super().clean()
+        if not self.quote.strip() or not self.author_name.strip():
+            raise ValidationError('A quote and the name of the person are required.')
+        if self.status == self.Status.PUBLISHED and not self.permission_confirmed:
+            raise ValidationError({'permission_confirmed': 'Confirm you have permission to publish this testimonial.'})
+        validate_http_url(self.author_url, 'The profile link')
+        if self.photo_id and (self.photo.upload_status != 'ready' or self.photo.resource_type != 'image'):
+            raise ValidationError({'photo': 'Choose a ready image from the media library.'})
+        for name, related in (('project', self.project), ('service', self.service)):
+            if related is not None and related.profile_id != self.profile_id:
+                raise ValidationError({name: 'Choose one from this profile.'})
+        if self.year is not None and not 1950 <= self.year <= 2100:
+            raise ValidationError({'year': 'Enter a year such as 2025.'})
+
+
+class LinkItem(Publication):
+    """One button on the /links page (phase R10): a title and an address on this site or elsewhere."""
+    profile = models.ForeignKey(SiteProfile, on_delete=models.CASCADE, related_name='link_items')
+    slug = models.SlugField(max_length=120)
+    title = models.CharField(max_length=80)
+    description = models.CharField(max_length=120, blank=True)
+    url = models.CharField(max_length=500)
+    highlight = models.BooleanField(default=False)
+    position = models.PositiveIntegerField(default=0)
+    objects = models.Manager()
+    public = ChildPublishedManager()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['profile', 'slug'], name='unique_link_item_slug')]
+
+    def clean(self):
+        from .chrome import link_error
+        super().clean()
+        if not self.title.strip():
+            raise ValidationError({'title': 'A button needs a title.'})
+        message = link_error(self.url)
+        if message:
+            raise ValidationError({'url': message})
+
+
+class _ListItem(Publication):
+    """Phase R10 part 2: a short ordered item of a profile (stat, step, question, award, language). "Published" means shown.
+    Each subclass defines its own ``profile`` foreign key (with its related name)."""
+    position = models.PositiveIntegerField(default=0)
+    objects = models.Manager()
+    public = ChildPublishedManager()
+
+    class Meta:
+        abstract = True
+
+    @staticmethod
+    def require(**values):
+        missing = {name: 'This field is required.' for name, value in values.items() if not str(value or '').strip()}
+        if missing:
+            raise ValidationError(missing)
+
+
+class Stat(_ListItem):
+    """A number on the home page stats band, e.g. "120" "+" "students taught". Only verified facts belong here."""
+    profile = models.ForeignKey(SiteProfile, on_delete=models.CASCADE, related_name='stats')
+    value = models.CharField(max_length=12)
+    suffix = models.CharField(max_length=4, blank=True)
+    label = models.CharField(max_length=60)
+    source_note = models.CharField(max_length=200, blank=True, help_text='Private: where the number comes from.')
+
+    def clean(self):
+        super().clean()
+        self.require(value=self.value, label=self.label)
+
+
+class ProcessStep(_ListItem):
+    """One step of "How I work" on the Services page."""
+    profile = models.ForeignKey(SiteProfile, on_delete=models.CASCADE, related_name='process_steps')
+    title = models.CharField(max_length=80)
+    description = models.CharField(max_length=300, blank=True)
+
+    def clean(self):
+        super().clean()
+        self.require(title=self.title)
+
+
+class FaqItem(_ListItem):
+    """A question and answer, shown on Services, Contact or both (general)."""
+    class Scope(models.TextChoices):
+        GENERAL = 'general', 'Services and Contact'
+        SERVICES = 'services', 'Services page'
+        CONTACT = 'contact', 'Contact page'
+
+    profile = models.ForeignKey(SiteProfile, on_delete=models.CASCADE, related_name='faqs')
+    question = models.CharField(max_length=200)
+    answer = models.TextField(max_length=3000)
+    scope = models.CharField(max_length=10, choices=Scope.choices, default=Scope.GENERAL)
+
+    def clean(self):
+        super().clean()
+        self.require(question=self.question, answer=self.answer)
+
+
+class Award(_ListItem):
+    """An award or honour, shown on the Experience page."""
+    profile = models.ForeignKey(SiteProfile, on_delete=models.CASCADE, related_name='awards')
+    title = models.CharField(max_length=160)
+    issuer = models.CharField(max_length=160, blank=True)
+    year = models.PositiveSmallIntegerField(null=True, blank=True)
+    description = models.CharField(max_length=500, blank=True)
+    url = models.URLField(max_length=500, blank=True, validators=[URLValidator(schemes=['http', 'https'])])
+
+    def clean(self):
+        super().clean()
+        self.require(title=self.title)
+        validate_http_url(self.url, 'The link')
+        if self.year is not None and not 1950 <= self.year <= 2100:
+            raise ValidationError({'year': 'Enter a year such as 2025.'})
+
+
+class Language(_ListItem):
+    """A spoken language and how well, shown on the Experience page."""
+    class Proficiency(models.TextChoices):
+        NATIVE = 'native', 'Native'
+        FLUENT = 'fluent', 'Fluent'
+        PROFESSIONAL = 'professional', 'Professional working'
+        CONVERSATIONAL = 'conversational', 'Conversational'
+        BASIC = 'basic', 'Basic'
+
+    profile = models.ForeignKey(SiteProfile, on_delete=models.CASCADE, related_name='languages')
+    name = models.CharField(max_length=60)
+    proficiency = models.CharField(max_length=14, choices=Proficiency.choices, default=Proficiency.FLUENT)
+
+    def clean(self):
+        super().clean()
+        self.require(name=self.name)
+
+
+class EnquiryType(Timestamped):
+    """A kind of enquiry on the contact form (Web project, Job, ...). The owner adds more from the Studio.
+
+    `code` is what services and contact messages store; it never changes once created, so renaming the label later
+    would not break old messages. The type with code 'other' is the default and always exists (seeded by migration).
+    """
+    OTHER = 'other'
+    code = models.SlugField(max_length=60, unique=True)
+    label = models.CharField(max_length=80, unique=True)
+
+    class Meta:
+        ordering = [models.functions.Lower('label'), 'id']
+
+    def __str__(self):
+        return self.label
+
+
+def enquiry_types():
+    """Every enquiry type, A to Z by label, with "Other" last: [{'value': code, 'label': label}, ...]."""
+    items = list(EnquiryType.objects.order_by(models.functions.Lower('label'), 'id'))
+    items.sort(key=lambda item: item.code == EnquiryType.OTHER)
+    return [{'value': item.code, 'label': item.label} for item in items]
+
+
+def enquiry_label(code):
+    """The label for a stored code; the code itself (tidied) if its type is gone."""
+    item = EnquiryType.objects.filter(code=code).only('label').first()
+    return item.label if item else str(code).replace('_', ' ').capitalize()
 
 
 class ContactMessage(Timestamped):
-    class EnquiryType(models.TextChoices):
-        WEB_PROJECT = 'web_project', 'Web project'
-        MOBILE_APP = 'mobile_app', 'Mobile app'
-        JOB = 'job', 'Job'
-        COLLABORATION = 'collaboration', 'Collaboration'
-        TEACHING_SPEAKING = 'teaching_speaking', 'Teaching or speaking'
-        OTHER = 'other', 'Other'
-
     submission_key = models.UUIDField(unique=True, default=uuid.uuid4, editable=False)
-    enquiry_type = models.CharField(max_length=20, choices=EnquiryType.choices, default=EnquiryType.OTHER)
+    enquiry_type = models.CharField(max_length=60, default=EnquiryType.OTHER)
     name = models.CharField(max_length=120)
     email = models.EmailField(max_length=254)
     subject = models.CharField(max_length=180)

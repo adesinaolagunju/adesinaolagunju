@@ -16,8 +16,8 @@ function Cover({ project, priority = false }: { project: PublicProjectSummary; p
     height={Math.min(project.cover.height, 800)} priority={priority} />;
 }
 
-function ProjectRow({ project, reversed = false, priority = false }: {
-  project: PublicProjectSummary; reversed?: boolean; priority?: boolean;
+function ProjectRow({ project, reversed = false, priority = false, readMore }: {
+  project: PublicProjectSummary; reversed?: boolean; priority?: boolean; readMore: string;
 }) {
   return <article id={`project-${project.slug}`} className={`portfolio-row${reversed ? " is-reversed" : ""}`}>
     <div className="portfolio-row-media"><Cover project={project} priority={priority} /></div>
@@ -25,15 +25,15 @@ function ProjectRow({ project, reversed = false, priority = false }: {
       <p className="ds-muted text-sm">{project.categories.join(" · ")}{project.work_type ? <> <span className="career-badge">{workTypeLabel(project.work_type)}</span></> : null}</p>
       <h2 className="text-2xl font-semibold"><Link href={`/work/${project.slug}`}>{project.title}</Link></h2>
       {project.summary && <p className="mt-1">{project.summary}</p>}
-      <p className="ds-muted text-sm">{formatRange(project) || "Dates withheld"}</p>
+      {formatRange(project) && <p className="ds-muted text-sm">{formatRange(project)}</p>}
       {project.technologies.length > 0 && <ul className="portfolio-tech-list" aria-label="Technologies">{project.technologies.map((item) =>
         <li key={item.slug}>{item.name}</li>)}</ul>}
-      <Link href={`/work/${project.slug}`} className="ds-link">Read the case study</Link>
+      <Link href={`/work/${project.slug}`} className="ds-link">{readMore}</Link>
     </div>
   </article>;
 }
 
-export function PortfolioGrid({ portfolio }: { portfolio: PublicPortfolio }) {
+export function PortfolioGrid({ portfolio, readMore = "Read the case study" }: { portfolio: PublicPortfolio; readMore?: string }) {
   const [category, setCategory] = useState("");
   const [technology, setTechnology] = useState("");
   const visible = useMemo(() => portfolio.projects.filter((project) =>
@@ -62,7 +62,7 @@ export function PortfolioGrid({ portfolio }: { portfolio: PublicPortfolio }) {
     </div>
     {visible.length === 0 ? <p className="ds-muted mt-8">No case studies match these filters.</p> :
       <div className="portfolio-rows">
-        {visible.map((project, index) => <ProjectRow key={project.slug} project={project} reversed={index % 2 === 1} priority={index === 0} />)}
+        {visible.map((project, index) => <ProjectRow readMore={readMore} key={project.slug} project={project} reversed={index % 2 === 1} priority={index === 0} />)}
       </div>}
   </>;
 }

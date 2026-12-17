@@ -23,8 +23,11 @@ test("publish an article in four actions and see it on /insights/<slug>", async 
   actions.push("Publish");
   expect(actions).toHaveLength(4);
 
+  // Publishing returns to the Insights list, where the message shows (report 70/24); the slug follows the title.
+  await expect(page).toHaveURL(/\/admin\/insights$/);
   await expect(page.getByText(/^Published\.$/)).toBeVisible();
-  const slug = await page.getByLabel(/Address \(slug\)/).inputValue();
+  await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   expect(slug).toMatch(/^editor-article-/);
   await page.goto(`/insights/${slug}`);
   await expect(page.getByRole("heading", { name: title }).first()).toBeVisible();

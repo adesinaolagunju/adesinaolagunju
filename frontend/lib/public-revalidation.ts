@@ -6,7 +6,8 @@ import { PUBLIC_TAGS, type PublicTag } from "@/lib/public-tags";
  * Studio writes that have no public output. Contact messages, audit, analytics and the
  * overview are owner-only data.
  */
-const NO_PUBLIC_OUTPUT = /^\/api\/v1\/admin\/(?:contact|audit|analytics|overview)(?:\/|$)/;
+// The theme preview only computes colours for the Studio; nothing is saved.
+const NO_PUBLIC_OUTPUT = /^\/api\/v1\/admin\/(?:contact|audit|analytics|overview|theme\/preview)(?:\/|$)/;
 
 /**
  * Backend write path -> public tags it changes. Profile, settings, social links and media
@@ -16,6 +17,16 @@ const NO_PUBLIC_OUTPUT = /^\/api\/v1\/admin\/(?:contact|audit|analytics|overview
  */
 const RULES: [RegExp, PublicTag[]][] = [
   [/^\/api\/v1\/admin\/(?:profiles|social-links|media)(?:\/|$)/, [PUBLIC_TAGS.all]],
+  // Every page is styled by the theme.
+  [/^\/api\/v1\/admin\/theme$/, [PUBLIC_TAGS.all, PUBLIC_TAGS.theme]],
+  // The header and footer are on every page (phase R4).
+  [/^\/api\/v1\/admin\/site-chrome$/, [PUBLIC_TAGS.all, PUBLIC_TAGS.site]],
+  // Only the home page reads the layout (phase R5).
+  [/^\/api\/v1\/admin\/home-layout$/, [PUBLIC_TAGS.home]],
+  // Wording is on every page; a page switched on or off changes the menu on every page (phase R6).
+  [/^\/api\/v1\/admin\/(?:site-text|site-pages)$/, [PUBLIC_TAGS.all]],
+  // A switch shows or hides a section (prices, testimonials, /links) and changes the sitemap (phase R10).
+  [/^\/api\/v1\/admin\/site-features$/, [PUBLIC_TAGS.all]],
   [/^\/api\/v1\/admin\/privacy(?:\/|$)/, [PUBLIC_TAGS.site]],
   [/^\/api\/v1\/admin\/identity(?:\/|$)/, [PUBLIC_TAGS.identity, PUBLIC_TAGS.discovery]],
   [/^\/api\/v1\/admin\/career(?:\/|$)/, [PUBLIC_TAGS.career]],
@@ -23,6 +34,8 @@ const RULES: [RegExp, PublicTag[]][] = [
   [/^\/api\/v1\/admin\/writing(?:\/|$)/, [PUBLIC_TAGS.articles, PUBLIC_TAGS.topics, PUBLIC_TAGS.discovery]],
   [/^\/api\/v1\/admin\/gallery(?:\/|$)/, [PUBLIC_TAGS.gallery, PUBLIC_TAGS.albums, PUBLIC_TAGS.discovery]],
   [/^\/api\/v1\/admin\/professional(?:\/|$)/, [PUBLIC_TAGS.professional]],
+  // Enquiry types are listed on the contact form, which reads them from the site data.
+  [/^\/api\/v1\/admin\/editorial\/enquiry-types(?:\/|$)/, [PUBLIC_TAGS.site, PUBLIC_TAGS.editorial]],
   [/^\/api\/v1\/admin\/editorial(?:\/|$)/, [PUBLIC_TAGS.editorial]],
 ];
 

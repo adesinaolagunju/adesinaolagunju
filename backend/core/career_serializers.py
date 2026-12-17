@@ -35,6 +35,66 @@ def public_skill_names(obj):
         'slug', 'name'))
 
 
+def _media_payload(asset):
+    url = public_url(asset)
+    if not url:
+        return None
+    return {'url': url, 'alt': asset.alt, 'width': asset.width, 'height': asset.height,
+            'caption': asset.caption, 'credit': asset.credit}
+
+
+class CareerLookup:
+    """Everything the career serializers need, loaded in a fixed number of queries.
+
+    Without it each item asked the database for its organisation, skills and media one by one (140 queries for the
+    current data, about 30 s against a remote database). Results match the per-item helpers above.
+    """
+
+    MEDIA_ROLES = ('evidence', 'certificate')
+
+    def __init__(self, profile, items):
+        self.public_org_ids = set(CareerOrganization.public.filter(profile=profile).values_list('pk', flat=True))
+        skills = list(Skill.public.filter(profile=profile))
+        skills.sort(key=lambda skill: (skill.name.lower(), skill.pk))
+        self.public_skill_ids = {skill.pk for skill in skills}
+        self.skills_by_group = {}
+        for skill in skills:
+            self.skills_by_group.setdefault(skill.group_id, []).append(skill)
+        self.media = {}
+        keys = {(item._meta.label_lower, item.pk) for item in items}
+        if keys:
+            usages = (MediaUsage.objects.filter(
+                content_type__in={key[0] for key in keys}, object_id__in={key[1] for key in keys},
+                role__in=self.MEDIA_ROLES, asset__visibility='public', asset__upload_status='ready',
+            ).select_related('asset').order_by('pk'))
+            for usage in usages:
+                self.media.setdefault((usage.content_type, usage.object_id, usage.role), usage.asset)
+
+    def organization(self, obj):
+        organization = obj.organization
+        if organization and organization.pk in self.public_org_ids:
+            return organization.name
+        fallback = getattr(obj, 'organization_name', '') or getattr(obj, 'issuer_name', '')
+        return fallback or None
+
+    def skill_names(self, obj):
+        # obj.skills.all() uses the prefetch cache set up by public_career.
+        items = [skill for skill in obj.skills.all() if skill.pk in self.public_skill_ids]
+        items.sort(key=lambda skill: (skill.name.lower(), skill.pk))
+        return [{'slug': skill.slug, 'name': skill.name} for skill in items]
+
+    def group_skills(self, group):
+        return self.skills_by_group.get(group.pk, [])
+
+    def media_for(self, obj, role):
+        asset = self.media.get((obj._meta.label_lower, obj.pk, role))
+        return _media_payload(asset) if asset else None
+
+
+def _lookup(serializer):
+    return serializer.context.get('career_lookup')
+
+
 class PublicMediaSerializer(serializers.Serializer):
     url = serializers.URLField()
     alt = serializers.CharField()
@@ -80,7 +140,7 @@ class PublicExperienceSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_organization(self, obj):
-        return None if obj.is_confidential else safe_public_organization(obj)
+        return None if obj.is_confidential else (_lookup(self).organization(obj) if _lookup(self) else safe_public_organization(obj))
 
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_location(self, obj):
@@ -104,11 +164,11 @@ class PublicExperienceSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(PublicSkillRefSerializer(many=True))
     def get_skills(self, obj):
-        return [] if obj.is_confidential else public_skill_names(obj)
+        return [] if obj.is_confidential else (_lookup(self).skill_names(obj) if _lookup(self) else public_skill_names(obj))
 
     @extend_schema_field(PublicMediaSerializer(allow_null=True))
     def get_media(self, obj):
-        return None if obj.is_confidential else media_for(obj, 'evidence')
+        return None if obj.is_confidential else (_lookup(self).media_for(obj, 'evidence') if _lookup(self) else media_for(obj, 'evidence'))
 
 
 class PublicEducationSerializer(serializers.ModelSerializer):
@@ -125,7 +185,7 @@ class PublicEducationSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_organization(self, obj):
-        return safe_public_organization(obj)
+        return (_lookup(self).organization(obj) if _lookup(self) else safe_public_organization(obj))
 
     @extend_schema_field(serializers.ListField(child=serializers.CharField()))
     def get_achievements(self, obj):
@@ -133,7 +193,7 @@ class PublicEducationSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(PublicMediaSerializer(allow_null=True))
     def get_media(self, obj):
-        return media_for(obj, 'evidence')
+        return (_lookup(self).media_for(obj, 'evidence') if _lookup(self) else media_for(obj, 'evidence'))
 
 
 class PublicSkillSerializer(serializers.ModelSerializer):
@@ -153,7 +213,10 @@ class PublicSkillGroupSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(PublicSkillSerializer(many=True))
     def get_skills(self, obj):
-        items = Skill.public.filter(group=obj, profile=obj.profile).order_by(Lower('name'), 'id')
+        lookup = _lookup(self)
+        if lookup:
+            return PublicSkillSerializer(lookup.group_skills(obj), many=True).data
+        items = Skill.public.filter(group=obj, profile_id=obj.profile_id).order_by(Lower('name'), 'id')
         return PublicSkillSerializer(items, many=True).data
 
 
@@ -174,7 +237,7 @@ class PublicCredentialSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_issuer(self, obj):
-        return safe_public_organization(obj)
+        return (_lookup(self).organization(obj) if _lookup(self) else safe_public_organization(obj))
 
     @extend_schema_field(serializers.ListField(child=serializers.CharField()))
     def get_achievements(self, obj):
@@ -186,11 +249,11 @@ class PublicCredentialSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(PublicSkillRefSerializer(many=True))
     def get_skills(self, obj):
-        return public_skill_names(obj)
+        return (_lookup(self).skill_names(obj) if _lookup(self) else public_skill_names(obj))
 
     @extend_schema_field(PublicMediaSerializer(allow_null=True))
     def get_media(self, obj):
-        return media_for(obj, 'certificate')
+        return (_lookup(self).media_for(obj, 'certificate') if _lookup(self) else media_for(obj, 'certificate'))
 
 
 class PublicCareerSerializer(serializers.Serializer):

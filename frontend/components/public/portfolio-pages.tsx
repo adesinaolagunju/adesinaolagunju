@@ -1,6 +1,10 @@
 import { Breadcrumbs } from "@/components/public/breadcrumbs";
 import Image from "next/image";
 import Link from "next/link";
+import { makeCopy, type Copy } from "@/lib/site-copy";
+import { getSiteCopy, getSiteFeatures } from "@/lib/public-site";
+import { testimonialsOrNone } from "@/lib/public-features";
+import { TestimonialSection } from "@/components/public/testimonials";
 import { PortfolioGrid } from "@/components/public/portfolio-grid";
 import { formatRange } from "@/lib/career";
 import { workTypeLabel } from "@/lib/portfolio";
@@ -62,17 +66,17 @@ function Gallery({ items }: { items: PublicProjectDetail["media"] }) {
   </section>;
 }
 
-export function PortfolioPageContent({ portfolio, preview = false }: { portfolio: PublicPortfolio; preview?: boolean }) {
+export function PortfolioPageContent({ portfolio, preview = false, copy = makeCopy() }: { portfolio: PublicPortfolio; preview?: boolean; copy?: Copy }) {
   const Main = preview ? "div" : "main";
   return <Main {...(!preview ? { id: "main-content", tabIndex: -1 } : {})} className={preview ? "" : "ds-container flex-1 py-16 sm:py-24"}>
     {!preview && <PortfolioNav />}
     <header className={preview ? "portfolio-hero" : "portfolio-hero mt-10"}>
-      <p className="ds-muted">Engineering portfolio</p>
-      <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Selected case studies</h1>
+      <p className="ds-muted">{copy("work.eyebrow")}</p>
+      <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{copy("work.title")}</h1>
       {portfolio.headline && <p className="editorial ds-muted mt-4 text-xl">{portfolio.headline}</p>}
-      {!preview && <p className="ds-muted mt-3 text-sm">Public work only. Private and confidential material is never rendered here.</p>}
+      {!preview && <p className="ds-muted mt-3 text-sm">{copy("work.intro")}</p>}
     </header>
-    <div className="mt-12"><PortfolioGrid portfolio={portfolio} /></div>
+    <div className="mt-12"><PortfolioGrid portfolio={portfolio} readMore={copy("work.read_more")} /></div>
   </Main>;
 }
 
@@ -81,13 +85,16 @@ export async function PortfolioPage() {
   const result = await readPublicOrUnavailable(getPublicPortfolio());
   if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/" parentLabel="Home" />;
   const portfolio = result.data;
-  return <PortfolioPageContent portfolio={portfolio} />;
+  return <PortfolioPageContent portfolio={portfolio} copy={await getSiteCopy()} />;
 }
 
 export async function CaseStudyPage({ slug }: { slug: string }) {
   const result = await readPublicOrUnavailable(getPublicProject(slug));
   if (!result.ok) return "unavailable" in result ? <PublicUnavailable /> : <PublicNotFound parentHref="/work" parentLabel="Work" />;
   const project = result.data;
+  // Phase R10: testimonials about this case study (only when Testimonials is switched on).
+  const [copy, features] = await Promise.all([getSiteCopy(), getSiteFeatures()]);
+  const testimonials = features.testimonials ? (await testimonialsOrNone()).filter((item) => item.project === project.slug).slice(0, 4) : [];
   const coverUrl = portfolioMediaUrl(project.cover?.url);
 
   return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
@@ -97,7 +104,7 @@ export async function CaseStudyPage({ slug }: { slug: string }) {
       <header className="portfolio-hero">
         <p className="ds-muted">{project.categories.join(" · ")}{project.work_type ? <> · <span className="career-badge">{workTypeLabel(project.work_type)}</span></> : null}</p>
         <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{project.title}</h1>
-        <p className="ds-muted mt-3">{formatRange(project) || "Dates withheld"}{project.is_ongoing ? " · Ongoing" : ""}</p>
+        {(formatRange(project) || project.is_ongoing) && <p className="ds-muted mt-3">{[formatRange(project), project.is_ongoing ? "Ongoing" : ""].filter(Boolean).join(" · ")}</p>}
         {project.summary && <p className="editorial ds-muted mt-5 text-xl">{project.summary}</p>}
         <p className="ds-muted mt-4 text-sm"><strong>Role:</strong> {project.role}</p>
       </header>
@@ -128,7 +135,7 @@ export async function CaseStudyPage({ slug }: { slug: string }) {
           <dl className="portfolio-facts">
             <div><dt>Role</dt><dd>{project.role || "Not published"}</dd></div>
             <div><dt>Work type</dt><dd>{workTypeLabel(project.work_type)}</dd></div>
-            <div><dt>Dates</dt><dd>{formatRange(project) || "Dates withheld"}{project.is_ongoing ? " (ongoing)" : ""}</dd></div>
+            {(formatRange(project) || project.is_ongoing) && <div><dt>Dates</dt><dd>{formatRange(project) || "Ongoing"}{formatRange(project) && project.is_ongoing ? " (ongoing)" : ""}</dd></div>}
             {project.technologies.length > 0 && <div><dt>Technologies</dt><dd><ul className="career-tags">{project.technologies.map((item) =>
               <li key={item.slug}>{item.name}</li>)}</ul></dd></div>}
             {project.links.map((item) => <div key={`${item.label}-${item.url}`}><dt>{item.label}</dt><dd><ExternalLink link={item} /></dd></div>)}
@@ -140,6 +147,7 @@ export async function CaseStudyPage({ slug }: { slug: string }) {
         </aside>
       </div>
 
+      <TestimonialSection id="case-study-testimonials" title={copy("work.testimonials_title")} items={testimonials} className="portfolio-related" />
       {project.related_projects.length > 0 && <section className="portfolio-related" aria-labelledby="related-heading">
         <h2 id="related-heading" className="text-2xl font-semibold">Related work</h2>
         <ul className="portfolio-related-list">{project.related_projects.map((item) => <li key={item.slug}>

@@ -431,3 +431,18 @@ class WritingTests(TestCase):
         self.assertNotIn('hidden-draft', json.dumps(detail.json()))
         self.assertNotIn('Private secret', json.dumps(detail.json()))
         self.assertEqual([ref['label'] for ref in detail.json()['references']], ['Public'])
+
+    def test_two_saves_with_the_same_revision_give_a_conflict_not_a_server_error(self):
+        """Autosave and Update sent at once: the second save must get 409, never a duplicate-revision 500."""
+        from core.article_services import RevisionConflict, save_article
+        topic = Category.objects.get(pk=self.category('Topic', 'topic')['id'])
+        article = save_article(profile=self.profile, actor=self.owner,
+                               values={'title': 'First', 'slug': 'first', 'category': topic})
+        stale = Article.objects.get(pk=article.pk)  # the second request read the article before the first saved
+        save_article(profile=self.profile, actor=self.owner, values={'title': 'Autosaved'}, item=article,
+                     expected_revision=article.revision)
+        with self.assertRaises(RevisionConflict):
+            save_article(profile=self.profile, actor=self.owner, values={'title': 'Updated'}, item=stale,
+                         expected_revision=stale.revision)
+        self.assertEqual(Article.objects.get(pk=article.pk).title, 'Autosaved')
+        self.assertEqual(ArticleRevision.objects.filter(article=article).count(), 2)

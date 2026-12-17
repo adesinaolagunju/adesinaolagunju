@@ -15,13 +15,16 @@ export function contrast(a: string, b: string): number {
 }
 
 const css = readFileSync(path.resolve(__dirname, "..", "..", "..", "app", "globals.css"), "utf8");
-const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
+// Phase R1: the tokens are role names (the Original preset); the old brand names are aliases of these.
+const ROOT_START = css.indexOf(":root, .site-theme {");
+const root = css.slice(ROOT_START, css.indexOf("}", ROOT_START));
 function token(name: string): string {
   const match = root.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`));
   if (!match) throw new Error(`token --${name} is not a hex colour in :root`);
   return match[1];
 }
-const T = { navy: token("navy"), green: token("green"), gold: token("gold"), paper: token("paper"), ink: token("ink"), muted: token("muted"), line: token("line") };
+const T = { navy: token("color-primary"), green: token("color-accent"), gold: token("color-highlight"), paper: token("color-bg"),
+  ink: token("color-text"), muted: token("color-muted"), line: token("color-line") };
 
 describe("brand colour tokens", () => {
   // Text and background pairs the design actually uses. Each must meet WCAG AA for normal text (4.5:1).
@@ -49,14 +52,18 @@ describe("brand colour tokens", () => {
 
   it("gold text only appears on navy, in the selectors allowed to use it", () => {
     // Every rule that sets gold as a text colour must be one of these navy-context selectors.
-    const allowed = [".home-eyebrow", ".home-story-link", ".home-quote .home-link", ".home-quote", ".gallery-dialog-text a"];
-    const goldText = [...css.matchAll(/([^{}]+)\{[^}]*?(?<![\w-])color:\s*(?:var\(--gold\)|var\(--brand-gold\)|#e5b45a)[^}]*\}/g)].map((match) => match[1].trim().split("\n").pop()!.trim());
+    const allowed = [".home-eyebrow", ".home-story-link", ".home-quote .home-link", ".home-quote", ".gallery-dialog-text a",
+      // Phase R4: the monogram is gold initials on a primary (navy) tile.
+      ".public-monogram"];
+    const goldText = [...css.matchAll(/([^{}]+)\{[^}]*?(?<![\w-])color:\s*(?:var\(--gold\)|var\(--brand-gold\)|var\(--color-highlight\)|#e5b45a)[^}]*\}/g)].map((match) => match[1].trim().split("\n").pop()!.trim());
     const offenders = goldText.filter((selector) => !allowed.some((item) => selector.includes(item)));
     expect(offenders).toEqual([]);
   });
 
-  it("the dark theme is gone: no prefers-color-scheme or data-theme rules", () => {
+  it("dark mode (phase R1) only applies to the public site wrapper and never follows the system setting", () => {
     expect(css.includes("prefers-color-scheme")).toBe(false);
-    expect(css.includes("data-theme")).toBe(false);
+    const darkRules = [...css.matchAll(/([^{}]*data-theme[^{}]*)\{/g)].map((match) => match[1].trim());
+    expect(darkRules.length).toBeGreaterThan(0);
+    for (const selector of darkRules) expect(selector, selector).toContain(".site-theme");
   });
 });

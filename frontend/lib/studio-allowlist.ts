@@ -28,7 +28,22 @@ const COLLECTIONS: Record<string, string> = {
   "professional-media": "professional/media",
   "editorial-influences": "editorial/influences",
   "editorial-services": "editorial/services",
+  "editorial-enquiry-types": "editorial/enquiry-types",
+  "editorial-testimonials": "editorial/testimonials",
+  "editorial-links": "editorial/links",
+  "editorial-stats": "editorial/stats",
+  "editorial-process-steps": "editorial/process-steps",
+  "editorial-faqs": "editorial/faqs",
+  "editorial-awards": "editorial/awards",
+  "editorial-languages": "editorial/languages",
   "social-links": "social-links",
+  "theme": "theme",
+  "theme-preview": "theme/preview",
+  "site-chrome": "site-chrome",
+  "home-layout": "home-layout",
+  "site-text": "site-text",
+  "site-pages": "site-pages",
+  "site-features": "site-features",
 };
 
 const DETAILS: Record<string, string> = {
@@ -53,6 +68,13 @@ const DETAILS: Record<string, string> = {
   "professional-media": "professional/media",
   "editorial-influences": "editorial/influences",
   "editorial-services": "editorial/services",
+  "editorial-testimonials": "editorial/testimonials",
+  "editorial-links": "editorial/links",
+  "editorial-stats": "editorial/stats",
+  "editorial-process-steps": "editorial/process-steps",
+  "editorial-faqs": "editorial/faqs",
+  "editorial-awards": "editorial/awards",
+  "editorial-languages": "editorial/languages",
   "social-links": "social-links",
 };
 

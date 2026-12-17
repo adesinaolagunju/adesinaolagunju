@@ -167,8 +167,11 @@ describe("ListView", () => {
     const publish = vi.fn();
     render(<ListView label="Insights" items={items} rowHref={(item) => `/admin/insights/${item.id}`} empty={empty}
       bulkActions={[{ label: "Publish", run: publish }, { label: "Archive", destructive: true, run: vi.fn() }]} />);
-    await userEvent.selectOptions(screen.getByLabelText("Status"), "published");
+    await userEvent.click(screen.getByRole("button", { name: "Published" }));
+    expect(screen.getByRole("button", { name: "Published" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByText("Alpha")).toBeNull();
+    // Every row has an Edit button that opens its editor.
+    expect(screen.getByRole("link", { name: "Edit Beta" })).toHaveAttribute("href", "/admin/insights/2");
     await userEvent.click(screen.getByLabelText("Select Beta"));
     await userEvent.click(screen.getByLabelText("Select Gamma"));
     await userEvent.click(screen.getByRole("button", { name: "Publish" }));

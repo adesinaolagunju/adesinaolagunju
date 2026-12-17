@@ -149,6 +149,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_extras"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/gallery": {
         parameters: {
             query?: never;
@@ -255,6 +271,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["public_influences_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/links/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_links_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/pages/{slug}/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_pages_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -391,6 +439,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/testimonials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_testimonials_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/theme/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_theme_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -418,21 +498,11 @@ export interface components {
             email: string;
             subject: string;
             /** @default other */
-            enquiry_type: components["schemas"]["ContactInputEnquiryTypeEnum"];
+            enquiry_type: string;
             message: string;
             consent: boolean;
             website?: string;
         };
-        /**
-         * @description * `web_project` - Web project
-         *     * `mobile_app` - Mobile app
-         *     * `job` - Job
-         *     * `collaboration` - Collaboration
-         *     * `teaching_speaking` - Teaching or speaking
-         *     * `other` - Other
-         * @enum {string}
-         */
-        ContactInputEnquiryTypeEnum: "web_project" | "mobile_app" | "job" | "collaboration" | "teaching_speaking" | "other";
         /**
          * @description * `year` - Year
          *     * `month` - Month
@@ -473,6 +543,14 @@ export interface components {
             description: string;
             image: components["schemas"]["HomeMedia"] | null;
         };
+        HomeCredential: {
+            title: string;
+            slug: string;
+            issuer: string;
+            year: number | null;
+            verified: boolean;
+            image: components["schemas"]["HomeMedia"] | null;
+        };
         HomeInitiativeCard: {
             title: string;
             slug: string;
@@ -480,6 +558,30 @@ export interface components {
             image: components["schemas"]["HomeMedia"] | null;
             stage: string;
         };
+        HomeLayoutEntry: {
+            kind: components["schemas"]["HomeLayoutEntryKindEnum"];
+            title: string;
+            intro: string;
+            limit?: number;
+            source?: string;
+        };
+        /**
+         * @description * `highlights` - highlights
+         *     * `pillars` - pillars
+         *     * `featured_work` - featured_work
+         *     * `journey` - journey
+         *     * `insights` - insights
+         *     * `initiatives` - initiatives
+         *     * `services` - services
+         *     * `skills` - skills
+         *     * `certifications` - certifications
+         *     * `gallery` - gallery
+         *     * `testimonials` - testimonials
+         *     * `stats` - stats
+         *     * `closing` - closing
+         * @enum {string}
+         */
+        HomeLayoutEntryKindEnum: "highlights" | "pillars" | "featured_work" | "journey" | "insights" | "initiatives" | "services" | "skills" | "certifications" | "gallery" | "testimonials" | "stats" | "closing";
         HomeMedia: {
             /** Format: uri */
             url: string;
@@ -501,6 +603,16 @@ export interface components {
             description: string;
             image: components["schemas"]["HomeMedia"] | null;
             work_type: string;
+        };
+        HomeService: {
+            title: string;
+            slug: string;
+            description: string;
+            available: boolean;
+        };
+        HomeSkillGroup: {
+            name: string;
+            skills: string[];
         };
         HomeText: {
             title: string;
@@ -525,6 +637,17 @@ export interface components {
             closing_invitation: string;
             pillars: components["schemas"]["HomePillar"][];
             story_excerpt: string;
+            layout: components["schemas"]["HomeLayoutEntry"][];
+            services: components["schemas"]["HomeService"][];
+            skill_groups: components["schemas"]["HomeSkillGroup"][];
+            credentials: components["schemas"]["HomeCredential"][];
+            gallery: components["schemas"]["HomeCard"][];
+            testimonials: {
+                [key: string]: unknown;
+            }[];
+            stats: {
+                [key: string]: unknown;
+            }[];
         };
         IdentityPublic: {
             readonly kind: components["schemas"]["IdentityPublicKindEnum"];
@@ -566,9 +689,12 @@ export interface components {
          *     * `media` - media
          *     * `influences` - influences
          *     * `services` - services
+         *     * `now` - now
+         *     * `uses` - uses
+         *     * `press` - press
          * @enum {string}
          */
-        NavigationEnum: "about" | "experience" | "education" | "skills" | "certifications" | "resume" | "work" | "insights" | "gallery" | "contact" | "initiatives" | "teaching" | "speaking" | "media" | "influences" | "services";
+        NavigationEnum: "about" | "experience" | "education" | "skills" | "certifications" | "resume" | "work" | "insights" | "gallery" | "contact" | "initiatives" | "teaching" | "speaking" | "media" | "influences" | "services" | "now" | "uses" | "press";
         PaginatedPublicProfileList: {
             /** @example 123 */
             count: number;
@@ -584,6 +710,95 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["PublicProfile"][];
         };
+        /**
+         * @description * `footer` - footer
+         *     * `contact` - contact
+         *     * `hero` - hero
+         *     * `header` - header
+         * @enum {string}
+         */
+        PlacementsEnum: "footer" | "contact" | "hero" | "header";
+        /**
+         * @description * `facebook` - Facebook
+         *     * `instagram` - Instagram
+         *     * `x` - X (Twitter)
+         *     * `threads` - Threads
+         *     * `tiktok` - TikTok
+         *     * `snapchat` - Snapchat
+         *     * `pinterest` - Pinterest
+         *     * `bluesky` - Bluesky
+         *     * `mastodon` - Mastodon
+         *     * `reddit` - Reddit
+         *     * `tumblr` - Tumblr
+         *     * `vk` - VK
+         *     * `wechat` - WeChat
+         *     * `linkedin` - LinkedIn
+         *     * `upwork` - Upwork
+         *     * `fiverr` - Fiverr
+         *     * `crunchbase` - Crunchbase
+         *     * `producthunt` - Product Hunt
+         *     * `github` - GitHub
+         *     * `gitlab` - GitLab
+         *     * `bitbucket` - Bitbucket
+         *     * `stackoverflow` - Stack Overflow
+         *     * `devto` - DEV Community
+         *     * `hashnode` - Hashnode
+         *     * `codepen` - CodePen
+         *     * `kaggle` - Kaggle
+         *     * `leetcode` - LeetCode
+         *     * `hackerrank` - HackerRank
+         *     * `codewars` - Codewars
+         *     * `huggingface` - Hugging Face
+         *     * `npm` - npm
+         *     * `pypi` - PyPI
+         *     * `replit` - Replit
+         *     * `behance` - Behance
+         *     * `dribbble` - Dribbble
+         *     * `figma` - Figma Community
+         *     * `artstation` - ArtStation
+         *     * `unsplash` - Unsplash
+         *     * `flickr` - Flickr
+         *     * `medium` - Medium
+         *     * `substack` - Substack
+         *     * `wordpress` - WordPress
+         *     * `ghost` - Ghost
+         *     * `blogger` - Blogger
+         *     * `quora` - Quora
+         *     * `goodreads` - Goodreads
+         *     * `youtube` - YouTube
+         *     * `vimeo` - Vimeo
+         *     * `twitch` - Twitch
+         *     * `spotify` - Spotify
+         *     * `applepodcasts` - Apple Podcasts
+         *     * `soundcloud` - SoundCloud
+         *     * `audiomack` - Audiomack
+         *     * `boomplay` - Boomplay
+         *     * `whatsapp_channel` - WhatsApp Channel
+         *     * `telegram` - Telegram
+         *     * `discord` - Discord
+         *     * `slack` - Slack
+         *     * `signal` - Signal
+         *     * `messenger` - Messenger
+         *     * `googlescholar` - Google Scholar
+         *     * `orcid` - ORCID
+         *     * `researchgate` - ResearchGate
+         *     * `academia` - Academia.edu
+         *     * `patreon` - Patreon
+         *     * `buymeacoffee` - Buy Me a Coffee
+         *     * `kofi` - Ko-fi
+         *     * `gumroad` - Gumroad
+         *     * `selar` - Selar
+         *     * `paystack` - Paystack page
+         *     * `calendly` - Calendly
+         *     * `caldotcom` - Cal.com
+         *     * `linktree` - Linktree
+         *     * `website` - Website
+         *     * `blog` - Blog
+         *     * `rss` - RSS feed
+         *     * `other` - Other link
+         * @enum {string}
+         */
+        PlatformEnum: "facebook" | "instagram" | "x" | "threads" | "tiktok" | "snapchat" | "pinterest" | "bluesky" | "mastodon" | "reddit" | "tumblr" | "vk" | "wechat" | "linkedin" | "upwork" | "fiverr" | "crunchbase" | "producthunt" | "github" | "gitlab" | "bitbucket" | "stackoverflow" | "devto" | "hashnode" | "codepen" | "kaggle" | "leetcode" | "hackerrank" | "codewars" | "huggingface" | "npm" | "pypi" | "replit" | "behance" | "dribbble" | "figma" | "artstation" | "unsplash" | "flickr" | "medium" | "substack" | "wordpress" | "ghost" | "blogger" | "quora" | "goodreads" | "youtube" | "vimeo" | "twitch" | "spotify" | "applepodcasts" | "soundcloud" | "audiomack" | "boomplay" | "whatsapp_channel" | "telegram" | "discord" | "slack" | "signal" | "messenger" | "googlescholar" | "orcid" | "researchgate" | "academia" | "patreon" | "buymeacoffee" | "kofi" | "gumroad" | "selar" | "paystack" | "calendly" | "caldotcom" | "linktree" | "website" | "blog" | "rss" | "other";
         Portrait: {
             /** Format: uri */
             url: string;
@@ -694,6 +909,10 @@ export interface components {
             readonly verified_url: string;
             readonly media: components["schemas"]["PublicMedia"] | null;
         };
+        PublicEnquiryType: {
+            value: string;
+            label: string;
+        };
         PublicExperience: {
             readonly slug: string;
             readonly role: string;
@@ -716,6 +935,20 @@ export interface components {
             readonly verified_url: string | null;
             readonly skills: components["schemas"]["PublicSkillRef"][];
             readonly media: components["schemas"]["PublicMedia"] | null;
+        };
+        PublicExtras: {
+            process_steps: {
+                [key: string]: unknown;
+            }[];
+            faqs: {
+                [key: string]: unknown;
+            }[];
+            awards: {
+                [key: string]: unknown;
+            }[];
+            languages: {
+                [key: string]: unknown;
+            }[];
         };
         PublicGallery: {
             entries: components["schemas"]["PublicGalleryEntry"][];
@@ -781,6 +1014,12 @@ export interface components {
             readonly url: string;
             readonly kind: components["schemas"]["PublicLinkKindEnum"];
         };
+        PublicLinkButton: {
+            title: string;
+            description: string;
+            url: string;
+            highlight: boolean;
+        };
         /**
          * @description * `repository` - Source repository
          *     * `demo` - Live demo
@@ -789,6 +1028,14 @@ export interface components {
          * @enum {string}
          */
         PublicLinkKindEnum: "repository" | "demo" | "writeup" | "other";
+        PublicLinksPage: {
+            name: string;
+            headline: string;
+            portrait: {
+                [key: string]: unknown;
+            } | null;
+            links: components["schemas"]["PublicLinkButton"][];
+        };
         PublicMedia: {
             /** Format: uri */
             url: string;
@@ -970,15 +1217,11 @@ export interface components {
             readonly related_projects: {
                 [key: string]: unknown;
             }[];
-            readonly enquiry_type: components["schemas"]["PublicServiceEnquiryTypeEnum"];
+            readonly enquiry_type: string;
+            readonly price: {
+                [key: string]: unknown;
+            } | null;
         };
-        /**
-         * @description * `web_project` - Web project
-         *     * `mobile_app` - Mobile app
-         *     * `other` - Other
-         * @enum {string}
-         */
-        PublicServiceEnquiryTypeEnum: "web_project" | "mobile_app" | "other";
         PublicServiceList: {
             results: components["schemas"]["PublicService"][];
         };
@@ -996,7 +1239,31 @@ export interface components {
             navigation: components["schemas"]["NavigationEnum"][];
             social_links: components["schemas"]["PublicSocialLink"][];
             contact: components["schemas"]["PublicContact"];
+            enquiry_types: components["schemas"]["PublicEnquiryType"][];
+            chrome: unknown;
+            copy: {
+                [key: string]: string;
+            };
+            features: {
+                [key: string]: boolean;
+            };
         };
+        PublicSitePage: {
+            kind: components["schemas"]["PublicSitePageKindEnum"];
+            title: string;
+            intro: string;
+            safe_html: string;
+            meta_description: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * @description * `now` - Now
+         *     * `uses` - Uses
+         *     * `press` - Press kit
+         * @enum {string}
+         */
+        PublicSitePageKindEnum: "now" | "uses" | "press";
         PublicSkill: {
             readonly slug: string;
             readonly name: string;
@@ -1015,12 +1282,16 @@ export interface components {
             slug: string;
             name: string;
         };
+        /** @description Phase R2: ``platform`` picks the icon; ``placements`` lists where the owner wants the link shown. */
         PublicSocialLink: {
             slug: string;
-            label: string;
+            platform?: components["schemas"]["PlatformEnum"];
+            readonly label: string;
             /** Format: uri */
             url: string;
             position?: number;
+            readonly placements: components["schemas"]["PlacementsEnum"][];
+            primary: boolean;
         };
         PublicTag: {
             readonly slug: string;
@@ -1031,6 +1302,34 @@ export interface components {
             readonly slug: string;
             readonly name: string;
             readonly position: number;
+        };
+        PublicTestimonial: {
+            slug: string;
+            quote: string;
+            author_name: string;
+            author_role: string;
+            author_company: string;
+            author_url: string;
+            photo: {
+                [key: string]: unknown;
+            } | null;
+            relationship: string;
+            project: string | null;
+            service: string | null;
+            year: number | null;
+            featured: boolean;
+        };
+        PublicTestimonialList: {
+            results: components["schemas"]["PublicTestimonial"][];
+        };
+        PublicTheme: {
+            preset: string;
+            fonts: {
+                [key: string]: "montserrat" | "inter" | "playfair" | "sora" | "dm_sans" | "fraunces" | "lora" | "space_grotesk";
+            };
+            allow_dark_mode: boolean;
+            light: components["schemas"]["Tokens"];
+            dark: components["schemas"]["Tokens"];
         };
         /**
          * @description * `logo` - logo
@@ -1043,6 +1342,25 @@ export interface components {
          * @enum {string}
          */
         StatusEnum: "ok";
+        Tokens: {
+            primary: string;
+            on_primary: string;
+            heading: string;
+            accent: string;
+            accent_hover: string;
+            on_accent: string;
+            link: string;
+            highlight: string;
+            on_highlight: string;
+            bg: string;
+            surface: string;
+            surface_muted: string;
+            text: string;
+            muted: string;
+            line: string;
+            border: string;
+            focus: string;
+        };
         /**
          * @description * `unverified` - Unverified
          *     * `verified` - Verified
@@ -1258,6 +1576,25 @@ export interface operations {
             };
         };
     };
+    public_extras: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicExtras"];
+                };
+            };
+        };
+    };
     public_gallery_list: {
         parameters: {
             query?: never;
@@ -1393,6 +1730,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicInfluenceList"];
+                };
+            };
+        };
+    };
+    public_links_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicLinksPage"];
+                };
+            };
+        };
+    };
+    public_pages_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSitePage"];
                 };
             };
         };
@@ -1558,6 +1938,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicSiteIdentity"];
+                };
+            };
+        };
+    };
+    public_testimonials_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicTestimonialList"];
+                };
+            };
+        };
+    };
+    public_theme_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicTheme"];
                 };
             };
         };

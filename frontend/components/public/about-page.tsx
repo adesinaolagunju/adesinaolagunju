@@ -10,6 +10,7 @@ import { getStructuredIdentity, structuredOrigin } from "@/lib/seo";
 import { personNode, profilePageNode } from "@/lib/structured-data";
 import { getArticleIndex } from "@/lib/public-articles";
 import { readDiscovery } from "@/lib/discovery";
+import { getSiteCopy } from "@/lib/public-site";
 
 /** Labels for the philosophy kinds (plain words, no uppercase styling). */
 const KIND_LABEL: Record<string, string> = { mission: "Mission", vision: "Vision", philosophy: "Philosophy", value: "Value", values: "Values" };
@@ -36,6 +37,7 @@ export async function AboutPage() {
   if (!identityResult.ok) return "unavailable" in identityResult ? <PublicUnavailable /> : <PublicNotFound parentHref="/" parentLabel="Home" />;
   if (!influenceResult.ok && "unavailable" in influenceResult) return <PublicUnavailable />;
   const identity = identityResult.data;
+  const copy = await getSiteCopy();
   const sections = identity.sections;
   const chapters = sections.filter((item) => item.kind === "chapter");
   const milestones = sections.filter((item) => item.kind === "milestone");
@@ -123,7 +125,7 @@ export async function AboutPage() {
 
     {influences.length > 0 && <section id="influences" className="scroll-mt-28 mt-16">
       <h2 className="text-3xl font-semibold">Influences</h2>
-      <p className="ds-muted mt-3">Influence does not imply endorsement.</p>
+      <p className="ds-muted mt-3">{copy("about.influences_note")}</p>
       <ul className="mt-6 grid gap-4">{influences.map((item) => <li key={item.slug} className="ds-card">
         <h3 className="text-xl font-semibold">{item.name}</h3>
         {item.category && <p className="ds-muted text-sm">{item.category}</p>}

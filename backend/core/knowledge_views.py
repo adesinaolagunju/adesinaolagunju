@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .media_services import public_url
+from .article_services import public_author_name
 from .models import Album, Article, Category, GalleryEntry, Project, SiteProfile, SiteSettings
 from .portfolio_serializers import cover_payload
 from .seo_views import safe_url
@@ -25,7 +26,7 @@ class DiscoveryRecordSerializer(serializers.Serializer):
     updated = serializers.DateTimeField()
     # The public cover (articles, case studies) or photo (gallery) image, for sitemap image entries; null otherwise.
     image = serializers.URLField(allow_null=True)
-    # The article's author, as its page shows it (full name, else username); null for other kinds.
+    # The article's author, as its page shows it (the profile's display name for the owner); null for other kinds.
     author = serializers.CharField(allow_null=True)
 
 
@@ -69,7 +70,7 @@ class PublicDiscoveryView(APIView):
         records = []
         visible_entries = GalleryEntry.public.filter(profile=profile)
         for kind, query, prefix in (
-            ('article', Article.public.filter(profile=profile, noindex=False), '/insights/'),
+            ('article', Article.public.filter(profile=profile, noindex=False).select_related('author', 'profile'), '/insights/'),
             ('project', Project.public.filter(profile=profile), '/work/'),
             ('gallery', visible_entries, '/gallery/'),
             ('topic', Category.public.filter(profile=profile, pk__in=Article.public.filter(profile=profile).values('category_id')),
@@ -93,7 +94,7 @@ class PublicDiscoveryView(APIView):
                                 'summary': summary[:4000], 'url': url,
                                 'published': row.publish_at, 'updated': row.updated_at,
                                 'image': record_image(kind, row),
-                                'author': (row.author.get_full_name().strip() or row.author.username) if kind == 'article' else None})
+                                'author': public_author_name(row) if kind == 'article' else None})
         latest = max([profile.updated_at, settings_row.updated_at] + [record['updated'] for record in records])
         result = {'profile': DiscoveryProfileSerializer({'name': profile.display_name,
                   'headline': profile.headline, 'bio': profile.bio, 'url': urljoin(base, '/profile'),

@@ -4,6 +4,7 @@ import { getProfessional, type ProfessionalItem } from "@/lib/public-professiona
 import { readPublicOrUnavailable } from "@/lib/public-fetch";
 import { PublicUnavailable } from "@/components/public/public-states";
 import { ConsentVideo } from "./consent-video";
+import { getSiteCopy } from "@/lib/public-site";
 
 const STAGE_LABEL: Record<string, string> = { active: "Active", experiment: "Experiment", future: "Future" };
 
@@ -29,11 +30,12 @@ function Card({ item, stage }: { item: ProfessionalItem; stage?: boolean }) {
   </article>;
 }
 
+/** A group with nothing published is not rendered at all (R0): visitors never see an empty heading. */
 function Section({ id, title, items, stage = false }: { id: string; title: string; items: ProfessionalItem[]; stage?: boolean }) {
+  if (items.length === 0) return null;
   return <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-28 mt-14">
     <h2 id={`${id}-heading`} className="text-3xl font-semibold">{title}</h2>
-    {items.length === 0 ? <p className="ds-muted mt-4">Nothing published here yet.</p> :
-      <div className="professional-grid mt-6">{items.map((item) => <Card key={item.slug} item={item} stage={stage} />)}</div>}
+    <div className="professional-grid mt-6">{items.map((item) => <Card key={item.slug} item={item} stage={stage} />)}</div>
   </section>;
 }
 
@@ -43,17 +45,18 @@ export async function InitiativesPage() {
   const results = await Promise.all(kinds.map((kind) => readPublicOrUnavailable(getProfessional(kind))));
   if (results.some((result) => !result.ok && "unavailable" in result)) return <PublicUnavailable />;
   const [initiatives, programmes, teaching, speaking, media] = results.map((result) => (result.ok ? result.data : []));
-  const anything = [initiatives, programmes, teaching, speaking, media].some((items) => items.length);
+  const groups = [
+    { id: "initiatives", title: "Initiatives", items: initiatives, stage: true },
+    { id: "teaching", title: "Teaching", items: [...programmes, ...teaching], stage: false },
+    { id: "speaking", title: "Speaking", items: speaking, stage: false },
+    { id: "media", title: "Media appearances", items: media, stage: false },
+  ].filter((group) => group.items.length > 0);
   return <main id="main-content" tabIndex={-1} className="ds-container py-16 sm:py-24">
-    <h1 className="text-4xl font-semibold">Initiatives</h1>
-    <nav aria-label="Initiatives contents" className="mt-4 flex flex-wrap gap-4 text-sm">
-      <a className="ds-link" href="#initiatives">Initiatives</a><a className="ds-link" href="#teaching">Teaching</a>
-      <a className="ds-link" href="#speaking">Speaking</a><a className="ds-link" href="#media">Media</a>
-    </nav>
-    {!anything && <p className="ds-muted mt-6">No public content is available yet.</p>}
-    <Section id="initiatives" title="Initiatives" items={initiatives} stage />
-    <Section id="teaching" title="Teaching" items={[...programmes, ...teaching]} />
-    <Section id="speaking" title="Speaking" items={speaking} />
-    <Section id="media" title="Media appearances" items={media} />
+    <h1 className="text-4xl font-semibold">{(await getSiteCopy())("initiatives.title")}</h1>
+    {groups.length > 1 && <nav aria-label="Initiatives contents" className="mt-4 flex flex-wrap gap-4 text-sm">
+      {groups.map((group) => <a key={group.id} className="ds-link" href={`#${group.id}`}>{group.id === "media" ? "Media" : group.title}</a>)}
+    </nav>}
+    {groups.length === 0 && <p className="ds-muted mt-6">No public content is available yet.</p>}
+    {groups.map((group) => <Section key={group.id} {...group} />)}
   </main>;
 }

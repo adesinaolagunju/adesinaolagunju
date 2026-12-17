@@ -43,12 +43,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ nam
     resumeEnabled = career.ok && career.data.navigation.includes("resume");
   } catch { /* not listed */ }
   const origin = siteOrigin();
-  // pages.xml is exactly the indexable pages: home, the navigation the owner shows, and the résumé when enabled.
+  // pages.xml is exactly the indexable pages: home, the navigation the owner shows, the résumé when enabled and /links
+  // when switched on (phase R10).
   // Its lastmod is the latest change to the site (settings, profile or any record), from the backend.
   const pageUpdated = read.data.profile.updated;
   const entries: Entry[] = name === "pages.xml"
     ? ["/", ...NAVIGATION.filter((item) => navigation.includes(item.key)).map((item) => item.href),
-      ...(resumeEnabled ? ["/resume.pdf"] : [])]
+      ...(resumeEnabled ? ["/resume.pdf"] : []), ...(site.ok && site.data.features.links_page ? ["/links"] : [])]
       .map((path) => ({ url: canonical(path), updated: pageUpdated, image: null }))
     : read.data.records
       .filter((item) => RECORD_KINDS[name].includes(item.kind))

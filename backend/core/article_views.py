@@ -41,7 +41,7 @@ def visible_articles(profile):
 
 def public_article_queryset(profile):
     """Articles with public-only taxonomy and references fetched in fixed query counts."""
-    return visible_articles(profile).select_related('author', 'cover').prefetch_related(
+    return visible_articles(profile).select_related('author', 'cover', 'profile').prefetch_related(
         Prefetch('category', queryset=Category.public.all(), to_attr='public_category'),
         Prefetch('tags', queryset=Tag.public.order_by('position', 'id'), to_attr='public_tags'),
         Prefetch('references', queryset=Reference.public.order_by('position', 'id'), to_attr='public_references'),
@@ -201,7 +201,7 @@ class WritingArticleList(ProtectedView):
 
     def get(self, request):
         profile_id = request.query_params.get('profile', '')
-        queryset = Article.objects.select_related('category', 'author', 'cover').prefetch_related('tags').all()
+        queryset = Article.objects.select_related('category', 'author', 'cover', 'profile').prefetch_related('tags').all()
         if profile_id:
             queryset = queryset.filter(profile=validate_profile(profile_id))
         status = (request.query_params.get('status') or '').strip()
@@ -248,7 +248,7 @@ class WritingArticleList(ProtectedView):
 @extend_schema(exclude=True)
 class WritingArticleDetail(ProtectedView):
     def get(self, request, pk):
-        item = get_object_or_404(Article.objects.select_related('category', 'author'), pk=pk)
+        item = get_object_or_404(Article.objects.select_related('category', 'author', 'profile'), pk=pk)
         return private_response(AdminArticleSerializer(item).data)
 
     def patch(self, request, pk):
@@ -275,7 +275,7 @@ class WritingArticleDetail(ProtectedView):
 @extend_schema(exclude=True)
 class WritingArticlePreview(ProtectedView):
     def get(self, request, pk):
-        item = get_object_or_404(Article.objects.select_related('category', 'author', 'cover'), pk=pk)
+        item = get_object_or_404(Article.objects.select_related('category', 'author', 'cover', 'profile'), pk=pk)
         return private_response(AdminPreviewArticleSerializer(item).data, noindex=True)
 
     def post(self, request, pk):

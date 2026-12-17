@@ -8,6 +8,7 @@ import { getGalleryAlbums, getGalleryList } from "@/lib/public-gallery";
 import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
 import { portfolioMediaUrl } from "@/lib/portfolio";
 import { pageMetadata, publicName, routeDescription, canonical, ownerDisplayName, structuredOrigin } from "@/lib/seo";
+import { getSiteCopy } from "@/lib/public-site";
 
 export const instant = false;
 
@@ -31,8 +32,9 @@ export default async function Page() {
   // The album covers come from the album list (the gallery list carries names only). A failed read shows text links.
   const albums = optionalPublic(await readPublicOrUnavailable(getGalleryAlbums())) ?? [];
   const byslug = new Map(albums.map((album) => [album.slug, album]));
-  return <main id="main-content" tabIndex={-1} className="ds-container py-16">{collection && <JsonLd value={collection} />}<h1 className="text-4xl font-semibold">Gallery</h1>
-    <p className="ds-muted mt-3">Published photographs and their stories.</p>
+  const copy = await getSiteCopy();
+  return <main id="main-content" tabIndex={-1} className="ds-container py-16">{collection && <JsonLd value={collection} />}<h1 className="text-4xl font-semibold">{copy("gallery.title")}</h1>
+    <p className="ds-muted mt-3">{copy("gallery.intro")}</p>
     {data.albums.length > 0 && <nav aria-label="Albums" className="mt-6">
       <ul className="gallery-albums">
         {data.albums.map((album) => {

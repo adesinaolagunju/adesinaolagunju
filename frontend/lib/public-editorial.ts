@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { fetchPublic, isRecord, type Settled, isDeferred } from "@/lib/public-fetch";
 import { PUBLIC_TAGS } from "@/lib/public-tags";
+import { parsePrice, type ServicePrice } from "@/lib/price";
 
 export type EditorialItem = {
   name: string; slug: string; contribution: string; category: string; public_url: string;
@@ -23,7 +24,10 @@ export type PublicService = {
   name: string; slug: string; summary: string; category: string; public_url: string;
   enquiry_url: string; available: boolean; deliverables: string[]; technologies: string[];
   related_projects: { title: string; slug: string; cover: { url: string; alt: string; width: number; height: number } | null }[];
-  enquiry_type: "web_project" | "mobile_app" | "other";
+  /** The code of one of the owner's enquiry types (see the contact form). */
+  enquiry_type: string;
+  /** Phase R10: null unless "Service prices" is switched on and this service shows a price. */
+  price: ServicePrice | null;
 };
 
 export async function getServices(): Promise<Settled<PublicService[]>> {
@@ -38,5 +42,6 @@ export async function getServices(): Promise<Settled<PublicService[]>> {
     deliverables: Array.isArray(item.deliverables) ? item.deliverables : [],
     technologies: Array.isArray(item.technologies) ? item.technologies : [],
     related_projects: Array.isArray(item.related_projects) ? item.related_projects : [],
+    price: parsePrice(item.price),
   })) };
 }

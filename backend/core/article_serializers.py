@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from .article_services import safe_url
+from .article_services import public_author_name, safe_url
 from .career_serializers import PublicMediaSerializer
 from .models import Article, Category, MediaUsage, Reference, Tag
 from .portfolio_serializers import media_payload
@@ -99,7 +99,7 @@ class PublicArticleDetailSerializer(PublicArticleSummarySerializer):
 
     @extend_schema_field(serializers.CharField())
     def get_author(self, obj):
-        return obj.author.get_full_name().strip() or obj.author.username
+        return public_author_name(obj)
 
 
 class PublicArticlePageSerializer(serializers.Serializer):
@@ -216,7 +216,7 @@ class AdminPreviewArticleSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(serializers.CharField())
     def get_author(self, obj):
-        return obj.author.get_full_name().strip() or obj.author.username
+        return public_author_name(obj)
 
 
 class PreviewArticleInputSerializer(serializers.Serializer):

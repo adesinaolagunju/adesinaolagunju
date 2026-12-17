@@ -2,17 +2,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
 import { ConflictDialog } from "@/components/admin/ui/conflict-dialog";
 import { EditorShell, type EditorActions } from "@/components/admin/ui/editor-shell";
 import { BusyButton, ImageField, MoreOptions, Select, SlugField, TextArea, TextField, Toggle, useBusyAction } from "@/components/admin/ui/index";
 import { RichTextEditor, type AutosaveState } from "@/components/admin/rich-text-editor";
-import { useStudioToast } from "@/components/admin/studio-shell";
+import { goWithToast, useStudioToast } from "@/components/admin/studio-shell";
 import type { MediaAsset } from "@/components/admin/media-library";
 import { useUnsavedGuard } from "@/components/admin/ui/editor-shell";
 import { loadMediaIndex } from "@/components/admin/media/media-index";
-import { StudioError, studioRequest } from "@/lib/studio-client";
+import { StudioError, describeFieldErrors, studioRequest } from "@/lib/studio-client";
 import { toLocalDateTime, toUtcDateTime } from "@/lib/dates";
 import { emptyDocument, parseDocument, sanitizeDocument, type AdminArticle, type AdminArticleRevision, type AdminTaxonomy, type TiptapDocument } from "@/lib/writing";
 
@@ -53,7 +53,12 @@ function InsightsEditorBody({ id }: { id?: number }) {
   const router = useRouter();
   const [form, setForm] = useState<Form>(emptyForm());
   const [initial, setInitial] = useState("");
-  const [article, setArticle] = useState<AdminArticle | null>(null);
+  const [article, setArticleState] = useState<AdminArticle | null>(null);
+  /** The latest saved article, read when a queued save starts (state in a closure can be one save behind). */
+  const latest = useRef<AdminArticle | null>(null);
+  const setArticle = useCallback((next: AdminArticle | null) => { latest.current = next; setArticleState(next); }, []);
+  /** Saves run one after another, so autosave and Update never send the same revision at once. */
+  const queue = useRef<Promise<void>>(Promise.resolve());
   const [profileId, setProfileId] = useState<number | null>(null);
   const [topics, setTopics] = useState<AdminTaxonomy[]>([]);
   const [tagOptions, setTagOptions] = useState<AdminTaxonomy[]>([]);
@@ -109,7 +114,7 @@ function InsightsEditorBody({ id }: { id?: number }) {
     } catch (reason) {
       setFormError(reason instanceof Error ? reason.message : "Unable to load this article. Check your connection and retry.");
     }
-  }, [id]);
+  }, [id, setArticle]);
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
@@ -126,17 +131,25 @@ function InsightsEditorBody({ id }: { id?: number }) {
       body: document, body_schema_version: 1, cover_asset_id: form.cover_asset_id, meta_title: form.meta_title,
       meta_description: form.meta_description, canonical_url: form.canonical_url, noindex: form.noindex,
       featured: form.featured, private_note: form.private_note, status,
-      publish_at: status === "draft" ? null : toUtcDateTime(publishLocal, article?.publish_at ?? null),
+      publish_at: status === "draft" ? null : toUtcDateTime(publishLocal, latest.current?.publish_at ?? null),
       references: form.references.map((ref, index) => ({ label: ref.label, url: ref.url, position: index, kind: "link", note: "", is_public: true })),
-      ...(article ? { expected_revision: article.revision } : { profile: profileId }),
+      ...(latest.current ? { expected_revision: latest.current.revision } : { profile: profileId }),
     };
   }
 
   async function save(status: Status, publishLocal = form.publish_local, mode: "save" | "autosave" = "save") {
     if (busy) return;
+    if (mode === "save") setBusy(true);
+    const run = queue.current.then(() => saveNow(status, publishLocal, mode));
+    queue.current = run.catch(() => {});
+    return run;
+  }
+
+  async function saveNow(status: Status, publishLocal: string, mode: "save" | "autosave") {
+    const article = latest.current;
     let payload: Record<string, unknown>;
     try { payload = payloadFor(status, publishLocal); }
-    catch (reason) { setFormError(reason instanceof Error ? reason.message : "Unable to save."); return; }
+    catch (reason) { setFormError(reason instanceof Error ? reason.message : "Unable to save."); setBusy(false); return; }
     setBusy(mode === "save");
     setAutosave("saving");
     setFormError("");
@@ -170,7 +183,9 @@ function InsightsEditorBody({ id }: { id?: number }) {
       setConflict(false);
       if (mode === "save") {
         const message = status === "published" ? (result.publish_at && new Date(result.publish_at) > new Date() ? "Scheduled." : "Published.") : status === "draft" ? "Draft saved." : "Saved.";
-        toast(message);
+        // A save by the owner (draft, publish, unpublish) returns to the list, where the message shows;
+        // autosave stays on the page.
+        goWithToast("/admin/insights", message);
       }
     } catch (reason) {
       if (reason instanceof StudioError && reason.status === 409) {
@@ -214,18 +229,38 @@ function InsightsEditorBody({ id }: { id?: number }) {
     });
   }
 
+  /** Add one or more tags typed as "a, b, c". Each becomes its own tag; existing names are ticked, not created again. */
   async function addTag() {
-    const name = newTag.trim();
-    if (!name || !profileId) return;
+    if (!profileId) return;
+    const seen = new Set<string>();
+    const names = newTag.split(",").map((part) => part.split(/\s+/).filter(Boolean).join(" ")).filter((name) => {
+      const key = name.toLowerCase();
+      if (!name || seen.has(key)) return false;
+      seen.add(key); return true;
+    });
+    if (!names.length) return;
     await jobs.run("add-tag", async () => {
-      try {
-        const created = await studioRequest<AdminTaxonomy>("/api/studio/writing-tags", "POST", { profile: profileId, name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""), status: "published", publish_at: null });
-        setTagOptions((current) => [...current, created]);
-        set("tags", [...form.tags, created.id]);
-        setNewTag("");
-      } catch (reason) {
-        setFormError(reason instanceof Error ? reason.message : "Unable to create this tag.");
+      const ticked: number[] = [];
+      const added: AdminTaxonomy[] = [];
+      const failed: string[] = [];
+      let problem = "";
+      for (const name of names) {
+        const existing = [...tagOptions, ...added].find((tag) => tag.name.toLowerCase() === name.toLowerCase());
+        if (existing) { ticked.push(existing.id); continue; }
+        if (name.length > 60) { failed.push(name); problem = "A tag can be at most 60 characters."; continue; }
+        try {
+          const created = await studioRequest<AdminTaxonomy>("/api/studio/writing-tags", "POST", { profile: profileId, name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 110) || "tag", status: "published", publish_at: null });
+          added.push(created); ticked.push(created.id);
+        } catch (reason) {
+          failed.push(name);
+          problem = reason instanceof StudioError && reason.fields ? describeFieldErrors(reason.fields) : reason instanceof Error ? reason.message : "Unable to create this tag.";
+        }
       }
+      if (added.length) setTagOptions((current) => [...current, ...added]);
+      if (ticked.length) setForm((current) => ({ ...current, tags: [...new Set([...current.tags, ...ticked])] }));
+      // Tags that could not be saved stay in the box so they can be fixed and added again.
+      setNewTag(failed.join(", "));
+      setFormError(failed.length ? `Not added: ${failed.join(", ")}. ${problem}` : "");
     });
   }
 
@@ -303,8 +338,10 @@ function InsightsEditorBody({ id }: { id?: number }) {
             <input type="checkbox" checked={form.tags.includes(tag.id)} onChange={(event) => set("tags", event.target.checked ? [...form.tags, tag.id] : form.tags.filter((value) => value !== tag.id))} />
             {tag.name}</label>)}</div>
           <div className="flex flex-wrap items-end gap-2">
-            <TextField label="New tag" value={newTag} onChange={(event) => setNewTag(event.target.value)} maxLength={60} />
-            <BusyButton className="ds-button ds-button-secondary" onClick={() => void addTag()} disabled={!newTag.trim() || jobs.busy} busy={jobs.pending === "add-tag"} busyText="Adding tag…">Add tag</BusyButton>
+            <div className="min-w-60 flex-1"><TextField label="New tags" hint="Separate several with commas, e.g. Django, APIs, Testing." value={newTag} maxLength={2000}
+              onChange={(event) => setNewTag(event.target.value)}
+              onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void addTag(); } }} /></div>
+            <BusyButton className="ds-button ds-button-secondary" onClick={() => void addTag()} disabled={!newTag.replace(/[,\s]/g, "") || jobs.busy} busy={jobs.pending === "add-tag"} busyText="Adding tags…">Add tags</BusyButton>
           </div>
         </fieldset>
         <div className="grid gap-2">

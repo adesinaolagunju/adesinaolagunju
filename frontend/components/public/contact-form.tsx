@@ -2,20 +2,22 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 
-export const ENQUIRY_TYPES: { value: string; label: string }[] = [
-  { value: "web_project", label: "Web project" }, { value: "mobile_app", label: "Mobile app" },
-  { value: "job", label: "Job" }, { value: "collaboration", label: "Collaboration" },
-  { value: "teaching_speaking", label: "Teaching or speaking" }, { value: "other", label: "Other" },
+export type EnquiryType = { value: string; label: string };
+/** Used when the site data has no list (an older backend). The owner adds more types in the Studio. */
+export const ENQUIRY_TYPES: EnquiryType[] = [
+  { value: "collaboration", label: "Collaboration" }, { value: "job", label: "Job" }, { value: "mobile_app", label: "Mobile app" },
+  { value: "teaching_speaking", label: "Teaching or speaking" }, { value: "web_project", label: "Web project" }, { value: "other", label: "Other" },
 ];
 
 /** The enquiry type named in ?type= (read in the browser, so the page itself stays static). */
-export function enquiryFromQuery(value: string | null): string {
-  return ENQUIRY_TYPES.some((item) => item.value === value) ? String(value) : "other";
+export function enquiryFromQuery(value: string | null, types: readonly EnquiryType[] = ENQUIRY_TYPES): string {
+  return types.some((item) => item.value === value) ? String(value) : "other";
 }
 
-export function ContactForm() {
+export function ContactForm({ types = ENQUIRY_TYPES }: { types?: readonly EnquiryType[] }) {
+  const options = types.length ? types : ENQUIRY_TYPES;
   const params = useSearchParams();
-  const initialType = enquiryFromQuery(params.get("type"));
+  const initialType = enquiryFromQuery(params.get("type"), options);
   const key = useRef<string | null>(null);
   const [state, setState] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [error, setError] = useState("");
@@ -42,7 +44,7 @@ export function ContactForm() {
     <label className="ds-label">Name<input className="ds-input" name="name" autoComplete="name" maxLength={120} required /></label>
     <label className="ds-label">Email<input className="ds-input" name="email" type="email" autoComplete="email" maxLength={254} required /></label>
     <label className="ds-label">Enquiry type<select className="ds-input" name="enquiry_type" defaultValue={initialType}>
-      {ENQUIRY_TYPES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+      {options.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
     <label className="ds-label">Subject<input className="ds-input" name="subject" maxLength={180} required /></label>
     <label className="ds-label">Message<textarea className="ds-input" name="message" rows={7} minLength={10} maxLength={5000} required /></label>
     <div className="contact-honeypot" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>

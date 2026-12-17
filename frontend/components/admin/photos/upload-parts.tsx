@@ -44,12 +44,19 @@ export function DropZone({ onFiles, disabled = false }: { onFiles: (files: File[
 export function ReviewCard({ file, error, children, more, onRemove, index }: {
   file: File; error?: string; children: ReactNode; more?: ReactNode; onRemove: () => void; index: number;
 }) {
-  // A local preview of the file. Created once per card and released when the card leaves the batch.
-  const [url] = useState(() => URL.createObjectURL(file));
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  // A local preview of the file, released when the card leaves the batch. It is made inside the effect: made once
+  // in state, React's development double mount released it on the first cleanup and the preview showed broken.
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    const made = URL.createObjectURL(file);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the URL is an external resource tied to this effect
+    setUrl(made);
+    return () => URL.revokeObjectURL(made);
+  }, [file]);
   return <article aria-label={`Photo ${index + 1}: ${file.name}`} className="ds-card grid gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
     <div className="grid gap-2">
-      <Image src={url} alt="" width={160} height={144} unoptimized className="h-36 w-full rounded object-cover" />
+      {url ? <Image src={url} alt="" width={160} height={144} unoptimized className="h-36 w-full rounded object-cover" />
+        : <div aria-hidden="true" className="h-36 w-full rounded bg-[color:var(--border)] opacity-30" />}
       <p className="ds-muted break-all text-xs">{file.name}</p>
       <button type="button" className="ds-link justify-self-start text-sm" onClick={onRemove}>Remove from this batch<span className="sr-only"> {file.name}</span></button>
     </div>

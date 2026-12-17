@@ -27,6 +27,8 @@ describe("public revalidation", () => {
     expect(tagsForWrite("/api/v1/admin/career/experiences/1")).toEqual([PUBLIC_TAGS.career]);
     expect(tagsForWrite("/api/v1/admin/professional/teaching/1")).toEqual([PUBLIC_TAGS.professional]);
     expect(tagsForWrite("/api/v1/admin/editorial/services/1")).toEqual([PUBLIC_TAGS.editorial]);
+    // A new enquiry type changes the contact form, which reads it from the site data.
+    expect(tagsForWrite("/api/v1/admin/editorial/enquiry-types")).toEqual([PUBLIC_TAGS.site, PUBLIC_TAGS.editorial]);
   });
 
   it("does not expire anything for owner-only data, and expires everything for unknown writes", () => {

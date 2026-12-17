@@ -46,7 +46,8 @@ test("create a case study with two sections and one new technology, publish it, 
 
   // Publishing returns to the Work list, where the new case study is listed.
   await expect(page).toHaveURL(/\/admin\/work$/);
-  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  // The row has the title link and an "Edit <title>" button link; match the title link only.
+  await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   await page.goto(`/work/${slug}`);
   await expect(page.getByRole("heading", { name: title }).first()).toBeVisible();

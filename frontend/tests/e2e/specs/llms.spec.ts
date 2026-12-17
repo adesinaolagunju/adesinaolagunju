@@ -22,7 +22,11 @@ test("llms-full.txt carries the content with URL lines, no drafts, scheduled or 
   expect(text).toMatch(/^## About$/m);
   expect(text).toMatch(/^URL: http:\/\/127\.0\.0\.1:14200\/about$/m);
   expect(text).not.toContain("Scheduled fixture article");
-  expect(text).not.toContain("Private image fixture article");
+  // Private content never appears: a private identity chapter, its body, and owner-only notes. (A published article
+  // whose cover image is private is still public; only the image is withheld, so its title may appear. The earlier
+  // check for that title only passed when another spec had unpublished the article first.)
+  expect(text).toContain("Fixture chapter");
+  for (const secret of ["PRIVATE CHAPTER", "SECRET IDENTITY BODY", "PRIVATE FIXTURE NOTE"]) expect(text).not.toContain(secret);
   expect(text).not.toMatch(/\bdraft\b/i);
 });
 

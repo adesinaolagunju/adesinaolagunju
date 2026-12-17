@@ -112,3 +112,85 @@ class PublicProfileQueryBudgetTests(TestCase):
         self.assertEqual(data['count'], 20)
         self.assertEqual(data['results'][0]['settings']['show_resume'], True)
         self.assertEqual(len(data['results'][0]['social_links']), 1)
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'], CLOUDINARY_CLOUD_NAME='fixture')
+class PublicCareerQueryBudgetTests(TestCase):
+    """R0: the career endpoint loaded organisations, skills and media per item (140 queries on real data)."""
+
+    def setUp(self):
+        from core.models import CareerOrganization, Credential, Education, Experience, MediaUsage, Skill, SkillGroup
+        self.models = (CareerOrganization, Credential, Education, Experience, MediaUsage, Skill, SkillGroup)
+        self.owner = get_user_model().objects.create_superuser(username='career-perf', password='fixture')
+        self.pub = {'status': 'published', 'publish_at': timezone.now() - timedelta(days=1)}
+        self.profile = create_profile(actor=self.owner, slug='career-perf', display_name='Fixture', headline='',
+                                      bio='Fixture biography', **self.pub)
+        publish_site_settings(owner=self.owner, profile=self.profile, **self.pub)
+        _org, _cred, _edu, _exp, _usage, Skill, SkillGroup = self.models
+        self.group = SkillGroup.objects.create(owner=self.owner, profile=self.profile, name='Group', slug='group',
+                                               **self.pub)
+        self.hidden_group = SkillGroup.objects.create(owner=self.owner, profile=self.profile, name='Hidden group',
+                                                      slug='hidden-group')
+        self.skills = [Skill.objects.create(owner=self.owner, profile=self.profile, group=self.group,
+                                            name=name, slug=name.lower(), **self.pub) for name in ('beta', 'Alpha')]
+        self.private_skill = Skill.objects.create(owner=self.owner, profile=self.profile, group=self.group,
+                                                  name='Private', slug='private')
+        Skill.objects.create(owner=self.owner, profile=self.profile, group=self.hidden_group, name='In hidden',
+                             slug='in-hidden', **self.pub)
+        self.counter = 0
+
+    def asset(self, visibility='public'):
+        self.counter += 1
+        return MediaAsset.objects.create(owner=self.owner, public_id='personal-brand/media/' + f'{self.counter:032x}',
+            width=10, height=10, format='png', size=100, alt='Fixture', visibility=visibility,
+            checksum=f'{self.counter:064x}', upload_status='ready', resource_type='image')
+
+    def add_items(self, count):
+        CareerOrganization, Credential, Education, Experience, MediaUsage, _skill, _group = self.models
+        for index in range(count):
+            n = self.counter + index
+            public_org = CareerOrganization.objects.create(owner=self.owner, profile=self.profile, name=f'Org {n}',
+                                                           slug=f'org-{n}', **self.pub)
+            private_org = CareerOrganization.objects.create(owner=self.owner, profile=self.profile,
+                                                            name=f'Private org {n}', slug=f'private-org-{n}')
+            job = Experience.objects.create(owner=self.owner, profile=self.profile, organization=public_org,
+                role=f'Role {n}', slug=f'role-{n}', start_precision='year', start_year=2020, **self.pub)
+            job.skills.set([*self.skills, self.private_skill])
+            Education.objects.create(owner=self.owner, profile=self.profile, organization=private_org,
+                organization_name=f'Fallback {n}', degree='BSc', slug=f'edu-{n}', **self.pub)
+            credential = Credential.objects.create(owner=self.owner, profile=self.profile, organization=public_org,
+                title=f'Cert {n}', slug=f'cert-{n}', issued_precision='year', issued_year=2024, **self.pub)
+            credential.skills.set(self.skills)
+            MediaUsage.objects.create(asset=self.asset(), content_type='core.credential', object_id=credential.pk,
+                                      role='certificate')
+            MediaUsage.objects.create(asset=self.asset('private'), content_type='core.experience', object_id=job.pk,
+                                      role='evidence')
+
+    def fetch(self):
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get('/api/v1/public/career/career-perf')
+        self.assertEqual(response.status_code, 200, response.content)
+        return len(queries), response.json()
+
+    def test_query_count_is_bounded_and_does_not_grow_with_items(self):
+        self.add_items(2)
+        small, _ = self.fetch()
+        self.add_items(10)
+        large, data = self.fetch()
+        self.assertLessEqual(large, 15, f'career used {large} queries')
+        self.assertEqual(small, large, 'query count must not depend on the number of items')
+        self.assertEqual(len(data['experiences']), 12)
+
+    def test_visibility_rules_are_unchanged(self):
+        self.add_items(1)
+        _count, data = self.fetch()
+        job = data['experiences'][0]
+        self.assertEqual(job['organization'], 'Org 0')
+        self.assertEqual([skill['name'] for skill in job['skills']], ['Alpha', 'beta'])  # sorted, private skill hidden
+        self.assertIsNone(job['media'])  # private asset is never exposed
+        self.assertEqual(data['education'][0]['organization'], 'Fallback 0')  # unpublished organisation falls back
+        credential = data['credentials'][0]
+        self.assertTrue(credential['media']['url'].startswith('https://res.cloudinary.com/fixture/'))
+        self.assertEqual([group['slug'] for group in data['skill_groups']], ['group'])
+        self.assertEqual([skill['slug'] for skill in data['skill_groups'][0]['skills']], ['alpha', 'beta'])
+        self.assertIn('skills', data['navigation'])

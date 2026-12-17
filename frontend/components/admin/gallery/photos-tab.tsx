@@ -117,8 +117,10 @@ function PhotosBody() {
         body.set("caption", draft.caption);
         body.set("visibility", "public");
         const uploaded = await fetch("/api/media", { method: "POST", headers: { "X-CSRF-Token": token }, body });
-        if (!uploaded.ok) throw new Error((await uploaded.json().catch(() => ({}))).error ?? "Upload failed. Retry this photo.");
-        const asset = (await uploaded.json()) as MediaAsset;
+        const answer = await uploaded.json().catch(() => ({}));
+        // The same image is already in the media library (e.g. an earlier attempt): reuse it instead of failing.
+        const asset = (uploaded.status === 409 && answer?.existing ? answer.existing : answer) as MediaAsset;
+        if (!uploaded.ok && !(uploaded.status === 409 && answer?.existing)) throw new Error(answer?.error ?? "Upload failed. Retry this photo.");
         const base = photoBaseText(draft.caption, draft.alt.trim());
         const title = truncateAtWord(base, 120);
         const slug = photoSlug(base, taken);

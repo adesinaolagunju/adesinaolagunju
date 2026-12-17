@@ -16,7 +16,7 @@ from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
 from .auth_views import ProtectedView
-from .models import ContactMessage
+from .models import ContactMessage, EnquiryType, enquiry_label
 
 
 class ContactThrottle(SimpleRateThrottle):
@@ -33,11 +33,16 @@ class ContactInputSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=120)
     email = serializers.EmailField(max_length=254)
     subject = serializers.CharField(max_length=180)
-    enquiry_type = serializers.ChoiceField(choices=ContactMessage.EnquiryType.choices,
-                                           default=ContactMessage.EnquiryType.OTHER)
+    # One of the enquiry types the owner set up in the Studio.
+    enquiry_type = serializers.SlugField(max_length=60, default=EnquiryType.OTHER)
     message = serializers.CharField(min_length=10, max_length=5000)
     consent = serializers.BooleanField()
     website = serializers.CharField(required=False, allow_blank=True, max_length=200, write_only=True)
+
+    def validate_enquiry_type(self, value):
+        if not EnquiryType.objects.filter(code=value).exists():
+            raise ValidationError('Choose an enquiry type from the list.')
+        return value
 
     def validate(self, attrs):
         if not attrs.get('consent'):
@@ -81,7 +86,7 @@ def notify(message_id):
             raise ValueError('Provider not configured')
         validate_email(sender)
         validate_email(receiver)
-        label = ContactMessage.EnquiryType(item.enquiry_type).label
+        label = enquiry_label(item.enquiry_type)
         payload = {'from': sender, 'to': [receiver], 'reply_to': item.email,
                    'subject': f'[{label}] New enquiry from {item.name}',
                    'text': f'Name: {item.name}\nEmail: {item.email}\n\n{item.message}'}

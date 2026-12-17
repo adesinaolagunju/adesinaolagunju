@@ -21,6 +21,7 @@ from .delete_services import delete_permanently, permanent_requested
 from .errors import Conflict
 from .media_views import MediaSerializer
 from .media_services import public_url
+from .models import enquiry_types
 from .models import (Article, ContentAudit, Credential, Education, Experience, IdentitySection, MediaAsset, MediaUsage,
                      ProfileSlug, Project, SiteProfile, SiteSettings, Skill, SkillGroup, SocialLink)
 from .serializers import ProfilePreviewSerializer, ProfileUpdateSerializer, PublicProfileSerializer, PublicSiteIdentitySerializer
@@ -102,7 +103,20 @@ def site_navigation(profile, settings):
     if initiatives_present:
         navigation.append('initiatives')
     navigation.append('contact')
+    # Phase R6: simple pages the owner has switched on.
+    from .models import SitePage
+    navigation.extend(SitePage.objects.filter(profile=profile, enabled=True).order_by('kind').values_list('kind', flat=True))
     return navigation
+
+
+from .features import features_for  # noqa: E402  (no circular import: features imports models lazily)
+
+
+def public_copy_for(profile):
+    from . import site_text
+    from .models import SiteText
+    stored = SiteText.objects.filter(profile=profile).values_list('values', flat=True).first()
+    return site_text.public_overrides(stored)
 
 
 class PublicSiteIdentityView(APIView):
@@ -134,6 +148,8 @@ class PublicSiteIdentityView(APIView):
                 continue
             social_links.append(link)
         navigation = site_navigation(profile, settings)
+        from .chrome_views import public_chrome_for  # local: chrome_views imports this module
+        chrome = public_chrome_for(profile, settings, navigation)
         contact_email = settings.contact_email if settings.show_contact_email and settings.contact_email else ''
         whatsapp = settings.whatsapp_number if settings.show_whatsapp and settings.whatsapp_number else ''
         location = settings.location if settings.show_location and settings.location else ''
@@ -142,46 +158,76 @@ class PublicSiteIdentityView(APIView):
             'show_social_links': settings.show_social_links, 'show_resume': settings.show_resume, 'media': media,
             'navigation': navigation, 'social_links': social_links,
             'contact': {'email': contact_email, 'whatsapp': whatsapp, 'location': location},
+            # The contact form's Enquiry type list (the owner adds types from the Studio).
+            'enquiry_types': enquiry_types(),
+            # Phase R4: the resolved menu, header button, availability and footer settings.
+            'chrome': chrome,
+            # Phase R6: the owner's wording overrides (an absent key means the default wording).
+            'copy': public_copy_for(profile),
+            # Phase R10: which optional sections are switched on.
+            'features': features_for(profile),
         }).data)
         response['Cache-Control'] = 'no-store'
         return response
 
 
+SOCIAL_FLAGS = ('show_in_footer', 'show_on_contact', 'show_in_hero', 'show_in_header', 'is_primary')
+
+
+def resolve_social_url(attrs, current=None):
+    """Phase R2: build the URL from a handle when no URL is given, and check the URL belongs to the platform."""
+    from .social_platforms import PLATFORMS, url_error, url_from_handle
+    platform = attrs.get('platform', current.platform if current else 'website')
+    if platform not in PLATFORMS:
+        raise ValidationError({'platform': ['Choose a listed platform.']})
+    url = (attrs.get('url') or '').strip()
+    handle = (attrs.get('handle') or '').strip().lstrip('@')
+    if 'handle' in attrs:
+        attrs['handle'] = handle
+    if not url and handle:
+        url, error = url_from_handle(platform, handle)
+        if error:
+            raise ValidationError({'handle': [error]})
+        attrs['url'] = url
+    if not url and not (current and 'url' not in attrs):
+        raise ValidationError({'url': ['Enter the profile address or a handle.']})
+    checked = url or (current.url if current else '')
+    message = url_error(platform, checked)
+    if message:
+        raise ValidationError({'url': [message]})
+    return attrs
+
+
 class SocialLinkAdminSerializer(serializers.ModelSerializer):
+    url = serializers.CharField(max_length=500, required=False, allow_blank=True)
+    label = serializers.CharField(max_length=80, required=False, allow_blank=True, default='')
+
     class Meta:
         model = SocialLink
-        fields = ('id', 'profile', 'slug', 'label', 'url', 'position', 'status', 'publish_at', 'revision')
+        fields = ('id', 'profile', 'slug', 'platform', 'handle', 'label', 'url', 'position', 'status', 'publish_at',
+                  'revision', *SOCIAL_FLAGS)
         read_only_fields = ('id', 'revision')
 
-    def validate_url(self, value):
-        from urllib.parse import urlsplit
-        try:
-            parsed = urlsplit(value)
-        except ValueError:
-            raise serializers.ValidationError('Enter a valid URL.')
-        if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password:
-            raise serializers.ValidationError('Enter a valid http or https URL.')
-        return value
+    def validate(self, attrs):
+        return resolve_social_url(attrs)
 
 
 class SocialLinkWriteSerializer(serializers.Serializer):
+    """PATCH. Fields added in R2 are optional: when absent they keep their stored value."""
     expected_revision = serializers.IntegerField(min_value=1)
     slug = serializers.SlugField(max_length=120)
-    label = serializers.CharField(max_length=80)
-    url = serializers.URLField(max_length=500)
+    label = serializers.CharField(max_length=80, allow_blank=True)
+    url = serializers.CharField(max_length=500, allow_blank=True)
     position = serializers.IntegerField(min_value=0, required=False, default=0)
     status = serializers.ChoiceField(choices=SocialLink.Status.choices)
     publish_at = serializers.DateTimeField(allow_null=True)
-
-    def validate_url(self, value):
-        from urllib.parse import urlsplit
-        try:
-            parsed = urlsplit(value)
-        except ValueError:
-            raise serializers.ValidationError('Enter a valid URL.')
-        if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password:
-            raise serializers.ValidationError('Enter a valid http or https URL.')
-        return value
+    platform = serializers.ChoiceField(choices=SocialLink._meta.get_field('platform').choices, required=False)
+    handle = serializers.CharField(max_length=120, allow_blank=True, required=False)
+    show_in_footer = serializers.BooleanField(required=False)
+    show_on_contact = serializers.BooleanField(required=False)
+    show_in_hero = serializers.BooleanField(required=False)
+    show_in_header = serializers.BooleanField(required=False)
+    is_primary = serializers.BooleanField(required=False)
 
 
 @extend_schema(exclude=True)
@@ -191,7 +237,8 @@ class SocialLinkAdminList(ProtectedView):
         if not profile_id.isdigit() or len(profile_id) > 10:
             raise ValidationError('A valid profile is required.')
         items = SocialLink.objects.filter(profile_id=profile_id).order_by('position', 'id')[:500]
-        response = Response({'results': SocialLinkAdminSerializer(items, many=True).data})
+        from .social_platforms import catalogue
+        response = Response({'results': SocialLinkAdminSerializer(items, many=True).data, 'platforms': catalogue()})
         response['Cache-Control'] = 'private, no-store'
         return response
 
@@ -221,6 +268,12 @@ class SocialLinkAdminDetail(ProtectedView):
         serializer.is_valid(raise_exception=True)
         values = dict(serializer.validated_data)
         revision = values.pop('expected_revision')
+        current = SocialLink.objects.filter(pk=pk).first()
+        if current is None:
+            raise Http404
+        values = resolve_social_url(values, current)
+        if not values.get('url'):
+            values.pop('url', None)
         try:
             item = update_related(model=SocialLink, content_id=pk, expected_revision=revision, actor=request.user, changes=values)
         except SocialLink.DoesNotExist:

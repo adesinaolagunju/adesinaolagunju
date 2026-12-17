@@ -2,6 +2,11 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularJSONAPIView
 
 from .views import LiveView, ReadyView
+from .theme_views import PublicThemeView, ThemeAdminView, ThemePreviewView
+from .chrome_views import SiteChromeAdminView
+from .home_layout_views import HomeLayoutAdminView
+from .site_text_views import PublicSitePageView, SitePagesAdminView, SiteTextAdminView
+from .features_views import PublicExtrasView, PublicLinksView, PublicTestimonialView, SiteFeaturesAdminView
 from .auth_views import (LoginView, LogoutView, MeView, RefreshView, RevokeAllView, SecurityOverviewView,
                          SessionRevokeView, TwoFactorDisableView, TwoFactorEnableView,
                          TwoFactorRecoveryCodesView, TwoFactorSetupView)
@@ -14,7 +19,7 @@ from .knowledge_views import PublicDiscoveryView
 from .attention_views import AttentionView
 from .contact_views import ContactSubmitView, ContactInboxView, ContactInboxDetailView, ContactRetryView
 from .professional_views import PublicProfessionalList, ProfessionalAdminList, ProfessionalAdminDetail
-from .influences_views import PublicInfluenceView, PublicServiceView, EditorialAdminList, EditorialAdminDetail
+from .influences_views import PublicInfluenceView, PublicServiceView, EditorialAdminList, EditorialAdminDetail, EnquiryTypeAdminList
 from .gallery_views import (PublicAlbumDetailView, PublicAlbumListView, PublicGalleryView, PublicGalleryDetailView, GalleryAdminEntries, GalleryAdminEntry,
                             GalleryAdminTaxonomy, GalleryAdminTaxonomyDetail, GalleryAdminBatch)
 from .identity_views import IdentityAdminDetail, IdentityAdminList, IdentityPortraitView, IdentityReorderView, IdentitySettingsView, PublicIdentityView
@@ -37,6 +42,8 @@ public_patterns = ([
     path('profiles', ProfileList.as_view(), name='profile-list'),
     path('profiles/<slug:slug>', ProfileDetail.as_view(), name='profile-detail'),
     path('site-settings/<slug:slug>', PublicSiteIdentityView.as_view(), name='site-identity'),
+    path('theme/<slug:slug>', PublicThemeView.as_view(), name='theme'),
+    path('pages/<slug:slug>/<str:kind>', PublicSitePageView.as_view(), name='site-page'),
     path('identity/<slug:slug>', PublicIdentityView.as_view(), name='identity'),
     path('career/<slug:slug>', PublicCareerView.as_view(), name='career'),
     path('resume/<slug:slug>', PublicResumeView.as_view(), name='resume'),
@@ -55,6 +62,9 @@ public_patterns = ([
     path('professional/<str:kind>', PublicProfessionalList.as_view(), name='professional-list'),
     path('influences', PublicInfluenceView.as_view(), name='influences'),
     path('services', PublicServiceView.as_view(), name='services'),
+    path('testimonials', PublicTestimonialView.as_view(), name='testimonials'),
+    path('extras', PublicExtrasView.as_view(), name='extras'),
+    path('links/<slug:slug>', PublicLinksView.as_view(), name='links'),
     path('homepage', PublicHomepageView.as_view(), name='homepage'),
     path('search', PublicSearchView.as_view(), name='search'),
     path('structured-identity/<slug:slug>', PublicStructuredIdentityView.as_view(), name='structured-identity'),
@@ -88,6 +98,13 @@ admin_patterns = ([
     path('identity', IdentityAdminList.as_view(), name='identity-list'),
     path('identity/reorder', IdentityReorderView.as_view(), name='identity-reorder'),
     path('identity/<int:pk>', IdentityAdminDetail.as_view(), name='identity-detail'),
+    path('theme', ThemeAdminView.as_view(), name='theme-admin'),
+    path('theme/preview', ThemePreviewView.as_view(), name='theme-preview'),
+    path('site-chrome', SiteChromeAdminView.as_view(), name='site-chrome'),
+    path('home-layout', HomeLayoutAdminView.as_view(), name='home-layout'),
+    path('site-text', SiteTextAdminView.as_view(), name='site-text'),
+    path('site-pages', SitePagesAdminView.as_view(), name='site-pages'),
+    path('site-features', SiteFeaturesAdminView.as_view(), name='site-features'),
     path('social-links', SocialLinkAdminList.as_view(), name='social-link-list'),
     path('social-links/<int:pk>', SocialLinkAdminDetail.as_view(), name='social-link-detail'),
     path('media', MediaListView.as_view(), name='media-list'),
@@ -104,6 +121,7 @@ admin_patterns = ([
     path('gallery/batch/<str:action>', GalleryAdminBatch.as_view(), name='gallery-batch'),
     path('professional/<str:kind>', ProfessionalAdminList.as_view(), name='professional-list'),
     path('professional/<str:kind>/<int:pk>', ProfessionalAdminDetail.as_view(), name='professional-detail'),
+    path('editorial/enquiry-types', EnquiryTypeAdminList.as_view(), name='enquiry-types'),
     path('editorial/<str:kind>', EditorialAdminList.as_view(), name='editorial-list'),
     path('editorial/<str:kind>/<int:pk>', EditorialAdminDetail.as_view(), name='editorial-detail'),
     path('career/credentials/import', CareerCredentialImportView.as_view(), name='career-import'),

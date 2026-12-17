@@ -62,7 +62,19 @@ export async function studioRequest<T>(path: string, method: "GET" | "POST" | "P
   }
 }
 
-async function runStudioRequest<T>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: object): Promise<T> {
+// Each CSRF token fetch replaces the `admin_csrf` cookie, so two writes in flight at once could invalidate each other's
+// token (the second token overwrites the first before the first request is checked) and fail with 403. Writes therefore
+// run one at a time: fetch a token, send, then let the next write start. Reads are not queued.
+let writeQueue: Promise<unknown> = Promise.resolve();
+
+function runStudioRequest<T>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: object): Promise<T> {
+  if (method === "GET") return sendStudioRequest<T>(path, method, body);
+  const run = writeQueue.then(() => sendStudioRequest<T>(path, method, body));
+  writeQueue = run.catch(() => undefined);
+  return run;
+}
+
+async function sendStudioRequest<T>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: object): Promise<T> {
   async function send() {
     const headers: Record<string, string> = {};
     if (method !== "GET") {

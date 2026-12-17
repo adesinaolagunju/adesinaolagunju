@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { NavigationKey } from "@/lib/public-site";
+import type { NavLink } from "@/lib/site-chrome";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/insights" }));
 vi.mock("next/link", () => ({
@@ -11,11 +11,9 @@ vi.mock("next/link", () => ({
 
 import { Navigation } from "@/components/public/navigation";
 
-const items: { key: NavigationKey; label: string; href: string }[] = [
-  { key: "about", label: "About", href: "/about" },
-  { key: "insights", label: "Insights", href: "/insights" },
-  { key: "contact", label: "Contact", href: "/contact" },
-];
+const link = (key: string, label: string, href: string, extra: Partial<NavLink> = {}): NavLink =>
+  ({ key, label, href, external: !href.startsWith("/"), new_tab: false, ...extra });
+const items: NavLink[] = [link("about", "About", "/about"), link("insights", "Insights", "/insights"), link("contact", "Contact", "/contact")];
 
 describe("Navigation", () => {
   it("marks only the active route for assistive technology", () => {
@@ -41,5 +39,38 @@ describe("Navigation", () => {
   it("renders nothing when navigation is unconfigured", () => {
     const { container } = render(<Navigation items={[]} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("puts overflow links behind More and closes the panel on Escape (R4)", async () => {
+    const user = userEvent.setup();
+    render(<Navigation items={items} more={[link("gallery", "Gallery", "/gallery"), link("custom", "Newsletter", "https://example.org/n", { new_tab: true })]} />);
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    const more = within(nav).getByRole("button", { name: "More" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    await user.click(more);
+    expect(more).toHaveAttribute("aria-expanded", "true");
+    expect(within(nav).getByRole("link", { name: "Gallery" })).toHaveAttribute("href", "/gallery");
+    const external = within(nav).getByRole("link", { name: "Newsletter (opens in a new tab)" });
+    expect(external).toHaveAttribute("target", "_blank");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(within(nav).queryByRole("link", { name: "Gallery" })).toBeNull();
+    expect(more).toHaveFocus();
+  });
+
+  it("shows the extras (header button, social icons) inside the mobile sheet", async () => {
+    const user = userEvent.setup();
+    render(<Navigation items={items} sheetExtras={<a href="/contact">Talk to me</a>} />);
+    await user.click(screen.getByRole("button", { name: "Menu" }));
+    expect(within(screen.getByRole("dialog", { name: "Site menu" })).getByRole("link", { name: "Talk to me" })).toBeTruthy();
+  });
+
+  it("has a visible Close menu button inside the sheet that returns focus to Menu", async () => {
+    const user = userEvent.setup();
+    render(<Navigation items={items} />);
+    const menu = screen.getByRole("button", { name: "Menu" });
+    await user.click(menu);
+    await user.click(within(screen.getByRole("dialog", { name: "Site menu" })).getByRole("button", { name: "Close menu" }));
+    expect(screen.queryByRole("dialog", { name: "Site menu" })).toBeNull();
+    expect(menu).toHaveFocus();
   });
 });

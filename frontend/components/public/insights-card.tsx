@@ -24,7 +24,8 @@ export function InsightsCard({ article }: { article: InsightsArticle }) {
   const cover = safeMediaUrl(article.cover?.url);
   return <article className="insight-row">
     {cover && article.cover && <Image className="insight-thumb" src={cover} alt={article.cover.alt}
-      width={Math.min(article.cover.width, 640)} height={Math.min(article.cover.height, 427)} sizes="(min-width: 768px) 240px, 40vw" />}
+      width={Math.min(article.cover.width, 640)} height={Math.min(article.cover.height, 427)} sizes="(min-width: 768px) 240px, 100vw"
+      style={{ maxWidth: `${article.cover.width}px` }} />}
     <div className="insight-row-text">
       <h2 className="editorial-title"><Link href={`/insights/${encodeURIComponent(article.slug)}`}>{article.title}</Link></h2>
       {article.subtitle && <p className="ds-muted">{article.subtitle}</p>}

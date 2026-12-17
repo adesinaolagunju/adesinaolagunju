@@ -116,3 +116,16 @@ test("publishing a new article shows it on /insights and its page on the next re
   expect(await (await request.get("/insights")).text()).toContain(title);
   expect(await (await request.get(`/insights/${slug}`)).text()).toContain(title);
 });
+
+test.describe("gallery lightbox (R0)", () => {
+  test("is hidden until a photo is opened, and hides again on close", async ({ page }) => {
+    await page.goto("/gallery");
+    const lightbox = page.locator("dialog.gallery-dialog");
+    await expect(lightbox).toBeAttached();
+    await expect(lightbox).toBeHidden();
+    await page.getByRole("button", { name: "Open Fixture photograph" }).click();
+    await expect(lightbox).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(lightbox).toBeHidden();
+  });
+});

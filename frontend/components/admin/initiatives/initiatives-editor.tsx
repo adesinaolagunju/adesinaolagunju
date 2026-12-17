@@ -104,13 +104,14 @@ function InitiativesBody() {
     if (next === tab && (nextKind ?? sub) === sub) return;
     if (dirty && !await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true })) return;
     const blank = emptyForm();
-    setSelected(null); setForm(blank); setInitial(blank); setError(""); setMessage(""); setErrors({}); setEditorOpen(false);
+    setSelected(null); setForm(blank); setInitial(blank); setManualSlug(false); setError(""); setMessage(""); setErrors({}); setEditorOpen(false);
     go(next, nextKind);
   }
   async function pick(row: Row | null, openEditor = true) {
     if (dirty && !await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true })) return;
     const next = row ? asForm(row) : emptyForm();
-    setSelected(row); setForm(next); setInitial(next); setManualSlug(true); setError(""); setMessage(""); setErrors({});
+    // A new entry's slug follows its title; a saved entry keeps its address (changing it would break links).
+    setSelected(row); setForm(next); setInitial(next); setManualSlug(Boolean(row)); setError(""); setMessage(""); setErrors({});
     setEditorOpen(openEditor);
   }
   /** Closing the editor asks before it discards unsaved changes. */

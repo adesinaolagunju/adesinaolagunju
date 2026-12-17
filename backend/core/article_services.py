@@ -219,6 +219,9 @@ def save_article(*, profile, actor, values, item=None, expected_revision=None, e
         values.setdefault('body_schema_version', TIPTAP_SCHEMA_VERSION)
         item = Article(owner=actor, profile=profile, **values)
     else:
+        # Lock the row and compare against the stored revision: two saves sent at once (e.g. autosave and Update)
+        # must not both pass the check and both write the next revision; the second gets a conflict instead.
+        item = Article.objects.select_for_update().get(pk=item.pk)
         if expected_revision != item.revision:
             raise RevisionConflict
         for key, value in values.items():
@@ -256,6 +259,7 @@ def save_article(*, profile, actor, values, item=None, expected_revision=None, e
 @transaction.atomic
 def archive_article(*, article, actor, expected_revision):
     require_editor(actor)
+    article = Article.objects.select_for_update().get(pk=article.pk)
     if expected_revision != article.revision:
         raise RevisionConflict
     article.status = 'archived'
@@ -404,3 +408,12 @@ def validate_profile(profile_id):
     if not profile:
         raise ValidationError('A valid profile is required.')
     return profile
+
+
+def public_author_name(article):
+    """The byline visitors see. The profile owner is shown by the profile's display name (not the sign-in username);
+    any other author falls back to their full name, then username. Callers should select_related('profile', 'author')."""
+    profile = article.profile
+    if article.author_id == profile.owner_id and profile.display_name.strip():
+        return profile.display_name.strip()
+    return article.author.get_full_name().strip() or article.author.username

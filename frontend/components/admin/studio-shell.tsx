@@ -4,10 +4,22 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
+import { leaveWithoutWarning } from "@/components/admin/ui/editor-shell";
 import { adminMutation, studioRequest, useStudioActivity } from "@/lib/studio-client";
 
 const Toast = createContext<(message: string) => void>(() => {});
 export const useStudioToast = () => useContext(Toast);
+
+const CARRIED_TOAST = "studio:toast";
+/**
+ * Go to another Studio page with a full page load and show `message` there. Used after a save, where the
+ * in-app navigation could stall in development; a page load always moves.
+ */
+export function goWithToast(href: string, message: string) {
+  try { window.sessionStorage.setItem(CARRIED_TOAST, message); } catch { /* storage off: the page still changes */ }
+  leaveWithoutWarning();
+  window.location.assign(href);
+}
 
 /** How long a notification stays on screen before it dismisses itself. */
 export const TOAST_MS = 5000;
@@ -26,9 +38,17 @@ export const STUDIO_NAV: NavGroup[] = [
     { label: "Gallery", href: "/admin/gallery" },
     { label: "Initiatives", href: "/admin/initiatives" },
     { label: "Services", href: "/admin/services" },
+    // Phase R10: shown on the site only when switched on in Site ▸ Features.
+    { label: "Testimonials", href: "/admin/testimonials" },
+    // Phase R10 part 2: stats, How I work, FAQ, awards and languages.
+    { label: "More content", href: "/admin/more" },
   ] },
   { items: [{ label: "Inbox", href: "/admin/inbox", badge: "inbox" }] },
   { items: [{ label: "Media", href: "/admin/media" }] },
+  // Phase R1: brand colours, fonts and dark mode for the public site.
+  { group: "Site", items: [{ label: "Appearance", href: "/admin/appearance" }, { label: "Home page", href: "/admin/home-page" },
+    { label: "Header & footer", href: "/admin/header-footer" }, { label: "Site text", href: "/admin/site-text" },
+    { label: "Pages", href: "/admin/pages" }, { label: "Links page", href: "/admin/links" }, { label: "Features", href: "/admin/features" }] },
   { items: [{ label: "Settings", href: "/admin/settings" }] },
 ];
 
@@ -74,6 +94,13 @@ function StudioChrome({ children }: { children: ReactNode }) {
   const activity = useStudioActivity();
   const setToast = useCallback((text: string) => setToastState({ id: Date.now() + Math.random(), text }), []);
   const dismissToast = useCallback(() => setToastState(null), []);
+
+  // A message carried over from the previous page (see goWithToast).
+  useEffect(() => {
+    let carried: string | null = null;
+    try { carried = window.sessionStorage.getItem(CARRIED_TOAST); window.sessionStorage.removeItem(CARRIED_TOAST); } catch { /* ignore */ }
+    if (carried) { const text = carried.slice(0, 200); void Promise.resolve().then(() => setToast(text)); }
+  }, [setToast]);
 
   useEffect(() => {
     if (!toast) return;

@@ -10,10 +10,192 @@ const image = (letter) => ({
   credit: "Fixture source", role: "gallery", focal_x: 0.5, focal_y: 0.5,
 });
 
+// Phase R1: theme fixtures. Token sets copied from backend/core/theme.py build() for these two presets.
+const THEME_TOKENS = {
+  original: {"light": {"primary": "#14213D", "on_primary": "#FAFAF7", "heading": "#14213D", "accent": "#167D4B", "accent_hover": "#11663D", "on_accent": "#FAFAF7", "link": "#167D4B", "highlight": "#E5B45A", "on_highlight": "#14213D", "bg": "#FAFAF7", "surface": "#FFFFFF", "surface_muted": "#F3F2EC", "text": "#252A32", "muted": "#5B616B", "line": "#E3E1D9", "border": "#687585", "focus": "#167D4B"}, "dark": {"primary": "#0A101E", "on_primary": "#FAFAF7", "heading": "#FAFAF7", "accent": "#4CC38A", "accent_hover": "#6AD3A0", "on_accent": "#0B1220", "link": "#4CC38A", "highlight": "#E5B45A", "on_highlight": "#0A101E", "bg": "#0E1628", "surface": "#16213A", "surface_muted": "#1C2944", "text": "#E6E8EC", "muted": "#A9B0BC", "line": "#263453", "border": "#7D8AA0", "focus": "#4CC38A"}},
+  ocean: {"light": {"primary": "#0B3954", "on_primary": "#F7FAFC", "heading": "#0B3954", "accent": "#0A6E7C", "accent_hover": "#07515B", "on_accent": "#F7FAFC", "link": "#0A6E7C", "highlight": "#FFB86B", "on_highlight": "#0B3954", "bg": "#F7FAFC", "surface": "#FFFFFF", "surface_muted": "#EEF2F4", "text": "#1E2A33", "muted": "#5F686F", "line": "#DDE1E4", "border": "#80888D", "focus": "#0A6E7C"}, "dark": {"primary": "#09141B", "on_primary": "#FBFCFE", "heading": "#FBFCFE", "accent": "#0A9EB8", "accent_hover": "#0CBBDA", "on_accent": "#0D1D26", "link": "#0A9EB8", "highlight": "#FFB86B", "on_highlight": "#09141B", "bg": "#0D1D26", "surface": "#152B37", "surface_muted": "#1F3440", "text": "#E6E8EC", "muted": "#A1A7AD", "line": "#303D46", "border": "#7A8289", "focus": "#0A9EB8"}},
+};
+const THEME_PRESETS = [
+  { key: "original", name: "Original", description: "The site as launched.", values: { preset: "original", primary: "#14213D", accent: "#167D4B", highlight: "#E5B45A", background: "#FAFAF7", surface: "#FFFFFF", text: "#252A32", heading_font: "montserrat", body_font: "inter", reading_font: "playfair" } },
+  { key: "ocean", name: "Ocean", description: "Deep blue and teal.", values: { preset: "ocean", primary: "#0B3954", accent: "#0A6E7C", highlight: "#FFB86B", background: "#F7FAFC", surface: "#FFFFFF", text: "#1E2A33", heading_font: "sora", body_font: "inter", reading_font: "lora" } },
+];
+const FIXTURE_PLATFORMS = [
+  { key: "linkedin", name: "LinkedIn", group: "Professional", hosts: ["linkedin.com"], handle_template: "https://www.linkedin.com/in/{handle}/" },
+  { key: "github", name: "GitHub", group: "Code", hosts: ["github.com"], handle_template: "https://github.com/{handle}" },
+  { key: "x", name: "X (Twitter)", group: "Social", hosts: ["x.com", "twitter.com"], handle_template: "https://x.com/{handle}" },
+  { key: "website", name: "Website", group: "Other", hosts: [], handle_template: null },
+];
+function themeTokensFor(values) {
+  const base = THEME_TOKENS[values.preset] ?? THEME_TOKENS.original;
+  return values.preset in THEME_TOKENS ? base : { light: { ...base.light, accent: values.accent, link: values.accent, focus: values.accent }, dark: base.dark };
+}
+function themeReport() {
+  const row = (pair) => ({ pair, label: pair, ratio: 7, minimum: 4.5, ok: true });
+  return { light: ["text/bg", "link/bg"].map(row), dark: ["text/bg", "link/bg"].map(row) };
+}
+function studioTheme() {
+  const tokens = themeTokensFor(state.theme.values);
+  return { profile: 1, revision: state.theme.revision, values: state.theme.values, tokens, report: themeReport(), adjusted: { light_link: false },
+    presets: THEME_PRESETS, fonts: [], dark_override_keys: ["background", "surface", "text", "accent"], versions: state.theme.versions, updated_at: null };
+}
+function publicSocial(link) {
+  const placements = [["footer", "show_in_footer"], ["contact", "show_on_contact"], ["hero", "show_in_hero"], ["header", "show_in_header"]]
+    .filter(([, field]) => link[field]).map(([name]) => name);
+  return { slug: link.slug, platform: link.platform ?? "website", label: link.label || link.platform || "Link", url: link.url, position: link.position ?? 0, placements, primary: Boolean(link.is_primary) };
+}
+
+// Phase R4: header, footer and menu. A small copy of backend/core/chrome.py (defaults, resolution, link check).
+const CHROME_PAGES = { about: ["About", "/about"], work: ["Work", "/work"], services: ["Services", "/services"], insights: ["Insights", "/insights"],
+  gallery: ["Gallery", "/gallery"], experience: ["Experience", "/experience"], initiatives: ["Initiatives", "/initiatives"], contact: ["Contact", "/contact"],
+  now: ["Now", "/now"], uses: ["Uses", "/uses"], press: ["Press kit", "/press"] };
+const CHROME_DEFAULT_NAV = [["about", "header"], ["work", "header"], ["services", "header"], ["insights", "header"], ["gallery", "header"],
+  ["contact", "header"], ["experience", "footer"], ["initiatives", "footer"], ["now", "footer"], ["uses", "footer"], ["press", "footer"]]
+  .map(([key, location]) => ({ key, location, label: "" }));
+const CHROME_DEFAULTS = { header_cta_enabled: false, header_cta_label: "Let's talk", header_cta_href: "/contact", availability_status: "hidden",
+  availability_text: "", footer_tagline: "", footer_cta_enabled: false, footer_cta_title: "Let's build something meaningful together.",
+  footer_cta_label: "Start a conversation", footer_cta_href: "/contact", footer_note: "", show_local_time: false, time_zone: "Africa/Lagos", show_back_to_top: true };
+const AVAILABILITY_TEXT = { available: "Available for new projects", limited: "Limited availability", booked: "Fully booked", not_looking: "Not taking new work" };
+function chromeLinkOk(href) {
+  return typeof href === "string" && (/^\/(?!\/)/.test(href) || /^https?:\/\/[^@\s]+$/.test(href) || /^mailto:|^tel:/.test(href));
+}
+function publicChrome(published, headline) {
+  const values = state.chrome.values;
+  const header = [], more = [], footerLinks = [];
+  // Like complete_navigation in the backend: built-in pages the saved list does not mention keep their launch place.
+  const listed = new Set(values.navigation.map((item) => item.key));
+  for (const item of [...values.navigation, ...CHROME_DEFAULT_NAV.filter((entry) => !listed.has(entry.key))]) {
+    if (item.location === "hidden") continue;
+    let link;
+    if (item.key === "custom") {
+      if (!chromeLinkOk(item.url)) continue;
+      link = { key: "custom", label: item.label, href: item.url, external: !item.url.startsWith("/"), new_tab: Boolean(item.new_tab) };
+    } else if (CHROME_PAGES[item.key] && published.includes(item.key)) {
+      link = { key: item.key, label: item.label || CHROME_PAGES[item.key][0], href: CHROME_PAGES[item.key][1], external: false, new_tab: false };
+    } else continue;
+    if (item.location === "header") header.push(link); else if (item.location === "more") more.push(link);
+    footerLinks.push(link);
+  }
+  const button = (enabled, label, href) => enabled && chromeLinkOk(href) && label ? { label, href, external: !href.startsWith("/") } : null;
+  const footerCta = button(values.footer_cta_enabled, values.footer_cta_label, values.footer_cta_href);
+  return { header, more, footer_links: footerLinks,
+    cta: button(values.header_cta_enabled, values.header_cta_label, values.header_cta_href),
+    availability: values.availability_status === "hidden" ? null : { status: values.availability_status, text: values.availability_text || AVAILABILITY_TEXT[values.availability_status] },
+    footer: { tagline: values.footer_tagline || headline, cta: footerCta && { ...footerCta, title: values.footer_cta_title }, note: values.footer_note,
+      time_zone: values.show_local_time ? values.time_zone : null, back_to_top: values.show_back_to_top } };
+}
+
+// Phase R5: the home page builder. A small copy of backend/core/home_layout.py (titles, counts, launch defaults).
+const HOME_KINDS = {
+  highlights: ["Highlights", null, [], true], pillars: ["What guides the work", null, [], true],
+  featured_work: ["Selected work", [1, 6, 3], ["featured", "latest"], true], journey: ["The journey so far", [1, 8, 3], [], true],
+  insights: ["Latest insights", [1, 6, 3], ["featured", "latest"], true], initiatives: ["Teaching and initiatives", [1, 6, 3], [], true],
+  services: ["How I can help", [1, 6, 3], [], false], skills: ["Skills and tools", [1, 16, 8], [], false],
+  certifications: ["Certifications", [1, 12, 6], [], false], gallery: ["From the gallery", [2, 12, 6], ["featured", "latest"], false],
+  testimonials: ["What people say", [1, 6, 3], [], false],
+  stats: ["In numbers", [2, 8, 4], [], false],
+  closing: ["", null, [], true],
+};
+const HOME_NAMES = { highlights: "Highlights strip", pillars: "Pillars", featured_work: "Case studies", journey: "Journey", insights: "Articles",
+  initiatives: "Initiatives and teaching", services: "Services", skills: "Skills", certifications: "Certifications", gallery: "Gallery",
+  testimonials: "Testimonials", stats: "Stats band", closing: "Closing invitation" };
+function homeDefaultSections() {
+  return Object.entries(HOME_KINDS).map(([kind, [, limit, sources, enabled]]) => ({ kind, enabled, title: "", intro: "",
+    ...(limit ? { limit: limit[2] } : {}), ...(sources.length ? { source: sources[0] } : {}) }));
+}
+function homePublicLayout() {
+  return state.homeLayout.sections.filter((item) => item.enabled).map((item) => ({ kind: item.kind, title: item.title || HOME_KINDS[item.kind][0],
+    intro: item.intro || "", ...(item.limit ? { limit: item.limit } : {}), ...(item.source ? { source: item.source } : {}) }));
+}
+function homeStudio() {
+  return { profile: 1, revision: state.homeLayout.revision, sections: state.homeLayout.sections, closing_invitation: "",
+    kinds: Object.entries(HOME_KINDS).map(([kind, [title, limit, sources]]) => ({ kind, name: HOME_NAMES[kind], default_title: title, limit, sources, has_content: true })),
+    presets: [{ key: "original", name: "Original", description: "The home page as launched.", sections: homeDefaultSections() }],
+    counts: { featured_projects: 1, featured_articles: 1, featured_photos: 0 } };
+}
+
+// Phase R6: site text overrides and the Now / Uses / Press kit pages.
+const FIXTURE_COPY_KEYS = ["home.hero.primary_label", "home.hero.primary_href", "work.title", "work.eyebrow", "contact.title", "footer.explore"];
+const FIXTURE_COPY_DEFAULTS = { "home.hero.primary_label": "Explore my work", "home.hero.primary_href": "/work", "work.title": "Selected case studies",
+  "work.eyebrow": "Engineering portfolio", "contact.title": "Contact", "footer.explore": "Explore" };
+function siteTextStudio() {
+  return { profile: 1, revision: state.siteText.revision, values: state.siteText.values, groups: ["Home page", "Work", "Contact", "Footer"],
+    keys: FIXTURE_COPY_KEYS.map((key) => ({ key, group: key.startsWith("home") ? "Home page" : key.startsWith("work") ? "Work" : key.startsWith("contact") ? "Contact" : "Footer",
+      label: key, default: FIXTURE_COPY_DEFAULTS[key], max_length: key.endsWith("_href") ? 300 : 80, kind: key.endsWith("_href") ? "link" : "text" })) };
+}
+const PAGE_TITLES = { now: "Now", uses: "Uses", press: "Press kit" };
+function sitePagesStudio() {
+  return { profile: 1, paths: { now: "/now", uses: "/uses", press: "/press" },
+    pages: Object.keys(PAGE_TITLES).map((kind) => state.sitePages[kind] ?? { kind, enabled: false, title: PAGE_TITLES[kind], intro: "",
+      body: { type: "doc", content: [] }, meta_description: "", revision: 0, updated_at: null }) };
+}
+function publishedNavigation() {
+  return ["about", "work", "insights", "gallery", "experience", "initiatives", "services", "contact",
+    ...Object.keys(PAGE_TITLES).filter((kind) => state.sitePages[kind]?.enabled)];
+}
+
+// Phase R10: feature switches, testimonials, service prices and the /links page (as backend/core/features_views.py).
+const FEATURE_LIST = [
+  { key: "testimonials", name: "Testimonials", description: "Quotes from clients, colleagues and students." },
+  { key: "service_pricing", name: "Service prices", description: "A starting price or \"Contact for a quote\" on each service." },
+  { key: "links_page", name: "Links page", description: "A /links page with big buttons and your social icons." },
+  { key: "faq", name: "FAQ", description: "Questions and answers on the Services and Contact pages." },
+  { key: "awards", name: "Awards", description: "Awards and honours on the Experience page." },
+  { key: "languages", name: "Languages", description: "The languages you speak, on the Experience page." },
+];
+// Phase R10 part 2 (as backend/core/features_views.public_extras).
+const PROFICIENCY = { native: "Native", fluent: "Fluent", professional: "Professional working", conversational: "Conversational", basic: "Basic" };
+function liveOrdered(name) {
+  return state.career[name].filter((item) => isLive(item)).sort((a, b) => (a.position ?? 0) - (b.position ?? 0) || a.id - b.id);
+}
+function publicExtras() {
+  const on = state.features.values;
+  return {
+    process_steps: liveOrdered("process-steps").map((item) => ({ title: item.title, description: item.description ?? "" })),
+    faqs: on.faq ? liveOrdered("faqs").map((item) => ({ question: item.question, answer: item.answer, scope: item.scope ?? "general" })) : [],
+    awards: on.awards ? liveOrdered("awards").map((item) => ({ title: item.title, issuer: item.issuer ?? "", year: item.year ?? null,
+      description: item.description ?? "", url: item.url ?? "" })) : [],
+    languages: on.languages ? liveOrdered("languages").map((item) => ({ name: item.name, proficiency: item.proficiency,
+      proficiency_label: PROFICIENCY[item.proficiency] ?? "" })) : [],
+  };
+}
+const EXTRA_REQUIRED = { stats: ["value", "label"], "process-steps": ["title"], faqs: ["question", "answer"], awards: ["title"], languages: ["name"] };
+function featuresStudio() {
+  return { profile: 1, revision: state.features.revision, values: state.features.values, features: FEATURE_LIST };
+}
+function servicePrice(item) {
+  if (!state.features.values.service_pricing || !item.price_mode || item.price_mode === "hidden") return null;
+  if (item.price_mode === "quote") return { mode: "quote", ngn: null, usd: null, unit: item.price_unit ?? "project", note: item.price_note ?? "" };
+  if (!item.price_ngn && !item.price_usd) return null;
+  return { mode: "from", ngn: item.price_ngn ?? null, usd: item.price_usd ?? null, unit: item.price_unit ?? "project", note: item.price_note ?? "" };
+}
+function publicTestimonials(limit = 100) {
+  if (!state.features.values.testimonials) return [];
+  const slugOf = (list, id) => list.find((entry) => entry.id === id && isLive(entry))?.slug ?? null;
+  return state.career.testimonials.filter((item) => isLive(item) && item.permission_confirmed)
+    .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || (a.position ?? 0) - (b.position ?? 0) || a.id - b.id)
+    .slice(0, limit).map((item) => ({ slug: item.slug, quote: item.quote, author_name: item.author_name, author_role: item.author_role ?? "",
+      author_company: item.author_company ?? "", author_url: item.author_url ?? "", photo: null, relationship: item.relationship ?? "client",
+      project: slugOf(state.projects.map((project) => ({ ...project, status: "published", publish_at: null })), item.project),
+      service: slugOf(state.career.services, item.service), year: item.year ?? null, featured: Boolean(item.featured) }));
+}
+function validationError(res, fields) {
+  return json(res, { code: "validation", message: "Please correct the highlighted fields.", fields,
+    error: { code: "validation", message: "Please correct the highlighted fields.", fields } }, 400);
+}
+
 const state = {
   submissions: [], searches: [],
+  // Like migration 0041: the six original enquiry types. The Studio adds more.
+  enquiryTypes: [["collaboration", "Collaboration"], ["job", "Job"], ["mobile_app", "Mobile app"], ["teaching_speaking", "Teaching or speaking"],
+    ["web_project", "Web project"], ["other", "Other"]].map(([value, label]) => ({ value, label })),
   resumeEnabled: true,
   socialLinks: [],
+  siteText: { revision: 0, values: {} },
+  features: { revision: 0, values: { testimonials: false, service_pricing: false, links_page: false, faq: false, awards: false, languages: false } },
+  sitePages: {},
+  homeLayout: { revision: 0, sections: homeDefaultSections() },
+  chrome: { revision: 0, values: { navigation: CHROME_DEFAULT_NAV, ...CHROME_DEFAULTS } },
+  theme: { revision: 0, versions: [], values: { ...THEME_PRESETS[0].values, dark_overrides: {}, allow_dark_mode: true } },
   identity: [
     { id: 1, profile: 1, kind: "chapter", slug: "origins", title: "Fixture chapter", body: "Fixture chapter body.", position: 0, is_private: false, status: "published", revision: 1, date_precision: "", year: null, month: null, day: null },
     { id: 2, profile: 1, kind: "milestone", slug: "launch", title: "Fixture milestone", body: "Fixture milestone body.", position: 0, is_private: false, status: "published", revision: 1, date_precision: "year", year: 2020, month: null, day: null },
@@ -38,7 +220,8 @@ const state = {
       start_date: null, end_date: null, public_url: "", image: null, video_id: "", attachment: null, video_rights_approved: false,
       attachment_rights_approved: false, metric_label: "", metric_value: "", metric_verified: false, stage: "experiment", status: "published",
       publish_at: "2020-01-01T00:00:00Z" }],
-    programmes: [], teaching: [], speaking: [], media: [],
+    programmes: [], teaching: [], speaking: [], media: [], testimonials: [], links: [],
+    stats: [], "process-steps": [], faqs: [], awards: [], languages: [],
     services: [{ id: 1, revision: 1, profile: 1, slug: "fixture-service", name: "Fixture service", contribution: "Fixture service summary.",
       category: "Web", public_url: "", enquiry_url: "", available: true, position: 0, deliverables: "Fixture design\nFixture build",
       skills: [1, 2], related_projects: [1], enquiry_type: "mobile_app", status: "published", publish_at: "2020-01-01T00:00:00Z" }] },
@@ -117,6 +300,11 @@ state.articles.push({ ...state.articles[0], id: 2, title: "Scheduled fixture art
 state.articles.push({ ...state.articles[0], id: 3, title: "Private image fixture article", slug: "private-image-fixture-article", status: "published",
   cover: { url: null, alt: "Private image", width: 1, height: 1, caption: "", credit: "", visibility: "private" }, revision: 1 });
 
+/** A to Z by label, with "Other" last (as the backend sends them). */
+function orderedEnquiryTypes() {
+  return [...state.enquiryTypes].sort((a, b) => (a.value === "other" ? 1 : b.value === "other" ? -1 : a.label.localeCompare(b.label)));
+}
+
 function json(res, data, status = 200, headers = {}) {
   res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store", ...headers });
   res.end(JSON.stringify(data));
@@ -132,6 +320,7 @@ async function deleteRecord(req, res, collection, item) {
 }
 
 async function readBody(req) {
+  if (req.fixtureBody) return req.fixtureBody; // already read by a validation step (phase R10)
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
   const raw = Buffer.concat(chunks).toString("utf8");
@@ -335,9 +524,27 @@ const backend = createServer(async (req, res) => {
   if (pathname === "/api/v1/public/site-settings/fixture") {
     return json(res, {
       slug: "fixture", display_name: "Fixture author", headline: "Fixture headline",
-      navigation: ["about", "work", "insights", "gallery", "experience", "initiatives", "services", "contact"],
-      social_links: [{ label: "Fixture social", url: "https://example.test/profile" }],
+      navigation: publishedNavigation(),
+      chrome: publicChrome(publishedNavigation(), "Fixture headline"),
+      copy: state.siteText.values,
+      features: state.features.values,
+      social_links: [
+        { slug: "fixture-github", platform: "github", label: "GitHub", url: "https://github.com/fixture", position: 0, placements: ["footer", "contact", "hero"], primary: false },
+        ...state.socialLinks.filter((link) => link.status === "published").map(publicSocial),
+      ],
+      enquiry_types: orderedEnquiryTypes(),
     });
+  }
+  if (pathname === "/api/v1/admin/editorial/enquiry-types") {
+    if (req.method === "GET") return json(res, page(orderedEnquiryTypes()));
+    if (req.method !== "POST") return json(res, { detail: "Method not allowed." }, 405);
+    const label = String((await readBody(req)).label ?? "").split(/\s+/).filter(Boolean).join(" ");
+    if (!label) return json(res, { label: ["Enter a name for the enquiry type."] }, 400);
+    const same = state.enquiryTypes.find((item) => item.label.toLowerCase() === label.toLowerCase());
+    if (same) return json(res, same);
+    const item = { value: label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "enquiry", label };
+    state.enquiryTypes.push(item);
+    return json(res, item, 201);
   }
   if (pathname === "/api/v1/public/profiles/fixture") {
     return json(res, { slug: "fixture", display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography." });
@@ -347,6 +554,54 @@ const backend = createServer(async (req, res) => {
       kind: item.kind, slug: item.slug, title: item.title, body: item.body, position: item.position,
       date_precision: item.date_precision, year: item.year, month: item.month, day: item.day }));
     return json(res, { display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", portrait: null, sections });
+  }
+  if (pathname === "/api/v1/admin/site-features") {
+    if (req.headers.authorization !== "Bearer fixture-access") return json(res, { detail: "Unauthorized." }, 401);
+    if (req.method === "GET") return json(res, featuresStudio());
+    const body = await readBody(req);
+    if (body.expected_revision !== state.features.revision) return json(res, { detail: "Conflict." }, 409);
+    const values = body.values ?? {};
+    if (Object.keys(values).some((key) => !(key in state.features.values)) || Object.values(values).some((value) => typeof value !== "boolean")) {
+      return validationError(res, { values: ["Send each feature as true or false."] });
+    }
+    state.features = { revision: state.features.revision + 1, values: { ...state.features.values, ...values } };
+    return json(res, featuresStudio());
+  }
+  const r10Admin = pathname.match(/^\/api\/v1\/admin\/editorial\/(testimonials|links)(?:\/(\d+))?$/);
+  if (r10Admin) {
+    if (req.method === "POST" || req.method === "PATCH") {
+      // The backend's model rules: permission before publishing a testimonial; a safe address for a link.
+      const body = await readBody(req);
+      req.fixtureBody = body;
+      const id = r10Admin[2] ? Number(r10Admin[2]) : null;
+      const current = id ? state.career[r10Admin[1]].find((entry) => entry.id === id) ?? {} : {};
+      const merged = { ...current, ...body };
+      if (r10Admin[1] === "testimonials" && merged.status === "published" && !merged.permission_confirmed) {
+        return validationError(res, { permission_confirmed: ["Confirm you have permission to publish this testimonial."] });
+      }
+      if (r10Admin[1] === "links" && "url" in body && !chromeLinkOk(body.url)) {
+        return validationError(res, { url: ["Use a path on this site, an https address, mailto: or tel:."] });
+      }
+    }
+    return careerAdminRoute(req, res, r10Admin[1], r10Admin[2] ? Number(r10Admin[2]) : null);
+  }
+  if (pathname === "/api/v1/public/testimonials") return json(res, { results: publicTestimonials() });
+  if (pathname === "/api/v1/public/extras") return json(res, publicExtras());
+  const extraAdmin = pathname.match(/^\/api\/v1\/admin\/editorial\/(stats|process-steps|faqs|awards|languages)(?:\/(\d+))?$/);
+  if (extraAdmin) {
+    if (req.method === "POST" || req.method === "PATCH") {
+      const body = await readBody(req);
+      req.fixtureBody = body;
+      const missing = EXTRA_REQUIRED[extraAdmin[1]].filter((key) => key in body || req.method === "POST").filter((key) => !String(body[key] ?? "").trim());
+      if (missing.length) return validationError(res, Object.fromEntries(missing.map((key) => [key, ["This field is required."]])));
+    }
+    return careerAdminRoute(req, res, extraAdmin[1], extraAdmin[2] ? Number(extraAdmin[2]) : null);
+  }
+  if (pathname === "/api/v1/public/links/fixture") {
+    if (!state.features.values.links_page) return json(res, { detail: "Not found." }, 404);
+    const links = state.career.links.filter((item) => isLive(item)).sort((a, b) => (a.position ?? 0) - (b.position ?? 0) || a.id - b.id)
+      .map((item) => ({ title: item.title, description: item.description ?? "", url: item.url, highlight: Boolean(item.highlight) }));
+    return json(res, { name: "Fixture author", headline: "Fixture headline", portrait: null, links });
   }
   if (pathname.match(/^\/api\/v1\/admin\/editorial\/services(?:\/\d+)?$/)) {
     const serviceId = pathname.match(/\/(\d+)$/);
@@ -417,7 +672,28 @@ const backend = createServer(async (req, res) => {
       highlights: ["Built three products", "Shipped two public services", "Taught a cohort of students", "Published a series of essays"],
       closing_invitation: "",
       pillars: [{ title: "Craft", body: "Careful work, done in the open." }],
+      layout: homePublicLayout(),
+      services: [{ title: "Fixture service", slug: "fixture-service", description: "Fixture service description.", available: true }],
+      skill_groups: [{ name: "Fixture group", skills: ["Fixture skill", "Second skill"] }],
+      credentials: [{ title: "Fixture credential", slug: "fixture-credential", issuer: "Fixture issuer", year: 2024, verified: true, image: null }],
+      gallery: [],
+      testimonials: publicTestimonials(state.homeLayout.sections.find((entry) => entry.kind === "testimonials")?.limit ?? 3),
+      stats: liveOrdered("stats").slice(0, state.homeLayout.sections.find((entry) => entry.kind === "stats")?.limit ?? 4)
+        .map((item) => ({ value: item.value, suffix: item.suffix ?? "", label: item.label })),
     });
+  }
+  if (pathname === "/api/v1/admin/home-layout") {
+    if (req.headers.authorization !== "Bearer fixture-access") return json(res, { detail: "Unauthorized." }, 401);
+    if (req.method === "GET") return json(res, homeStudio());
+    const body = await readBody(req);
+    if (body.expected_revision !== state.homeLayout.revision) return json(res, { detail: "Conflict." }, 409);
+    const bad = (body.sections ?? []).find((item) => !HOME_KINDS[item.kind]);
+    if (bad) {
+      const fields = { sections: ["Block 1: unknown block."] };
+      return json(res, { error: { code: "validation", message: "Please correct the highlighted fields.", fields }, fields }, 400);
+    }
+    state.homeLayout = { revision: state.homeLayout.revision + 1, sections: body.sections };
+    return json(res, homeStudio());
   }
   const archive = pathname.match(/^\/api\/v1\/public\/articles\/(topic|tag)\/([a-z0-9-]+)$/);
   if (pathname === "/api/v1/public/articles" || archive) {
@@ -506,7 +782,7 @@ const backend = createServer(async (req, res) => {
       deliverables: String(item.deliverables).split("\n").filter(Boolean), technologies: technologiesOf(item.skills).map((tech) => tech.name),
       related_projects: (item.related_projects ?? []).map((id) => state.projects.find((project) => project.id === id)).filter(Boolean)
         .map((project) => ({ title: project.title, slug: project.slug })),
-      enquiry_type: item.enquiry_type })) });
+      enquiry_type: item.enquiry_type, price: servicePrice(item) })) });
   }
   const professional = pathname.match(/^\/api\/v1\/public\/professional\/([a-z-]+)$/);
   if (professional) {
@@ -640,12 +916,114 @@ const backend = createServer(async (req, res) => {
     }
     return json(res, item);
   }
-  if (pathname === "/api/v1/admin/social-links" && req.method === "GET") return json(res, { ...page(state.socialLinks), results: state.socialLinks });
+  if (pathname === "/api/v1/admin/social-links" && req.method === "GET") return json(res, { ...page(state.socialLinks), results: state.socialLinks, platforms: FIXTURE_PLATFORMS });
   if (pathname === "/api/v1/admin/social-links" && req.method === "POST") {
     const body = await readBody(req);
-    const item = { ...body, id: state.socialLinks.length + 1, revision: 1 };
+    // Like the backend (phase R2): a handle builds the URL from the platform template; the URL must be on the platform's hosts.
+    const platform = FIXTURE_PLATFORMS.find((item) => item.key === (body.platform ?? "website"));
+    if (!platform) return json(res, { error: { code: "validation", message: "Please correct the highlighted fields.", fields: { platform: ["Choose a listed platform."] } }, fields: { platform: ["Choose a listed platform."] } }, 400);
+    let url = String(body.url ?? "");
+    if (!url && body.handle) {
+      if (!platform.handle_template) return json(res, { error: { code: "validation", message: "Please correct the highlighted fields.", fields: { handle: ["This platform needs the full profile address (https://…)."] } }, fields: { handle: ["This platform needs the full profile address (https://…)."] } }, 400);
+      url = platform.handle_template.replace("{handle}", String(body.handle).replace(/^@/, ""));
+    }
+    let host = "";
+    try { host = new URL(url).hostname; } catch { /* invalid */ }
+    if (!host || (platform.hosts.length && !platform.hosts.some((allowed) => host === allowed || host.endsWith(`.${allowed}`)))) {
+      const fields = { url: [`This is not a ${platform.name} address.`] };
+      return json(res, { error: { code: "validation", message: "Please correct the highlighted fields.", fields }, fields }, 400);
+    }
+    const item = { show_in_footer: true, show_on_contact: true, show_in_hero: false, show_in_header: false, is_primary: false, label: "", handle: "",
+      ...body, url, platform: platform.key, id: state.socialLinks.length + 1, revision: 1 };
     state.socialLinks.push(item);
     return json(res, item, 201);
+  }
+  const socialDetail = pathname.match(/^\/api\/v1\/admin\/social-links\/(\d+)$/);
+  if (socialDetail) {
+    const item = state.socialLinks.find((link) => link.id === Number(socialDetail[1]));
+    if (!item) return json(res, { detail: "Not found." }, 404);
+    const body = await readBody(req);
+    if (body.expected_revision !== item.revision) return json(res, { detail: "Conflict." }, 409);
+    if (req.method === "DELETE") { state.socialLinks.splice(state.socialLinks.indexOf(item), 1); res.writeHead(204); return res.end(); }
+    const changes = { ...body };
+    delete changes.expected_revision; delete changes.handle;
+    Object.assign(item, changes); item.revision += 1;
+    return json(res, item);
+  }
+  // Phase R6: Studio > Site > Site text and Pages; public simple pages.
+  const publicPage = pathname.match(/^\/api\/v1\/public\/pages\/fixture\/([a-z]+)$/);
+  if (publicPage) {
+    const page = state.sitePages[publicPage[1]];
+    if (!page?.enabled) return json(res, { detail: "Not found." }, 404);
+    return json(res, { kind: page.kind, title: page.title, intro: page.intro, meta_description: page.meta_description,
+      safe_html: (page.body.content ?? []).map((node) => `<p>${escapeHtml(docText(node))}</p>`).join(""), updated_at: page.updated_at });
+  }
+  if (pathname === "/api/v1/admin/site-text" && req.method === "GET") return json(res, siteTextStudio());
+  if (pathname === "/api/v1/admin/site-text" && req.method === "POST") {
+    const body = await readBody(req);
+    if (body.expected_revision !== state.siteText.revision) return json(res, { detail: "Conflict." }, 409);
+    const values = Object.fromEntries(Object.entries(body.values ?? {}).map(([key, value]) => [key, String(value).trim()]).filter(([, value]) => value));
+    const badLink = Object.entries(values).find(([key, value]) => key.endsWith("_href") && !chromeLinkOk(value));
+    if (badLink) {
+      const fields = { [badLink[0]]: ["Use a path on this site (/…), an https:// address, mailto: or tel:."] };
+      return json(res, { error: { code: "validation", message: "Please correct the highlighted fields.", fields }, fields }, 400);
+    }
+    state.siteText = { revision: state.siteText.revision + 1, values };
+    return json(res, siteTextStudio());
+  }
+  if (pathname === "/api/v1/admin/site-pages" && req.method === "GET") return json(res, sitePagesStudio());
+  if (pathname === "/api/v1/admin/site-pages" && req.method === "POST") {
+    const body = await readBody(req);
+    const current = state.sitePages[body.kind];
+    if (!PAGE_TITLES[body.kind]) return json(res, { error: { code: "validation", message: "Invalid.", fields: { kind: ["Choose a page."] } }, fields: { kind: ["Choose a page."] } }, 400);
+    if (body.expected_revision !== (current?.revision ?? 0)) return json(res, { detail: "Conflict." }, 409);
+    state.sitePages[body.kind] = { kind: body.kind, enabled: Boolean(body.enabled), title: body.title, intro: body.intro ?? "", body: body.body,
+      meta_description: body.meta_description ?? "", revision: (current?.revision ?? 0) + 1, updated_at: "2026-12-17T10:00:00Z" };
+    return json(res, sitePagesStudio());
+  }
+  // Phase R4: Studio > Site > Header & footer.
+  if (pathname === "/api/v1/admin/site-chrome" && req.method === "GET") {
+    return json(res, { profile: 1, revision: state.chrome.revision, values: state.chrome.values,
+      pages: Object.entries(CHROME_PAGES).map(([key, [label, path]]) => ({ key, label, path, has_content: true })),
+      availability: [{ key: "hidden", text: "" }, ...Object.entries(AVAILABILITY_TEXT).map(([key, text]) => ({ key, text }))],
+      time_zones: ["Africa/Lagos", "Europe/London", "UTC"], limits: { header: 7, items: 30 }, headline: "Fixture headline" });
+  }
+  if (pathname === "/api/v1/admin/site-chrome" && req.method === "POST") {
+    const body = await readBody(req);
+    if (body.expected_revision !== state.chrome.revision) return json(res, { detail: "Conflict." }, 409);
+    const bad = (body.navigation ?? []).find((item) => item.key === "custom" && !chromeLinkOk(item.url));
+    if (bad || (body.header_cta_enabled && !chromeLinkOk(body.header_cta_href))) {
+      const fields = bad ? { navigation: ["Item: Use a path on this site (/…), an https:// address, mailto: or tel:."] } : { header_cta_href: ["Use a path on this site (/…), an https:// address, mailto: or tel:."] };
+      return json(res, { error: { code: "validation", message: "Please correct the highlighted fields.", fields }, fields }, 400);
+    }
+    const values = { ...body };
+    delete values.profile; delete values.expected_revision;
+    state.chrome.values = values;
+    state.chrome.revision += 1;
+    return json(res, { profile: 1, revision: state.chrome.revision, values, pages: Object.entries(CHROME_PAGES).map(([key, [label, path]]) => ({ key, label, path, has_content: true })),
+      availability: [{ key: "hidden", text: "" }, ...Object.entries(AVAILABILITY_TEXT).map(([key, text]) => ({ key, text }))],
+      time_zones: ["Africa/Lagos", "Europe/London", "UTC"], limits: { header: 7, items: 30 }, headline: "Fixture headline" });
+  }
+  // Phase R1: the theme (Studio > Appearance) and its public tokens.
+  if (pathname === "/api/v1/public/theme/fixture") {
+    const values = state.theme.values;
+    return json(res, { preset: values.preset, fonts: { heading: values.heading_font, body: values.body_font, reading: values.reading_font },
+      allow_dark_mode: values.allow_dark_mode, ...themeTokensFor(values) });
+  }
+  if (pathname === "/api/v1/admin/theme/preview" && req.method === "POST") {
+    const body = await readBody(req);
+    return json(res, { tokens: themeTokensFor(body), report: themeReport(), adjusted: { light_link: false }, errors: [] });
+  }
+  if (pathname === "/api/v1/admin/theme" && req.method === "GET") return json(res, studioTheme());
+  if (pathname === "/api/v1/admin/theme" && req.method === "POST") {
+    const body = await readBody(req);
+    if (body.expected_revision !== state.theme.revision) return json(res, { detail: "Conflict." }, 409);
+    const values = { ...body };
+    delete values.profile; delete values.expected_revision;
+    state.theme.values = values;
+    state.theme.revision += 1;
+    state.theme.versions.unshift({ id: state.theme.revision, revision: state.theme.revision, created_at: "2026-12-16T12:00:00Z", values });
+    return json(res, studioTheme());
   }
   if (pathname === "/api/v1/admin/writing/categories") {
     return req.method === "POST" ? json(res, { ...state.categories[0], id: state.categories.length + 1 }, 201) : json(res, page(state.categories));

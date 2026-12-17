@@ -21,6 +21,12 @@ export const PUBLIC_TAGS = {
   gallery: "public:gallery",
   professional: "public:professional",
   editorial: "public:editorial",
+  /** The published theme (colours and fonts). Theme writes also expire `all`, because every page shows it. */
+  theme: "public:theme",
+  /** The home page layout (Studio ▸ Site ▸ Home page). */
+  home: "public:home",
+  /** Now, Uses and Press kit (Studio ▸ Site ▸ Pages). */
+  pages: "public:pages",
   /** Feeds, sitemaps and llms documents: expired by any write that changes a record they list. */
   discovery: "public:discovery",
 } as const;

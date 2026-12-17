@@ -23,6 +23,21 @@ describe("ContactForm", () => {
     expect(screen.getByLabelText("Enquiry type")).toHaveValue("other");
   });
 
+  it("lists the owner's enquiry types, including new ones, and preselects a new type from ?type=", () => {
+    query.value = "type=consulting";
+    const types = [{ value: "consulting", label: "Consulting" }, { value: "job", label: "Job" }, { value: "other", label: "Other" }];
+    render(<ContactForm types={types} />);
+    const select = screen.getByLabelText("Enquiry type");
+    expect(select).toHaveValue("consulting");
+    expect([...select.querySelectorAll("option")].map((option) => option.textContent)).toEqual(["Consulting", "Job", "Other"]);
+    expect(enquiryFromQuery("mobile_app", types)).toBe("other");
+  });
+
+  it("falls back to the built-in types when the site sends none", () => {
+    render(<ContactForm types={[]} />);
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toContain("Web project");
+  });
+
   it("submits a keyed JSON payload and shows the accepted state", async () => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json({ accepted: true }, { status: 202 }));
     vi.stubGlobal("fetch", fetchMock);
