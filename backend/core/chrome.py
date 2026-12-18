@@ -21,6 +21,9 @@ PAGES = {  # key: (default label, path)
     'now': ('Now', '/now'),
     'uses': ('Uses', '/uses'),
     'press': ('Press kit', '/press'),
+    # Phase R10 part 3: shown only when switched on in Studio ▸ Site ▸ Features.
+    'speaking': ('Speaking', '/speaking'),
+    'library': ('Library', '/library'),
 }
 LOCATIONS = ('header', 'more', 'footer', 'hidden')
 # The menu as launched: six pages in the header; Experience and Initiatives in the footer only.
@@ -30,6 +33,7 @@ DEFAULT_NAVIGATION = [
     {'key': 'gallery', 'location': 'header'}, {'key': 'contact', 'location': 'header'},
     {'key': 'experience', 'location': 'footer'}, {'key': 'initiatives', 'location': 'footer'},
     {'key': 'now', 'location': 'footer'}, {'key': 'uses', 'location': 'footer'}, {'key': 'press', 'location': 'footer'},
+    {'key': 'speaking', 'location': 'footer'}, {'key': 'library', 'location': 'footer'},
 ]
 AVAILABILITY = {
     'hidden': '',

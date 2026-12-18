@@ -279,6 +279,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/library/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Books (each with its shelf) and quotes, in the owner's order. 404 until "Library page" is switched on. */
+        get: operations["public_library_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/links/{slug}": {
         parameters: {
             query?: never;
@@ -431,6 +448,23 @@ export interface paths {
             cookie?: never;
         };
         get: operations["public_site_settings_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/speaking/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Topics, then published talks (newest first). 404 until "Speaking page" is switched on. */
+        get: operations["public_speaking_page"];
         put?: never;
         post?: never;
         delete?: never;
@@ -692,9 +726,10 @@ export interface components {
          *     * `now` - now
          *     * `uses` - uses
          *     * `press` - press
+         *     * `library` - library
          * @enum {string}
          */
-        NavigationEnum: "about" | "experience" | "education" | "skills" | "certifications" | "resume" | "work" | "insights" | "gallery" | "contact" | "initiatives" | "teaching" | "speaking" | "media" | "influences" | "services" | "now" | "uses" | "press";
+        NavigationEnum: "about" | "experience" | "education" | "skills" | "certifications" | "resume" | "work" | "insights" | "gallery" | "contact" | "initiatives" | "teaching" | "speaking" | "media" | "influences" | "services" | "now" | "uses" | "press" | "library";
         PaginatedPublicProfileList: {
             /** @example 123 */
             count: number;
@@ -1008,6 +1043,14 @@ export interface components {
         PublicInfluenceList: {
             results: components["schemas"]["PublicInfluence"][];
         };
+        PublicLibrary: {
+            books: {
+                [key: string]: unknown;
+            }[];
+            quotes: {
+                [key: string]: unknown;
+            }[];
+        };
         PublicLink: {
             readonly label: string;
             /** Format: uri */
@@ -1292,6 +1335,15 @@ export interface components {
             position?: number;
             readonly placements: components["schemas"]["PlacementsEnum"][];
             primary: boolean;
+        };
+        PublicSpeaking: {
+            name: string;
+            topics: {
+                [key: string]: unknown;
+            }[];
+            talks: {
+                [key: string]: unknown;
+            }[];
         };
         PublicTag: {
             readonly slug: string;
@@ -1734,6 +1786,27 @@ export interface operations {
             };
         };
     };
+    public_library_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicLibrary"];
+                };
+            };
+        };
+    };
     public_links_retrieve: {
         parameters: {
             query?: never;
@@ -1938,6 +2011,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicSiteIdentity"];
+                };
+            };
+        };
+    };
+    public_speaking_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSpeaking"];
                 };
             };
         };

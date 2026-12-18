@@ -29,9 +29,12 @@ export const PAGE_PATHS: Record<string, { label: string; href: string }> = {
   now: { label: "Now", href: "/now" },
   uses: { label: "Uses", href: "/uses" },
   press: { label: "Press kit", href: "/press" },
+  // Phase R10 part 3: present only when switched on in Studio ▸ Site ▸ Features.
+  speaking: { label: "Speaking", href: "/speaking" },
+  library: { label: "Library", href: "/library" },
 };
 const LAUNCH_HEADER = ["about", "work", "services", "insights", "gallery", "contact"];
-const LAUNCH_FOOTER_ONLY = ["experience", "initiatives", "now", "uses", "press"];
+const LAUNCH_FOOTER_ONLY = ["experience", "initiatives", "now", "uses", "press", "speaking", "library"];
 const AVAILABILITY_STATUSES = ["available", "limited", "booked", "not_looking"] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {

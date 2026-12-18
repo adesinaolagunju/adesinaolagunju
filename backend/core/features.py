@@ -7,6 +7,9 @@ FEATURES = {
     'faq': ('FAQ', 'Questions and answers on the Services and Contact pages.'),
     'awards': ('Awards', 'Awards and honours on the Experience page.'),
     'languages': ('Languages', 'The languages you speak, on the Experience page.'),
+    # Phase R10 part 3.
+    'speaking_page': ('Speaking page', 'A /speaking page with your topics, past talks and an "Invite me to speak" button.'),
+    'library': ('Library page', 'A /library page with the books you are reading, have read and recommend, and favourite quotes.'),
 }
 
 

@@ -106,6 +106,9 @@ def site_navigation(profile, settings):
     # Phase R6: simple pages the owner has switched on.
     from .models import SitePage
     navigation.extend(SitePage.objects.filter(profile=profile, enabled=True).order_by('kind').values_list('kind', flat=True))
+    # Phase R10 part 3: the Speaking and Library pages, when switched on.
+    flags = features_for(profile)
+    navigation.extend(key for key, feature in (('speaking', 'speaking_page'), ('library', 'library')) if flags[feature])
     return navigation
 
 

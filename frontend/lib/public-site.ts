@@ -7,7 +7,7 @@ import { makeCopy, parseCopy, type Copy, type CopyKey } from "@/lib/site-copy";
 import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
 
 export type NavigationKey = "about" | "experience" | "initiatives" | "services" | "work" | "insights" | "gallery" | "contact"
-  | "now" | "uses" | "press";
+  | "now" | "uses" | "press" | "speaking" | "library";
 /** Every key the backend may send. A key is shown only when the backend marks it published. */
 export const NAVIGATION: { key: NavigationKey; label: string; href: string }[] = [
   { key: "about", label: "About", href: "/about" },
@@ -22,6 +22,9 @@ export const NAVIGATION: { key: NavigationKey; label: string; href: string }[] =
   { key: "now", label: "Now", href: "/now" },
   { key: "uses", label: "Uses", href: "/uses" },
   { key: "press", label: "Press kit", href: "/press" },
+  // Phase R10 part 3: present only when switched on in Studio ▸ Site ▸ Features.
+  { key: "speaking", label: "Speaking", href: "/speaking" },
+  { key: "library", label: "Library", href: "/library" },
 ];
 /** Header order (phase 5b): Home is the wordmark; these follow it. */
 export const HEADER_KEYS: NavigationKey[] = ["about", "work", "services", "insights", "gallery", "contact"];
@@ -53,13 +56,16 @@ export type PublicSite = {
   features: SiteFeatures;
 };
 
-export type SiteFeatures = { testimonials: boolean; service_pricing: boolean; links_page: boolean; faq: boolean; awards: boolean; languages: boolean };
-export const NO_FEATURES: SiteFeatures = { testimonials: false, service_pricing: false, links_page: false, faq: false, awards: false, languages: false };
+export type SiteFeatures = { testimonials: boolean; service_pricing: boolean; links_page: boolean; faq: boolean; awards: boolean; languages: boolean;
+  speaking_page: boolean; library: boolean };
+export const NO_FEATURES: SiteFeatures = { testimonials: false, service_pricing: false, links_page: false, faq: false, awards: false, languages: false,
+  speaking_page: false, library: false };
 
 export function parseFeatures(value: unknown): SiteFeatures {
   const raw = isRecord(value) ? value : {};
   return { testimonials: raw.testimonials === true, service_pricing: raw.service_pricing === true, links_page: raw.links_page === true,
-    faq: raw.faq === true, awards: raw.awards === true, languages: raw.languages === true };
+    faq: raw.faq === true, awards: raw.awards === true, languages: raw.languages === true,
+    speaking_page: raw.speaking_page === true, library: raw.library === true };
 }
 
 function validSitePayload(data: unknown, slug: string): data is Record<string, unknown> {

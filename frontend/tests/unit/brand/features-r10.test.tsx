@@ -81,8 +81,8 @@ describe("testimonials (R10)", () => {
 
 describe("features and Studio wiring (R10)", () => {
   it("every feature is off unless the backend says true", () => {
-    expect(parseFeatures(undefined)).toEqual({ testimonials: false, service_pricing: false, links_page: false, faq: false, awards: false, languages: false });
-    expect(parseFeatures({ testimonials: "yes", links_page: true })).toEqual({ testimonials: false, service_pricing: false, links_page: true, faq: false, awards: false, languages: false });
+    expect(parseFeatures(undefined)).toEqual({ testimonials: false, service_pricing: false, links_page: false, faq: false, awards: false, languages: false, speaking_page: false, library: false });
+    expect(parseFeatures({ testimonials: "yes", links_page: true })).toEqual({ testimonials: false, service_pricing: false, links_page: true, faq: false, awards: false, languages: false, speaking_page: false, library: false });
   });
 
   it("the Studio proxy reaches only the new resources", () => {

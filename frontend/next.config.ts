@@ -140,7 +140,8 @@ const nextConfig: NextConfig = {
       { source: "/certifications", destination: "/experience#credentials", permanent: true },
       { source: "/resume", destination: "/experience", permanent: true },
       { source: "/teaching", destination: "/initiatives#teaching", permanent: true },
-      { source: "/speaking", destination: "/initiatives#speaking", permanent: true },
+      // "/speaking" is no longer redirected here: since R10 part 3 it is a page of its own (Features ▸ Speaking page).
+      // While that page is switched off, the page itself sends visitors to /initiatives#speaking.
       { source: "/media", destination: "/initiatives#media", permanent: true },
       { source: "/knowledge", destination: "/", permanent: true },
       { source: "/api/resume/:slug", destination: "/resume.pdf", permanent: true },

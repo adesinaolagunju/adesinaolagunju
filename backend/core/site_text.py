@@ -46,11 +46,21 @@ KEYS = {
     'contact.form_title': ('Contact', 'Form heading', 'Send a message', 80, 'text'),
     'contact.channels_title': ('Contact', 'Channels heading', 'Other ways to connect', 80, 'text'),
     'contact.faq_title': ('Contact', 'Questions heading', 'Frequently asked questions', 80, 'text'),
+    'speaking.title': ('Speaking', 'Page title', 'Speaking', 80, 'text'),
+    'speaking.intro': ('Speaking', 'Intro line', 'Talks, workshops and panels: the topics I speak on and where I have spoken.', 300, 'text'),
+    'speaking.topics_title': ('Speaking', 'Topics heading', 'Topics', 80, 'text'),
+    'speaking.talks_title': ('Speaking', 'Past talks heading', 'Past talks', 80, 'text'),
+    'speaking.cta_label': ('Speaking', 'Invitation button', 'Invite me to speak', 40, 'text'),
+    'speaking.cta_href': ('Speaking', 'Invitation button link', '/contact?type=teaching_speaking', 300, 'link'),
+    'library.title': ('Library', 'Page title', 'Library', 80, 'text'),
+    'library.intro': ('Library', 'Intro line', 'Books that shaped my thinking, what I am reading now, and words I return to.', 300, 'text'),
+    'library.quotes_title': ('Library', 'Quotes heading', 'Words I return to', 80, 'text'),
     'footer.explore': ('Footer', 'Menu column heading', 'Explore', 40, 'text'),
     'footer.resources': ('Footer', 'Resources column heading', 'Resources', 40, 'text'),
     'footer.back_to_top': ('Footer', 'Back to top link', 'Back to top', 40, 'text'),
 }
-GROUPS = ('Home page', 'Work', 'Insights', 'Services', 'Gallery', 'Initiatives', 'Experience', 'About', 'Contact', 'Footer')
+GROUPS = ('Home page', 'Work', 'Insights', 'Services', 'Gallery', 'Initiatives', 'Experience', 'About', 'Contact', 'Speaking',
+          'Library', 'Footer')
 
 
 def errors(values):

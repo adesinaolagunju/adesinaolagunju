@@ -1,5 +1,5 @@
 """Phase R10: Studio ▸ Site ▸ Features, and the public testimonials and /links data."""
-from django.db import transaction
+from django.db import models, transaction
 from django.http import Http404
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, serializers
@@ -12,8 +12,8 @@ from .auth_views import ProtectedView
 from .content_views import Conflict
 from .features import FEATURES, features_for
 from .media_services import public_url
-from .models import (Award, ContentAudit, FaqItem, Language, LinkItem, MediaUsage, ProcessStep, Project, Service, SiteFeatures,
-                     SiteProfile, Stat, Testimonial)
+from .models import (Award, Book, ContentAudit, FaqItem, Language, LinkItem, MediaUsage, ProcessStep, Project, Quote, Service,
+                     SiteFeatures, SiteProfile, SpeakingTopic, Stat, Testimonial)
 
 
 def photo_payload(asset):
@@ -189,3 +189,57 @@ class PublicExtrasView(APIView):
         profile = SiteProfile.public.first()
         data = public_extras(profile) if profile else {'process_steps': [], 'faqs': [], 'awards': [], 'languages': []}
         return Response(data, headers={'Cache-Control': 'no-store'})
+
+
+# --- Phase R10 part 3: /speaking and /library ---------------------------------------------------------------------
+
+class PublicSpeakingSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    topics = serializers.ListField(child=serializers.DictField())
+    talks = serializers.ListField(child=serializers.DictField())
+
+
+class PublicSpeakingView(APIView):
+    """Topics, then published talks (newest first). 404 until "Speaking page" is switched on."""
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(operation_id='public_speaking_page', responses=PublicSpeakingSerializer, tags=['extras'])
+    def get(self, request, slug):
+        from .models import SpeakingEvent
+        profile = generics.get_object_or_404(SiteProfile.public, slug=slug)
+        if not features_for(profile)['speaking_page']:
+            raise Http404
+        topics = [{'title': item.title, 'summary': item.summary, 'audience': item.audience, 'duration': item.duration,
+                   'formats': [{'key': key, 'label': SpeakingTopic.FORMATS[key]} for key in item.formats if key in SpeakingTopic.FORMATS]}
+                  for item in SpeakingTopic.public.filter(profile=profile).order_by('position', 'id')[:50]]
+        events = SpeakingEvent.public.filter(profile=profile).select_related('image').order_by(
+            models.F('start_date').desc(nulls_last=True), 'position', 'id')[:100]
+        talks = [{'title': item.title, 'slug': item.slug, 'description': item.description, 'date': item.start_date,
+                  'location': item.location, 'url': item.public_url, 'image': photo_payload(item.image),
+                  'video_id': item.video_id if item.video_rights_approved else ''} for item in events]
+        data = {'name': profile.display_name, 'topics': topics, 'talks': talks}
+        return Response(PublicSpeakingSerializer(data).data, headers={'Cache-Control': 'no-store'})
+
+
+class PublicLibrarySerializer(serializers.Serializer):
+    books = serializers.ListField(child=serializers.DictField())
+    quotes = serializers.ListField(child=serializers.DictField())
+
+
+class PublicLibraryView(APIView):
+    """Books (each with its shelf) and quotes, in the owner's order. 404 until "Library page" is switched on."""
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(operation_id='public_library_page', responses=PublicLibrarySerializer, tags=['extras'])
+    def get(self, request, slug):
+        profile = generics.get_object_or_404(SiteProfile.public, slug=slug)
+        if not features_for(profile)['library']:
+            raise Http404
+        books = [{'title': item.title, 'author': item.author, 'shelf': item.shelf, 'note': item.note, 'url': item.url,
+                  'cover': photo_payload(item.cover)}
+                 for item in Book.public.filter(profile=profile).select_related('cover').order_by('position', 'id')[:300]]
+        quotes = [{'text': item.text, 'author': item.author, 'source': item.source}
+                  for item in Quote.public.filter(profile=profile).order_by('position', 'id')[:100]]
+        return Response(PublicLibrarySerializer({'books': books, 'quotes': quotes}).data, headers={'Cache-Control': 'no-store'})

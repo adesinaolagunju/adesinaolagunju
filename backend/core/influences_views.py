@@ -15,12 +15,16 @@ from .auth_views import ProtectedView
 from .content_views import Conflict
 from .delete_services import delete_permanently, permanent_requested
 from .features import features_for
-from .models import (Award, ContentAudit, EnquiryType, enquiry_types, FaqItem, Influence, Language, LinkItem, MediaUsage,
-                     ProcessStep, Project, Service, SiteProfile, SiteSettings, Skill, Stat, Testimonial)
+from .models import (Award, Book, ContentAudit, EnquiryType, enquiry_types, FaqItem, Influence, Language, LinkItem, MediaUsage,
+                     ProcessStep, Project, Quote, Service, SiteProfile, SiteSettings, Skill, SpeakingTopic, Stat, Testimonial)
 
 MODELS = {'influences': Influence, 'services': Service, 'testimonials': Testimonial, 'links': LinkItem,
           # Phase R10 part 2: short ordered lists (Studio ▸ More content).
-          'stats': Stat, 'process-steps': ProcessStep, 'faqs': FaqItem, 'awards': Award, 'languages': Language}
+          'stats': Stat, 'process-steps': ProcessStep, 'faqs': FaqItem, 'awards': Award, 'languages': Language,
+          # Phase R10 part 3: the /speaking and /library pages.
+          'speaking-topics': SpeakingTopic, 'books': Book, 'quotes': Quote}
+# Image foreign keys recorded as media usage (role = field name).
+IMAGE_FIELDS = {Testimonial: 'photo', Book: 'cover'}
 PRICE_FIELDS = ('price_mode', 'price_ngn', 'price_usd', 'price_unit', 'price_note')
 PUBLIC_FIELDS = {'influences': ('name', 'slug', 'contribution', 'category', 'public_url', 'book_title', 'book_url', 'position'),
                  'services': ('name', 'slug', 'contribution', 'category', 'public_url', 'enquiry_url', 'available', 'position',
@@ -33,7 +37,10 @@ PUBLIC_FIELDS = {'influences': ('name', 'slug', 'contribution', 'category', 'pub
                  'process-steps': ('title', 'description', 'position'),
                  'faqs': ('question', 'answer', 'scope', 'position'),
                  'awards': ('title', 'issuer', 'year', 'description', 'url', 'position'),
-                 'languages': ('name', 'proficiency', 'position')}
+                 'languages': ('name', 'proficiency', 'position'),
+                 'speaking-topics': ('title', 'summary', 'formats', 'audience', 'duration', 'position'),
+                 'books': ('title', 'author', 'shelf', 'note', 'url', 'cover', 'position'),
+                 'quotes': ('text', 'author', 'source', 'position')}
 
 
 def lines(text):
@@ -182,10 +189,12 @@ def persist(actor, serializer, item=None):
         item.related_projects.set(related)
     if skills is not None:
         item.skills.set(skills)
-    if isinstance(item, Testimonial):  # the media library shows where a photo is used
-        MediaUsage.objects.filter(content_type=item._meta.label_lower, object_id=item.pk, role='photo').delete()
-        if item.photo_id:
-            MediaUsage.objects.create(asset_id=item.photo_id, content_type=item._meta.label_lower, object_id=item.pk, role='photo')
+    image_field = IMAGE_FIELDS.get(type(item))
+    if image_field:  # the media library shows where an image is used
+        MediaUsage.objects.filter(content_type=item._meta.label_lower, object_id=item.pk, role=image_field).delete()
+        if getattr(item, f'{image_field}_id'):
+            MediaUsage.objects.create(asset_id=getattr(item, f'{image_field}_id'), content_type=item._meta.label_lower,
+                                      object_id=item.pk, role=image_field)
     ContentAudit.objects.create(actor=actor, profile=item.profile, event='updated', revision=item.revision,
                                 entity_type=item._meta.model_name, entity_id=item.pk)
     return item

@@ -12,9 +12,11 @@ import { DEFAULT_STEPS } from "@/lib/extras";
 
 /** Phase R10 part 2: Studio ▸ Content ▸ More content. Short ordered lists, one tab each (?tab=stats|steps|faq|awards|languages). */
 type Tab = "stats" | "steps" | "faq" | "awards" | "languages";
-const s = (value: unknown) => (typeof value === "string" ? value : value == null ? "" : String(value));
+/** One tab of a tabbed-lists screen. `feature`: a notice shows while that switch is off. */
+export type TabSpec = { label: string; intro: string; feature?: FeatureKey; featureName?: string; spec: ListSpec };
+export const s = (value: unknown) => (typeof value === "string" ? value : value == null ? "" : String(value));
 
-const SPECS: Record<Tab, { label: string; intro: string; feature?: FeatureKey; spec: ListSpec }> = {
+const SPECS: Record<Tab, TabSpec> = {
   stats: {
     label: "Stats", intro: "A band of numbers on your home page, such as “120+ students taught”. Use only numbers you can back up.",
     spec: { resource: "editorial-stats", noun: "stat", empty: "No stats yet. Three or four strong numbers work best.",
@@ -69,34 +71,46 @@ const SPECS: Record<Tab, { label: string; intro: string; feature?: FeatureKey; s
       ] },
   },
 };
-const TABS = Object.keys(SPECS) as Tab[];
-
 export function MoreContentPage() {
-  return <ConfirmProvider><SingleProfile>{(id) => <MoreContent profile={Number(id)} />}</SingleProfile></ConfirmProvider>;
+  return <TabbedListsPage title="More content" intro="Short lists that add detail to your pages. Use the arrows to change the order." tabs={SPECS}
+    special={(tab, profile) => tab === "stats" ? <StatsBlockNotice profile={profile} /> : null} />;
 }
 
-function MoreContent({ profile }: { profile: number }) {
+/** A Studio screen of ordered lists, one tab each (?tab=<key>; the first tab by default). */
+export function TabbedListsPage({ title, intro, tabs, special, footer }: {
+  title: string; intro: string; tabs: Record<string, TabSpec>;
+  /** An extra notice for a tab without a feature switch. */
+  special?: (tab: string, profile: number) => React.ReactNode;
+  footer?: React.ReactNode;
+}) {
+  return <ConfirmProvider><SingleProfile>{(id) => <TabbedLists profile={Number(id)} title={title} intro={intro} tabs={tabs} special={special}
+    footer={footer} />}</SingleProfile></ConfirmProvider>;
+}
+
+function TabbedLists({ profile, title, intro, tabs, special, footer }: { profile: number; title: string; intro: string; tabs: Record<string, TabSpec>;
+  special?: (tab: string, profile: number) => React.ReactNode; footer?: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const keys = Object.keys(tabs);
   const param = searchParams.get("tab");
-  const tab: Tab = TABS.includes(param as Tab) ? param as Tab : "stats";
-  const current = SPECS[tab];
+  const tab = param && keys.includes(param) ? param : keys[0];
+  const current = tabs[tab];
   return <div className="grid gap-8">
     <header>
-      <h1 className="text-3xl font-semibold">More content</h1>
-      <p className="ds-muted">Short lists that add detail to your pages. Use the arrows to change the order.</p>
+      <h1 className="text-3xl font-semibold">{title}</h1>
+      <p className="ds-muted">{intro}</p>
     </header>
     <div className="ds-tabs" role="tablist" aria-label="Content type">
-      {TABS.map((key) => <button key={key} type="button" role="tab" id={`more-tab-${key}`} aria-selected={tab === key} aria-controls="more-panel"
-        className="ds-tab" onClick={() => router.replace(`${pathname}?tab=${key}`, { scroll: false })}>{SPECS[key].label}</button>)}
+      {keys.map((key) => <button key={key} type="button" role="tab" id={`more-tab-${key}`} aria-selected={tab === key} aria-controls="more-panel"
+        className="ds-tab" onClick={() => router.replace(`${pathname}?tab=${key}`, { scroll: false })}>{tabs[key].label}</button>)}
     </div>
     <section role="tabpanel" id="more-panel" aria-labelledby={`more-tab-${tab}`} className="grid gap-4">
       <p className="ds-muted">{current.intro}</p>
       <SimpleListEditor key={tab} spec={current.spec} profile={profile}
-        notice={current.feature ? <FeatureNotice profile={profile} feature={current.feature} name={current.label} />
-          : tab === "stats" ? <StatsBlockNotice profile={profile} /> : null} />
+        notice={current.feature ? <FeatureNotice profile={profile} feature={current.feature} name={current.featureName ?? current.label} /> : special?.(tab, profile) ?? null} />
     </section>
+    {footer}
   </div>;
 }
 

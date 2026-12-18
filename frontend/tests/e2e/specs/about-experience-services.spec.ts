@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { signIn, studioFetch } from "../helpers/studio";
+import { expectSpeakingRedirect, signIn, studioFetch } from "../helpers/studio";
 
 /**
  * Phase 5b: /about, /experience, /resume.pdf, /initiatives, /services, /contact and navigation.
@@ -45,7 +45,6 @@ test.describe("redirects (308 to the new homes)", () => {
     ["/certifications", "/experience#credentials"],
     ["/resume", "/experience"],
     ["/teaching", "/initiatives#teaching"],
-    ["/speaking", "/initiatives#speaking"],
     ["/media", "/initiatives#media"],
     ["/knowledge", "/"],
     ["/api/resume/fixture", "/resume.pdf"],
@@ -57,6 +56,10 @@ test.describe("redirects (308 to the new homes)", () => {
       expect(response.headers()["location"]).toBe(to);
     });
   }
+  // Since R10 part 3 /speaking is a page of its own; while it is switched off (the fixture default) it still leads here.
+  test("/speaking -> /initiatives#speaking while the Speaking page is off", async ({ browser }) => {
+    await expectSpeakingRedirect(browser);
+  });
 });
 
 test.describe("/about", () => {

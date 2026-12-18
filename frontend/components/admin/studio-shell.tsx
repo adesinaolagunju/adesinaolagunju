@@ -42,6 +42,9 @@ export const STUDIO_NAV: NavGroup[] = [
     { label: "Testimonials", href: "/admin/testimonials" },
     // Phase R10 part 2: stats, How I work, FAQ, awards and languages.
     { label: "More content", href: "/admin/more" },
+    // Phase R10 part 3: the /speaking and /library pages.
+    { label: "Speaking", href: "/admin/speaking" },
+    { label: "Library", href: "/admin/library" },
   ] },
   { items: [{ label: "Inbox", href: "/admin/inbox", badge: "inbox" }] },
   { items: [{ label: "Media", href: "/admin/media" }] },

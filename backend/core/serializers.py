@@ -130,7 +130,7 @@ class PublicSiteIdentitySerializer(serializers.Serializer):
     navigation = serializers.ListField(child=serializers.ChoiceField(
         choices=['about', 'experience', 'education', 'skills', 'certifications', 'resume', 'work',
                  'insights', 'gallery', 'contact', 'initiatives', 'teaching', 'speaking', 'media',
-                 'influences', 'services', 'now', 'uses', 'press']))
+                 'influences', 'services', 'now', 'uses', 'press', 'library']))
     social_links = PublicSocialLinkSerializer(many=True)
     contact = PublicContactSerializer()
     enquiry_types = PublicEnquiryTypeSerializer(many=True)

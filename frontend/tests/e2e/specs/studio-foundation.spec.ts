@@ -13,7 +13,7 @@ test("the sidebar shows exactly the new map, in order", async ({ page }) => {
   await signIn(page);
   const nav = page.getByRole("navigation", { name: "Studio navigation" });
   const labels = (await nav.getByRole("link").allTextContents()).map((text) => text.trim().replace(/\d+$/, "").trim());
-  expect(labels).toEqual(["Dashboard", "Profile", "Experience", "Work", "Insights", "Gallery", "Initiatives", "Services", "Testimonials", "More content", "Inbox", "Media", "Appearance", "Home page", "Header & footer", "Site text", "Pages", "Links page", "Features", "Settings"]);
+  expect(labels).toEqual(["Dashboard", "Profile", "Experience", "Work", "Insights", "Gallery", "Initiatives", "Services", "Testimonials", "More content", "Speaking", "Library", "Inbox", "Media", "Appearance", "Home page", "Header & footer", "Site text", "Pages", "Links page", "Features", "Settings"]);
   await expect(nav.getByText("Content", { exact: true })).toBeVisible();
 });
 

@@ -1,4 +1,4 @@
-import { expect, request, test, type Page } from "@playwright/test";
+import { expect, request, test, type Browser, type Page } from "@playwright/test";
 
 export async function signIn(page: Page): Promise<void> {
   await page.goto("/admin");
@@ -31,6 +31,24 @@ export async function studioFetch<T = unknown>(
     const data = await response.json().catch(() => null);
     return { status: response.status, data };
   }, { path, method, body });
+}
+
+/**
+ * /speaking while the Speaking page is switched off: a visitor (fresh context, no Studio session) lands on the Speaking
+ * section of Initiatives, as with the Phase 5b redirect the address had before. The page streams, so the redirect is
+ * either a 307 or a client-side redirect; the browser ends up on the same place either way.
+ */
+export async function expectSpeakingRedirect(browser: Browser, hiddenText?: string) {
+  const visitor = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const page = await visitor.newPage();
+  try {
+    await page.goto("/speaking");
+    await expect(page).toHaveURL(/\/initiatives#speaking$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Initiatives" })).toBeVisible();
+    if (hiddenText) await expect(page.getByText(hiddenText)).toHaveCount(0);
+  } finally {
+    await visitor.close();
+  }
 }
 
 /**

@@ -1276,6 +1276,9 @@ class SiteFeatures(Timestamped):
     faq = models.BooleanField(default=False)
     awards = models.BooleanField(default=False)
     languages = models.BooleanField(default=False)
+    # Phase R10 part 3: the /speaking and /library pages.
+    speaking_page = models.BooleanField(default=False)
+    library = models.BooleanField(default=False)
     revision = models.PositiveIntegerField(default=1)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name='+')
@@ -1445,6 +1448,61 @@ class Language(_ListItem):
     def clean(self):
         super().clean()
         self.require(name=self.name)
+
+
+class SpeakingTopic(_ListItem):
+    """A topic the owner speaks on (phase R10 part 3), shown on /speaking."""
+    FORMATS = {'keynote': 'Keynote', 'talk': 'Talk', 'workshop': 'Workshop', 'panel': 'Panel', 'podcast': 'Podcast',
+               'training': 'Training'}
+    profile = models.ForeignKey(SiteProfile, on_delete=models.CASCADE, related_name='speaking_topics')
+    title = models.CharField(max_length=120)
+    summary = models.CharField(max_length=600, blank=True)
+    formats = models.JSONField(default=list, blank=True)
+    audience = models.CharField(max_length=120, blank=True)
+    duration = models.CharField(max_length=60, blank=True)
+
+    def clean(self):
+        super().clean()
+        self.require(title=self.title)
+        if not isinstance(self.formats, list) or any(item not in self.FORMATS for item in self.formats) \
+                or len(set(self.formats)) != len(self.formats):
+            raise ValidationError({'formats': 'Choose formats from the list.'})
+        self.formats = [key for key in self.FORMATS if key in self.formats]  # a stable order
+
+
+class Book(_ListItem):
+    """A book on the /library page (phase R10 part 3)."""
+    class Shelf(models.TextChoices):
+        READING = 'reading', 'Reading now'
+        READ = 'read', 'Read'
+        WANT = 'want', 'Want to read'
+
+    profile = models.ForeignKey(SiteProfile, on_delete=models.CASCADE, related_name='books')
+    title = models.CharField(max_length=200)
+    author = models.CharField(max_length=160, blank=True)
+    shelf = models.CharField(max_length=8, choices=Shelf.choices, default=Shelf.READ)
+    note = models.CharField(max_length=500, blank=True, help_text='Why it matters to you (public).')
+    url = models.URLField(max_length=500, blank=True, validators=[URLValidator(schemes=['http', 'https'])])
+    cover = models.ForeignKey(MediaAsset, on_delete=models.PROTECT, null=True, blank=True, related_name='+')
+
+    def clean(self):
+        super().clean()
+        self.require(title=self.title)
+        validate_http_url(self.url, 'The link')
+        if self.cover_id and (self.cover.upload_status != 'ready' or self.cover.resource_type != 'image'):
+            raise ValidationError({'cover': 'Choose a ready image from the media library.'})
+
+
+class Quote(_ListItem):
+    """A quotation on the /library page (phase R10 part 3), as text rather than an image of text."""
+    profile = models.ForeignKey(SiteProfile, on_delete=models.CASCADE, related_name='quotes')
+    text = models.TextField(max_length=600)
+    author = models.CharField(max_length=160, blank=True)
+    source = models.CharField(max_length=200, blank=True)
+
+    def clean(self):
+        super().clean()
+        self.require(text=self.text)
 
 
 class EnquiryType(Timestamped):

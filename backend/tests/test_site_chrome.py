@@ -11,7 +11,7 @@ from core.authentication import issue_token
 from core.content_services import create_profile
 from core.models import AdminSession, ContentAudit, IdentitySection, SiteChrome, SiteSettings
 
-ALL_KEYS = set(rules.PAGES) - {'now', 'uses', 'press'}  # R6 pages appear only when switched on
+ALL_KEYS = set(rules.PAGES) - {'now', 'uses', 'press', 'speaking', 'library'}  # R6/R10 pages appear only when switched on
 
 
 class ChromeRulesTests(SimpleTestCase):

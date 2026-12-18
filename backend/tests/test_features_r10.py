@@ -51,12 +51,14 @@ class FeaturesR10Tests(TestCase):
     # features
     def test_everything_starts_off_and_the_switches_are_superuser_only(self):
         self.assertEqual(self.site()['features'], {'testimonials': False, 'service_pricing': False, 'links_page': False,
-                                                   'faq': False, 'awards': False, 'languages': False})
+                                                   'faq': False, 'awards': False, 'languages': False,
+                                                   'speaking_page': False, 'library': False})
         self.assertEqual(APIClient().get(f'/api/v1/admin/site-features?profile={self.profile.pk}').status_code, 403)
         self.assertEqual(APIClient().post('/api/v1/admin/site-features', {}, format='json').status_code, 403)
         data = self.switch(testimonials=True)
         self.assertEqual(data['values'], {'testimonials': True, 'service_pricing': False, 'links_page': False,
-                                          'faq': False, 'awards': False, 'languages': False})
+                                          'faq': False, 'awards': False, 'languages': False,
+                                          'speaking_page': False, 'library': False})
         self.assertEqual(self.site()['features']['testimonials'], True)
         stale = self.client.post('/api/v1/admin/site-features', {'profile': self.profile.pk, 'expected_revision': 0,
                                                                   'values': {'links_page': True}}, format='json', **self.headers)

@@ -47,9 +47,10 @@ function publicSocial(link) {
 // Phase R4: header, footer and menu. A small copy of backend/core/chrome.py (defaults, resolution, link check).
 const CHROME_PAGES = { about: ["About", "/about"], work: ["Work", "/work"], services: ["Services", "/services"], insights: ["Insights", "/insights"],
   gallery: ["Gallery", "/gallery"], experience: ["Experience", "/experience"], initiatives: ["Initiatives", "/initiatives"], contact: ["Contact", "/contact"],
-  now: ["Now", "/now"], uses: ["Uses", "/uses"], press: ["Press kit", "/press"] };
+  now: ["Now", "/now"], uses: ["Uses", "/uses"], press: ["Press kit", "/press"], speaking: ["Speaking", "/speaking"], library: ["Library", "/library"] };
 const CHROME_DEFAULT_NAV = [["about", "header"], ["work", "header"], ["services", "header"], ["insights", "header"], ["gallery", "header"],
-  ["contact", "header"], ["experience", "footer"], ["initiatives", "footer"], ["now", "footer"], ["uses", "footer"], ["press", "footer"]]
+  ["contact", "header"], ["experience", "footer"], ["initiatives", "footer"], ["now", "footer"], ["uses", "footer"], ["press", "footer"],
+  ["speaking", "footer"], ["library", "footer"]]
   .map(([key, location]) => ({ key, location, label: "" }));
 const CHROME_DEFAULTS = { header_cta_enabled: false, header_cta_label: "Let's talk", header_cta_href: "/contact", availability_status: "hidden",
   availability_text: "", footer_tagline: "", footer_cta_enabled: false, footer_cta_title: "Let's build something meaningful together.",
@@ -130,7 +131,8 @@ function sitePagesStudio() {
 }
 function publishedNavigation() {
   return ["about", "work", "insights", "gallery", "experience", "initiatives", "services", "contact",
-    ...Object.keys(PAGE_TITLES).filter((kind) => state.sitePages[kind]?.enabled)];
+    ...Object.keys(PAGE_TITLES).filter((kind) => state.sitePages[kind]?.enabled),
+    ...(state.features.values.speaking_page ? ["speaking"] : []), ...(state.features.values.library ? ["library"] : [])];
 }
 
 // Phase R10: feature switches, testimonials, service prices and the /links page (as backend/core/features_views.py).
@@ -141,7 +143,11 @@ const FEATURE_LIST = [
   { key: "faq", name: "FAQ", description: "Questions and answers on the Services and Contact pages." },
   { key: "awards", name: "Awards", description: "Awards and honours on the Experience page." },
   { key: "languages", name: "Languages", description: "The languages you speak, on the Experience page." },
+  { key: "speaking_page", name: "Speaking page", description: "A /speaking page with your topics and past talks." },
+  { key: "library", name: "Library page", description: "A /library page with your books and quotes." },
 ];
+// Phase R10 part 3 (as backend/core/features_views.PublicSpeakingView and PublicLibraryView).
+const TALK_FORMATS = { keynote: "Keynote", talk: "Talk", workshop: "Workshop", panel: "Panel", podcast: "Podcast", training: "Training" };
 // Phase R10 part 2 (as backend/core/features_views.public_extras).
 const PROFICIENCY = { native: "Native", fluent: "Fluent", professional: "Professional working", conversational: "Conversational", basic: "Basic" };
 function liveOrdered(name) {
@@ -158,7 +164,8 @@ function publicExtras() {
       proficiency_label: PROFICIENCY[item.proficiency] ?? "" })) : [],
   };
 }
-const EXTRA_REQUIRED = { stats: ["value", "label"], "process-steps": ["title"], faqs: ["question", "answer"], awards: ["title"], languages: ["name"] };
+const EXTRA_REQUIRED = { stats: ["value", "label"], "process-steps": ["title"], faqs: ["question", "answer"], awards: ["title"], languages: ["name"],
+  "speaking-topics": ["title"], books: ["title"], quotes: ["text"] };
 function featuresStudio() {
   return { profile: 1, revision: state.features.revision, values: state.features.values, features: FEATURE_LIST };
 }
@@ -191,7 +198,8 @@ const state = {
   resumeEnabled: true,
   socialLinks: [],
   siteText: { revision: 0, values: {} },
-  features: { revision: 0, values: { testimonials: false, service_pricing: false, links_page: false, faq: false, awards: false, languages: false } },
+  features: { revision: 0, values: { testimonials: false, service_pricing: false, links_page: false, faq: false, awards: false, languages: false,
+    speaking_page: false, library: false } },
   sitePages: {},
   homeLayout: { revision: 0, sections: homeDefaultSections() },
   chrome: { revision: 0, values: { navigation: CHROME_DEFAULT_NAV, ...CHROME_DEFAULTS } },
@@ -221,7 +229,7 @@ const state = {
       attachment_rights_approved: false, metric_label: "", metric_value: "", metric_verified: false, stage: "experiment", status: "published",
       publish_at: "2020-01-01T00:00:00Z" }],
     programmes: [], teaching: [], speaking: [], media: [], testimonials: [], links: [],
-    stats: [], "process-steps": [], faqs: [], awards: [], languages: [],
+    stats: [], "process-steps": [], faqs: [], awards: [], languages: [], "speaking-topics": [], books: [], quotes: [],
     services: [{ id: 1, revision: 1, profile: 1, slug: "fixture-service", name: "Fixture service", contribution: "Fixture service summary.",
       category: "Web", public_url: "", enquiry_url: "", available: true, position: 0, deliverables: "Fixture design\nFixture build",
       skills: [1, 2], related_projects: [1], enquiry_type: "mobile_app", status: "published", publish_at: "2020-01-01T00:00:00Z" }] },
@@ -587,13 +595,32 @@ const backend = createServer(async (req, res) => {
   }
   if (pathname === "/api/v1/public/testimonials") return json(res, { results: publicTestimonials() });
   if (pathname === "/api/v1/public/extras") return json(res, publicExtras());
-  const extraAdmin = pathname.match(/^\/api\/v1\/admin\/editorial\/(stats|process-steps|faqs|awards|languages)(?:\/(\d+))?$/);
+  if (pathname === "/api/v1/public/speaking/fixture") {
+    if (!state.features.values.speaking_page) return json(res, { detail: "Not found." }, 404);
+    return json(res, { name: "Fixture author",
+      topics: liveOrdered("speaking-topics").map((item) => ({ title: item.title, summary: item.summary ?? "", audience: item.audience ?? "",
+        duration: item.duration ?? "", formats: Object.keys(TALK_FORMATS).filter((key) => (item.formats ?? []).includes(key)).map((key) => ({ key, label: TALK_FORMATS[key] })) })),
+      talks: state.career.speaking.filter((item) => isLive(item)).sort((a, b) => String(b.start_date ?? "").localeCompare(String(a.start_date ?? "")))
+        .map((item) => ({ title: item.title, slug: item.slug, description: item.description ?? "", date: item.start_date ?? null, location: item.location ?? "",
+          url: item.public_url ?? "", image: null, video_id: "" })) });
+  }
+  if (pathname === "/api/v1/public/library/fixture") {
+    if (!state.features.values.library) return json(res, { detail: "Not found." }, 404);
+    return json(res, { books: liveOrdered("books").map((item) => ({ title: item.title, author: item.author ?? "", shelf: item.shelf ?? "read",
+      note: item.note ?? "", url: item.url ?? "", cover: null })),
+      quotes: liveOrdered("quotes").map((item) => ({ text: item.text, author: item.author ?? "", source: item.source ?? "" })) });
+  }
+  const extraAdmin = pathname.match(/^\/api\/v1\/admin\/editorial\/(stats|process-steps|faqs|awards|languages|speaking-topics|books|quotes)(?:\/(\d+))?$/);
   if (extraAdmin) {
     if (req.method === "POST" || req.method === "PATCH") {
       const body = await readBody(req);
       req.fixtureBody = body;
       const missing = EXTRA_REQUIRED[extraAdmin[1]].filter((key) => key in body || req.method === "POST").filter((key) => !String(body[key] ?? "").trim());
       if (missing.length) return validationError(res, Object.fromEntries(missing.map((key) => [key, ["This field is required."]])));
+      // As the backend: topic formats are stored in one stable order (SpeakingTopic.clean), not the order they were ticked.
+      if (extraAdmin[1] === "speaking-topics" && Array.isArray(body.formats)) {
+        body.formats = Object.keys(TALK_FORMATS).filter((key) => body.formats.includes(key));
+      }
     }
     return careerAdminRoute(req, res, extraAdmin[1], extraAdmin[2] ? Number(extraAdmin[2]) : null);
   }

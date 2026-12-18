@@ -1008,3 +1008,28 @@ a.testimonial-name:hover { color: var(--color-link); }
 .language-list { margin: 0; display: grid; gap: 1rem 2rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
 .language-list dd { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .faq-question::after { transition: none; } }
+/* Phase R10 part 3: /speaking and /library. */
+.topic-grid { list-style: none; padding: 0; display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.topic-card { display: grid; align-content: start; gap: .75rem; padding: 1.5rem; border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface); }
+.topic-card p { margin: 0; line-height: 1.65; }
+.topic-formats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .375rem; }
+.topic-formats li { padding: .125rem .625rem; border-radius: 999px; font-size: .8125rem; font-weight: 600; background: var(--color-surface-muted); color: var(--color-heading); }
+.topic-facts { margin: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; color: var(--color-muted); font-size: .875rem; }
+.topic-facts div { display: flex; align-items: center; gap: .375rem; }
+.topic-facts dd { margin: 0; }
+.talk-list { list-style: none; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--color-line); max-width: 56rem; }
+.talk { display: grid; gap: .75rem 2rem; padding-block: 1.75rem; border-bottom: 1px solid var(--color-line); }
+@media (min-width: 768px) { .talk { grid-template-columns: 11rem minmax(0, 1fr); } }
+.talk-meta { display: grid; align-content: start; gap: .25rem; color: var(--color-muted); font-size: .875rem; }
+.talk-meta time { font-weight: 600; color: var(--color-heading); }
+.talk-image { width: 100%; max-width: 40rem; height: auto; border-radius: .75rem; }
+.book-grid { list-style: none; padding: 0; display: grid; gap: 1.5rem 2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+.book { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 1rem; }
+.book-cover { width: 5.5rem; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: .375rem; box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+.book-cover.is-placeholder { display: grid; place-items: center; background: var(--color-surface-muted); color: var(--color-muted); box-shadow: none;
+  border: 1px solid var(--color-border); }
+.quote-list { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+.library-quote { margin: 0; padding: 1.5rem 1.5rem 1.5rem 1.75rem; border-left: 3px solid var(--color-accent); background: var(--color-surface); border-radius: 0 1rem 1rem 0; }
+.library-quote blockquote { margin: 0; font: 400 1.25rem/1.5 var(--font-article), Georgia, serif; color: var(--color-heading); }
+.library-quote blockquote p { margin: 0; white-space: pre-line; }
+.library-quote figcaption { margin-top: .75rem; color: var(--color-muted); font-size: .875rem; }

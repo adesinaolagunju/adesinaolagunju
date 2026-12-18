@@ -1,3 +1,30 @@
+# START HERE (new session): read `report/82-next-session-brief/README.md`
+
+It has the rules, the current state, what remains (R3, R7, R8, R9, R11, R12 and leftovers), the test commands and
+known gotchas. Ask the owner which phase to do next (R3 suggested) and whether to commit R10 part 3 first.
+
+---
+
+# HANDOFF: Phase R10 part 3 (Speaking page, Library) — COMPLETED WITH WARNINGS (18 Dec 2026)
+
+Report: `report/81-phase-r10c-speaking-and-library/README.md`. Studio ▸ Content ▸ Speaking (topics with formats, audience,
+length; past talks come from Initiatives ▸ Speaking) and ▸ Library (books by shelf with optional public cover, quotes).
+/speaking and /library behind new switches in Features (both off); when on they join the footer menu and sitemap.
+Migration 0048 (additive) applied to the dev database; site unchanged (Home and Services 0 pixels changed).
+Fixed: the Phase 5b permanent redirect /speaking -> /initiatives#speaking (next.config.ts) blocked the new page; it is
+removed and the page now redirects there itself while switched off. Backend 309 OK, unit 257, e2e 183 passed / 0 failed /
+10 skipped. Nothing committed or deployed.
+
+Warning (pre-existing, dev only): on `next dev`, switched-off pages (/library, /now, /links) render blank instead of
+"Page not found"; the production build is correct (report 81 §4). If the dev server prints Turbopack "task is missing"
+panics, stop it, move `frontend/.next/dev` aside and restart (a broken cache was moved to `.next/dev-broken-20261218-0906`).
+
+Done so far: R0, R1+R2, R4, e2e green, R5, R6, R10 parts 1–3 (reports 73–81). **Next:** R3 (design system), R7 (page
+redesigns, incl. awards/languages in the résumé PDF), R8/R9 (Studio), R11, or R12 (soft 404s and the dev blank page).
+Production needs migrations 0042–0048 at deploy time (all additive).
+
+---
+
 # HANDOFF: Phase R10 part 2 (Stats band, How I work, FAQ, Awards, Languages) — COMPLETED (17 Dec 2026)
 
 Report: `report/80-phase-r10b-stats-steps-faq-awards-languages/README.md`. Studio ▸ Content ▸ More content (five tabs, one

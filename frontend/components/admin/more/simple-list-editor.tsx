@@ -7,6 +7,9 @@ import { FormDialog } from "@/components/admin/ui/form-dialog";
 import { BusyButton } from "@/components/admin/ui/busy-button";
 import { Select, TextArea, TextField, Toggle } from "@/components/admin/ui/fields";
 import { StatusChip } from "@/components/admin/status-chip";
+import { ImageField } from "@/components/admin/ui/image-field";
+import { loadMediaIndex } from "@/components/admin/media/media-index";
+import type { MediaAsset } from "@/components/admin/media-library";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import { studioRequest, StudioError, describeFieldErrors } from "@/lib/studio-client";
 
@@ -15,7 +18,7 @@ import { studioRequest, StudioError, describeFieldErrors } from "@/lib/studio-cl
  * Each item is shown on the site ("published") or hidden ("draft"); the order is the `position` field.
  */
 export type FieldSpec = {
-  key: string; label: string; kind: "text" | "textarea" | "select" | "year" | "url";
+  key: string; label: string; kind: "text" | "textarea" | "select" | "year" | "url" | "checkboxes" | "image";
   required?: boolean; max?: number; hint?: string; placeholder?: string; options?: { value: string; label: string }[];
 };
 export type ListSpec = {
@@ -111,8 +114,20 @@ function ItemForm({ spec, row, profile, nextPosition, onClose, onSaved, onDelete
   spec: ListSpec; row: Item | null; profile: number; nextPosition: number; onClose: () => void;
   onSaved: (message: string) => Promise<void>; onDelete: (row: Item) => Promise<void>;
 }) {
-  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(spec.fields.map((field) =>
-    [field.key, row ? str(row[field.key]) : field.kind === "select" ? field.options?.[0]?.value ?? "" : ""])));
+  const [values, setValues] = useState<Record<string, unknown>>(() => Object.fromEntries(spec.fields.map((field) => {
+    if (field.kind === "checkboxes") return [field.key, row && Array.isArray(row[field.key]) ? row[field.key] : []];
+    if (field.kind === "image") return [field.key, row && typeof row[field.key] === "number" ? row[field.key] : null];
+    return [field.key, row ? str(row[field.key]) : field.kind === "select" ? field.options?.[0]?.value ?? "" : ""];
+  })));
+  // Thumbnails of chosen images come from the media library list (loaded only when the form has an image field).
+  const [media, setMedia] = useState<Map<number, MediaAsset>>(new Map());
+  const hasImage = spec.fields.some((field) => field.kind === "image");
+  useEffect(() => {
+    if (!hasImage) return;
+    let active = true;
+    loadMediaIndex().then((index) => { if (active) setMedia(index); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [hasImage]);
   const [visible, setVisible] = useState(row ? row.status === "published" : true);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [error, setError] = useState("");
@@ -123,7 +138,8 @@ function ItemForm({ spec, row, profile, nextPosition, onClose, onSaved, onDelete
     const problems: Record<string, string[]> = {};
     const payload: Record<string, unknown> = { status: visible ? "published" : "draft" };
     for (const field of spec.fields) {
-      const value = values[field.key].trim();
+      if (field.kind === "checkboxes" || field.kind === "image") { payload[field.key] = values[field.key]; continue; }
+      const value = str(values[field.key]).trim();
       if (field.required && !value) problems[field.key] = ["This field is required."];
       if (field.kind === "year") {
         if (value && !/^\d{4}$/.test(value)) problems[field.key] = ["Enter a year such as 2025."];
@@ -143,11 +159,28 @@ function ItemForm({ spec, row, profile, nextPosition, onClose, onSaved, onDelete
     } finally { setSaving(false); }
   }
 
-  const set = (key: string, value: string) => setValues((current) => ({ ...current, [key]: value }));
+  const set = (key: string, value: unknown) => setValues((current) => ({ ...current, [key]: value }));
   return <FormDialog open error={error} title={row ? `Edit ${spec.noun}` : `Add ${withArticle(spec.noun)}`} onRequestClose={onClose}>
     <form onSubmit={(event) => void save(event)} className="grid gap-5" noValidate>
       {spec.fields.map((field, index) => {
-        const common = { label: field.label, required: field.required, hint: field.hint, error: errors[field.key]?.[0], value: values[field.key] };
+        if (field.kind === "checkboxes") {
+          const chosen = Array.isArray(values[field.key]) ? values[field.key] as string[] : [];
+          return <fieldset key={field.key} className="grid gap-2"><legend className="ds-label">{field.label}</legend>
+            {field.hint && <p className="ds-muted text-xs">{field.hint}</p>}
+            <div className="flex flex-wrap gap-2">{field.options?.map((option) => <label key={option.value} className="career-badge">
+              <input type="checkbox" className="mr-1" checked={chosen.includes(option.value)}
+                onChange={(event) => set(field.key, event.target.checked ? [...chosen, option.value] : chosen.filter((item) => item !== option.value))} />
+              {option.label}</label>)}</div>
+            {errors[field.key]?.[0] && <p role="alert" className="text-sm text-red-700">{errors[field.key][0]}</p>}
+          </fieldset>;
+        }
+        if (field.kind === "image") {
+          const id = typeof values[field.key] === "number" ? values[field.key] as number : null;
+          return <ImageField key={field.key} id={`${spec.resource}-${field.key}`} label={field.label} hint={field.hint} error={errors[field.key]?.[0]}
+            value={id ? media.get(id) ?? null : null}
+            onChange={(asset) => { if (asset) setMedia((current) => new Map(current).set(asset.id, asset)); set(field.key, asset?.id ?? null); }} />;
+        }
+        const common = { label: field.label, required: field.required, hint: field.hint, error: errors[field.key]?.[0], value: str(values[field.key]) };
         if (field.kind === "textarea") return <TextArea key={field.key} {...common} maxLength={field.max} rows={4} placeholder={field.placeholder}
           onChange={(event) => set(field.key, event.target.value)} autoFocus={index === 0} />;
         if (field.kind === "select") return <Select key={field.key} {...common} onChange={(event) => set(field.key, event.target.value)}>

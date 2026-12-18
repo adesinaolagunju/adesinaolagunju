@@ -8,7 +8,7 @@ import { useStudioToast } from "@/components/admin/studio-shell";
 import { studioRequest, StudioError } from "@/lib/studio-client";
 
 /** Phase R10: optional sections. Every switch starts off; nothing new appears on the site until the owner turns it on. */
-export type FeatureKey = "testimonials" | "service_pricing" | "links_page" | "faq" | "awards" | "languages";
+export type FeatureKey = "testimonials" | "service_pricing" | "links_page" | "faq" | "awards" | "languages" | "speaking_page" | "library";
 type StudioFeatures = { profile: number; revision: number; values: Record<FeatureKey, boolean>;
   features: { key: FeatureKey; name: string; description: string }[] };
 
@@ -20,7 +20,11 @@ const EDIT: Record<FeatureKey, { href: string; label: string }> = {
   faq: { href: "/admin/more?tab=faq", label: "Edit your questions" },
   awards: { href: "/admin/more?tab=awards", label: "Edit your awards" },
   languages: { href: "/admin/more?tab=languages", label: "Edit your languages" },
+  speaking_page: { href: "/admin/speaking", label: "Edit your speaking topics" },
+  library: { href: "/admin/library", label: "Edit your books and quotes" },
 };
+
+const ADDRESS: Partial<Record<FeatureKey, string>> = { links_page: "/links", speaking_page: "/speaking", library: "/library" };
 
 export function FeaturesPage() {
   return <SingleProfile>{(id) => <FeaturesEditor profileId={Number(id)} />}</SingleProfile>;
@@ -69,7 +73,7 @@ function FeaturesEditor({ profileId }: { profileId: number }) {
         <Toggle id={`feature-${feature.key}`} label={feature.name} hint={feature.description} checked={values[feature.key]}
           onChange={(value) => setValues((current) => current && { ...current, [feature.key]: value })} />
         <p className="text-sm"><Link className="ds-link" href={EDIT[feature.key].href}>{EDIT[feature.key].label}</Link>
-          {feature.key === "links_page" && <span className="ds-muted"> · Address: /links</span>}</p>
+          {ADDRESS[feature.key] && <span className="ds-muted"> · Address: {ADDRESS[feature.key]}</span>}</p>
       </li>)}
     </ul>
     <div className="flex flex-wrap items-center gap-3">

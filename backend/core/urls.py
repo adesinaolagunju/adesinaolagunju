@@ -6,7 +6,7 @@ from .theme_views import PublicThemeView, ThemeAdminView, ThemePreviewView
 from .chrome_views import SiteChromeAdminView
 from .home_layout_views import HomeLayoutAdminView
 from .site_text_views import PublicSitePageView, SitePagesAdminView, SiteTextAdminView
-from .features_views import PublicExtrasView, PublicLinksView, PublicTestimonialView, SiteFeaturesAdminView
+from .features_views import PublicExtrasView, PublicLibraryView, PublicLinksView, PublicSpeakingView, PublicTestimonialView, SiteFeaturesAdminView
 from .auth_views import (LoginView, LogoutView, MeView, RefreshView, RevokeAllView, SecurityOverviewView,
                          SessionRevokeView, TwoFactorDisableView, TwoFactorEnableView,
                          TwoFactorRecoveryCodesView, TwoFactorSetupView)
@@ -64,6 +64,8 @@ public_patterns = ([
     path('services', PublicServiceView.as_view(), name='services'),
     path('testimonials', PublicTestimonialView.as_view(), name='testimonials'),
     path('extras', PublicExtrasView.as_view(), name='extras'),
+    path('speaking/<slug:slug>', PublicSpeakingView.as_view(), name='speaking-page'),
+    path('library/<slug:slug>', PublicLibraryView.as_view(), name='library-page'),
     path('links/<slug:slug>', PublicLinksView.as_view(), name='links'),
     path('homepage', PublicHomepageView.as_view(), name='homepage'),
     path('search', PublicSearchView.as_view(), name='search'),

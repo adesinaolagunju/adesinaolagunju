@@ -36,6 +36,9 @@ const COLLECTIONS: Record<string, string> = {
   "editorial-faqs": "editorial/faqs",
   "editorial-awards": "editorial/awards",
   "editorial-languages": "editorial/languages",
+  "editorial-speaking-topics": "editorial/speaking-topics",
+  "editorial-books": "editorial/books",
+  "editorial-quotes": "editorial/quotes",
   "social-links": "social-links",
   "theme": "theme",
   "theme-preview": "theme/preview",
@@ -75,6 +78,9 @@ const DETAILS: Record<string, string> = {
   "editorial-faqs": "editorial/faqs",
   "editorial-awards": "editorial/awards",
   "editorial-languages": "editorial/languages",
+  "editorial-speaking-topics": "editorial/speaking-topics",
+  "editorial-books": "editorial/books",
+  "editorial-quotes": "editorial/quotes",
   "social-links": "social-links",
 };
 
