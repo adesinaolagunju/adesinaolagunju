@@ -1840,3 +1840,25 @@ a.about-book:focus-visible { outline: 3px solid var(--color-focus); outline-offs
 .batch-defaults-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
 .batch-defaults-row > :first-child { flex: 1; min-width: 14rem; }
 .draft-recovery { display: grid; gap: .625rem; padding: 1rem 1.25rem; border: 1px solid var(--color-link); border-radius: .75rem; background: var(--color-surface); }
+
+/* Phase R11 part 1: Settings › Import & export. */
+.port-help { padding: .75rem 1rem; border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-surface-muted); }
+.port-help summary { cursor: pointer; font-weight: 600; }
+.port-help summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.port-file { max-width: 100%; font-size: .9375rem; }
+.port-file::file-selector-button { margin-right: .75rem; min-height: 40px; padding: .5rem 1rem; border: 1px solid var(--color-border); border-radius: .5rem;
+  background: var(--color-surface); color: var(--color-heading); font-weight: 600; cursor: pointer; }
+.port-file:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.port-group { display: grid; gap: .5rem; padding: .75rem 1rem 1rem; border: 1px solid var(--color-line); border-radius: .75rem; }
+.port-legend { padding: 0 .375rem; font-weight: 600; color: var(--color-heading); }
+.port-row { display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: .75rem; padding: .5rem .25rem; border-top: 1px solid var(--color-line); }
+.port-row:first-child { border-top: 0; }
+.port-row input[type="checkbox"] { width: 1.125rem; height: 1.125rem; margin-top: .2rem; accent-color: var(--color-link); }
+.port-row-text { cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.port-row[data-state="problem"] .port-row-text { cursor: default; color: var(--color-muted); }
+.port-state { padding: .125rem .5rem; border: 1px solid var(--color-line); border-radius: var(--radius-pill, 999px); color: var(--color-muted); font-size: .75rem; white-space: nowrap; }
+.port-row[data-state="new"] .port-state { border-color: var(--color-link); color: var(--color-link); }
+.port-row[data-state="problem"] .port-state { color: var(--color-danger, var(--color-muted)); }
+.port-result { display: grid; gap: .5rem; padding: 1rem 1.25rem; border: 1px solid var(--color-link); border-radius: .75rem; }
+.port-export { display: grid; gap: 1.5rem; }
+@media (min-width: 48rem) { .port-export { grid-template-columns: 1fr 1fr; } }

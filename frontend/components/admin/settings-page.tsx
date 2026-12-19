@@ -1,5 +1,6 @@
 "use client";
 
+import { ImportExportPanel } from "@/components/admin/import-export-panel";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnalyticsPanel } from "@/components/admin/analytics-panel";
@@ -10,10 +11,11 @@ const TABS = [
   { id: "security", label: "Security" },
   { id: "stats", label: "Site stats" },
   { id: "privacy", label: "Privacy" },
+  { id: "data", label: "Import & export" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
-/** Settings: Security, Site stats (analytics and audit log) and Privacy. The tab is kept in the address bar. */
+/** Settings: Security, Site stats (analytics and audit log), Privacy, and Import & export (R11). The tab is kept in the address bar. */
 export function SettingsPage() {
   const router = useRouter();
   const pathname = usePathname();
@@ -36,6 +38,7 @@ export function SettingsPage() {
       {tab === "security" && <SecurityPanel />}
       {tab === "stats" && <AnalyticsPanel />}
       {tab === "privacy" && <PrivacyPanel />}
+      {tab === "data" && <ImportExportPanel />}
       <p className="ds-muted text-sm"><Link className="ds-link" href="/admin/dashboard">Back to dashboard</Link></p>
     </section>
   </div>;

@@ -683,6 +683,48 @@ const backend = createServer(async (req, res) => {
     }
     return json(res, { organizations, skills }, 200, { "Cache-Control": "private, no-store" });
   }
+  // Phase R11 part 1: import and export. The real reading is tested in the backend (tests/test_portability.py); here a
+  // JSON file gives a fixed preview: a new job, a skill that exists (Django), a credential without a date, a language.
+  if (pathname === "/api/v1/admin/import/preview" && req.method === "POST") {
+    const { raw = "" } = await readBody(req);
+    if (!/filename="[^"]+\.json"/.test(raw)) return json(res, { error: "No LinkedIn files found in this ZIP. It should contain files such as Positions.csv, Education.csv and Skills.csv." }, 400);
+    const start = { precision: "month", year: 2021, month: 3, day: null };
+    return json(res, { source: "JSON Resume", items: [
+      { key: "job-0", kind: "job", title: "Lead engineer", detail: "Acme Ltd · Mar 2021 – now", state: "new", note: "",
+        data: { role: "Lead engineer", organization: "Acme Ltd", start, end: null, is_current: true, summary: "", achievements: [], location: "", employment_type: "" } },
+      { key: "skill-1", kind: "skill", title: "Django", detail: "Group: Backend", state: "duplicate", note: "Already in your Studio.", data: { name: "Django", group: "Backend" } },
+      { key: "credential-2", kind: "credential", title: "Old cert", detail: "Somebody", state: "problem", note: "No issue date: add this credential by hand.", data: { title: "Old cert" } },
+      { key: "language-3", kind: "language", title: "Yoruba", detail: "Native", state: "new", note: "", data: { name: "Yoruba", proficiency: "native", stated: "Native" } },
+    ] }, 200, { "Cache-Control": "private, no-store" });
+  }
+  if (pathname === "/api/v1/admin/import/apply" && req.method === "POST") {
+    const body = await readBody(req);
+    const created = { job: 0, education: 0, skill: 0, credential: 0, award: 0, language: 0 };
+    let organizations = 0;
+    for (const { kind, data } of body.items ?? []) {
+      const base = { id: state.career.nextId++, profile: body.profile, revision: 1, status: "draft", publish_at: null };
+      if (kind === "job") {
+        let org = state.career.organizations.find((item) => item.name.toLowerCase() === String(data.organization).toLowerCase());
+        if (!org && data.organization) {
+          org = { id: state.career.nextId++, profile: body.profile, name: data.organization, slug: String(data.organization).toLowerCase().replace(/\W+/g, "-"), revision: 1, status: "published", publish_at: "2020-01-01T00:00:00Z" };
+          state.career.organizations.push(org); organizations += 1;
+        }
+        state.career.experiences.push({ ...base, role: data.role, slug: String(data.role).toLowerCase().replace(/\W+/g, "-"), organization: org?.id ?? null,
+          start_precision: data.start?.precision ?? "", start_year: data.start?.year ?? null, start_month: data.start?.month ?? null, start_day: null,
+          end_precision: "", end_year: null, end_month: null, end_day: null, is_current: Boolean(data.is_current), summary: "", achievements: [] });
+      } else if (kind === "language") {
+        state.career.languages.push({ ...base, name: data.name, proficiency: data.proficiency, position: state.career.languages.length });
+      } else continue;
+      created[kind] += 1;
+    }
+    return json(res, { created, organizations_created: organizations }, 201, { "Cache-Control": "private, no-store" });
+  }
+  if (pathname === "/api/v1/admin/export" || pathname === "/api/v1/admin/export/json-resume") {
+    const resume = pathname.endsWith("json-resume");
+    const body = resume ? { basics: { name: "Fixture Owner" }, work: [] }
+      : { format: "personal-site-export", version: 1, includes_messages: url.searchParams.get("messages") === "1", content: { "core.siteprofile": [{ id: 1, slug: "fixture" }] } };
+    return json(res, body, 200, { "Cache-Control": "private, no-store", "Content-Disposition": `attachment; filename="fixture-${resume ? "resume" : "site-export-2026-12-19"}.json"` });
+  }
   if (pathname === "/api/v1/admin/career/organizations/merge" && req.method === "POST") {
     const body = await readBody(req);
     const find = (id) => state.career.organizations.find((org) => org.id === id);

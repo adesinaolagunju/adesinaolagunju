@@ -1,10 +1,38 @@
-# START HERE (new session): read `report/82-next-session-brief/README.md`, then reports 90–92 (R9, the latest), 88–89 (R8) and 84–87 (R3, R7)
+# START HERE (new session): read `report/82-next-session-brief/README.md`, then report 93 (R11 part 1, the latest), 90–92 (R9), 88–89 (R8) and 84–87 (R3, R7)
 
-The brief has the rules, test commands and gotchas; its phase table is behind: **R3, R7, R8 and R9 (parts 1–3) are
-done.** Next is **R11, no-code productisation** (report 72 §15; report 92 §8 lists the R9 leftovers). Everything through
-R9 part 3 is committed (`2733f0c` for part 2, then the R9 part 3 commit). Nothing is pushed.
+The brief has the rules, test commands and gotchas; its phase table is behind: **R3, R7, R8 and R9 are done, and
+R11 part 1 (import and export) is done.** Next is **R11 part 2**: the primary-profile flag, Domain & URLs and
+notification settings, and a Profiles list with delete (report 93 §8). Everything through R11 part 1
+is committed (`4555d14` for R9, then the R11 part 1 commit). Nothing is pushed.
 
 ---
+
+# HANDOFF: Phase R11 part 1 (import from LinkedIn and JSON Resume, export everything) — COMPLETED WITH WARNINGS (19 Dec 2026)
+
+Report: `report/93-phase-r11a-import-export/README.md`. No migration.
+- **Backend:** `core/portability.py` (reading, checking, `apply_items`, `export_everything`, `export_json_resume`)
+  and `core/portability_views.py`. Four owner-only endpoints, excluded from the schema:
+  `POST admin/import/preview` (multipart, writes nothing), `POST admin/import/apply` (atomic, drafts only),
+  `GET admin/export?profile=&messages=1`, `GET admin/export/json-resume?profile=`.
+  - Import errors are returned as `{"error": message}` with a 400, bypassing `core/validation.py`, which would hide
+    them. Only messages written in `portability.py` go out this way.
+  - A new model must be added to the export or to `EXPORT_EXCLUDED` (`test_every_model_is_either_exported_or_deliberately_left_out`).
+- **Proxy:** `app/api/studio/import/preview|apply` and `app/api/studio/export` (`kind=all|resume`).
+- **Frontend:** `lib/portability.ts`, `components/admin/import-export-panel.tsx`, Settings tab `?tab=data`.
+- **Fixture:** a fixed preview for any `.json` upload (anything else gets the "No LinkedIn files" error); apply makes
+  jobs and languages; both downloads return a `Content-Disposition`.
+
+Results: backend 340 OK; unit 341; e2e 256 passed, 0 failed, 10 skipped. tsc, lint, lint:colours and gen:api:check are clean.
+
+Gotchas:
+- `tests/test_ci_permissions.py` now counts 74 mutation endpoints.
+- The disposable PostgreSQL port 55432 is inside Linux's outgoing-port range. If `pg_ctl start` says "Address already
+  in use" with nothing listening, an old connection is in TIME-WAIT: wait a minute and start again.
+- In e2e, `getByRole("status")` also matches the toast, and `getByRole("alert")` matches Next's route announcer.
+  Scope them to a region.
+- Capture spec: `/tmp/opencode/r3/fe/tests/e2e/specs/zz-capture-r11a.spec.ts` (phone shots: scroll with
+  `mouse.wheel`; full-page and element shots repeat the sticky header).
+
 
 # HANDOFF: Phase R9 part 3 (timeline editor, bulk certificates, batch photo details, draft recovery, publish with topic) — COMPLETED WITH WARNINGS (19 Dec 2026)
 

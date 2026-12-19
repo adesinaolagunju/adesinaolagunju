@@ -43,7 +43,7 @@ export const STUDIO_NAV: StudioNavGroup[] = [
   ] },
   { items: [
     { label: "Media", href: "/admin/media", icon: Sparkles, keywords: "images uploads library files" },
-    { label: "Settings", href: "/admin/settings", icon: Settings, keywords: "account security privacy stats analytics" },
+    { label: "Settings", href: "/admin/settings", icon: Settings, keywords: "account security privacy stats analytics import export backup linkedin json resume" },
   ] },
 ];
 

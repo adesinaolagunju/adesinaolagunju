@@ -25,6 +25,7 @@ from .gallery_views import (PublicAlbumDetailView, PublicAlbumListView, PublicGa
                             GalleryAdminTaxonomy, GalleryAdminTaxonomyDetail, GalleryAdminBatch)
 from .identity_views import IdentityAdminDetail, IdentityAdminList, IdentityPortraitView, IdentityReorderView, IdentitySettingsView, PublicIdentityView
 from .career_tools_views import CareerOrganizationMergeView, CareerUsageView
+from .portability_views import ExportJsonResumeView, ExportView, ImportApplyView, ImportPreviewView
 from .career_views import (CareerAdminDetail, CareerAdminList, CareerCredentialImportView, PublicCareerView,
                             PublicResumePdfView, PublicResumeView)
 from .portfolio_views import (PortfolioAdminDetail, PortfolioAdminList, PortfolioAdminPreview,
@@ -133,6 +134,11 @@ admin_patterns = ([
     # Phase R9 part 2: before the generic career routes, which would read these as resources.
     path('career/usage', CareerUsageView.as_view(), name='career-usage'),
     path('career/organizations/merge', CareerOrganizationMergeView.as_view(), name='career-organization-merge'),
+    # Phase R11 part 1: Settings › Import & export.
+    path('import/preview', ImportPreviewView.as_view(), name='import-preview'),
+    path('import/apply', ImportApplyView.as_view(), name='import-apply'),
+    path('export', ExportView.as_view(), name='export'),
+    path('export/json-resume', ExportJsonResumeView.as_view(), name='export-json-resume'),
     path('career/<str:resource>', CareerAdminList.as_view(), name='career-list'),
     path('career/<str:resource>/<int:pk>', CareerAdminDetail.as_view(), name='career-detail'),
     path('portfolio/projects', PortfolioAdminList.as_view(), name='portfolio-list'),
