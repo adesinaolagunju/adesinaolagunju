@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { Plus, Quote } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
 import { ConflictDialog } from "@/components/admin/ui/conflict-dialog";
@@ -8,7 +9,8 @@ import { EditorShell } from "@/components/admin/ui/editor-shell";
 import { FormDialog } from "@/components/admin/ui/form-dialog";
 import { ImageField } from "@/components/admin/ui/image-field";
 import { Select, TextArea, TextField, Toggle } from "@/components/admin/ui/fields";
-import { ListView, type ListItem } from "@/components/admin/ui/list-view";
+import { ListView, StudioPageHeader, type ListFilter, type ListItem } from "@/components/admin/ui/list-view";
+import { safeImageUrl } from "@/components/admin/media-library";
 import { MoreOptions } from "@/components/admin/ui/more-options";
 import { SlugField } from "@/components/admin/ui/slug";
 import { useStudioToast } from "@/components/admin/studio-shell";
@@ -107,25 +109,30 @@ function TestimonialsBody() {
 
   if (error && !data) return <div role="alert" className="ds-card">{error} <button type="button" className="ds-link" onClick={() => void load()}>Retry</button></div>;
   if (!data) return <p role="status">Loading testimonials…</p>;
-  const items: ListItem[] = data.rows.map((row) => ({ id: row.id, title: `${row.author_name}: “${row.quote.slice(0, 60)}${row.quote.length > 60 ? "…" : ""}”`,
-    status: row.status, publishAt: row.publish_at, updated: row.updated_at ?? "" }));
+  const items: ListItem[] = data.rows.map((row) => {
+    const photo = row.photo ? data.media.get(row.photo) : undefined;
+    const url = photo && photo.visibility === "public" ? safeImageUrl(photo.url) : null;
+    return { id: row.id, title: `${row.author_name}: “${row.quote.slice(0, 60)}${row.quote.length > 60 ? "…" : ""}”`,
+      status: row.status, publishAt: row.publish_at, updated: row.updated_at ?? "", featured: row.featured,
+      meta: [row.author_role, row.author_company].filter(Boolean).join(", "), thumbnail: url ? { url, alt: photo?.alt ?? "" } : null };
+  });
+  const featuredFilter: ListFilter<ListItem>[] = [{ id: "featured", label: "Featured", options: [{ value: "yes", label: "Featured" }, { value: "no", label: "Not featured" }],
+    values: (item) => [item.featured ? "yes" : "no"] }];
   const editing = param !== null;
   const selected = param && param !== "new" ? data.rows.find((row) => String(row.id) === param) ?? null : null;
   const missing = editing && param !== "new" && !selected;
 
   return <div className="grid gap-7">
-    <header className="flex flex-wrap items-end justify-between gap-4">
-      <div><h1 className="text-3xl font-semibold">Testimonials</h1>
-        <p className="ds-muted mt-2">Quotes from clients, colleagues and students. Publish only with the person&apos;s permission.
-          They show on the home page (add the block in Home page), under the service and on the case study they are about.</p></div>
-      <button type="button" className="ds-button ds-button-primary" onClick={() => openEditor("new")}>New testimonial</button>
-    </header>
+    <StudioPageHeader title="Testimonials" description={<>Quotes from clients, colleagues and students. Publish only with the person&apos;s permission.
+      They show on the home page (add the block in Home page), under the service and on the case study they are about.</>}
+      actions={<button type="button" className="ds-button ds-button-primary inline-flex items-center gap-2" onClick={() => openEditor("new")}><Plus size={16} aria-hidden="true" />New testimonial</button>} />
     {enabled === false && <FeatureOffNotice name="Testimonials" />}
     {error && <div role="alert" className="ds-card">{error}</div>}
-    <ListView label="Testimonials" items={items} rowHref={(item) => `${pathname}?testimonial=${item.id}`}
+    <ListView label="Testimonials" storageKey="testimonials" items={items} filters={featuredFilter} rowHref={(item) => `${pathname}?testimonial=${item.id}`}
       bulkActions={[{ label: "Publish", run: (ids) => bulk(ids, "publish") }, { label: "Unpublish", run: (ids) => bulk(ids, "unpublish") },
         { label: "Delete", destructive: true, run: (ids) => bulk(ids, "delete") }]}
       empty={{ title: "Add your first testimonial", body: "A short quote from someone you worked with builds trust with new visitors.",
+        where: "Testimonials appear on your home page (with the Testimonials block), on services and on case studies.", icon: <Quote size={28} />,
         actionLabel: "Add your first testimonial", actionHref: `${pathname}?testimonial=new` }} />
     {missing && <p role="alert" className="ds-card">That testimonial no longer exists. <button type="button" className="ds-link" onClick={() => openEditor(null)}>Back to the list</button></p>}
     {editing && !missing && <TestimonialForm key={param} row={selected} data={data} confirm={confirm}
@@ -222,7 +229,7 @@ function TestimonialForm({ row, data, confirm, onSaved, onClose, onReload }: {
         <div className="grid gap-1">
           <Toggle id="testimonial-permission" label="I have their permission to publish this" hint="Required before publishing. Keep their written agreement (an email is enough)."
             checked={form.permission_confirmed} onChange={(value) => set("permission_confirmed", value)} />
-          {err("permission_confirmed") && <p role="alert" className="text-sm text-red-700">{err("permission_confirmed")}</p>}
+          {err("permission_confirmed") && <p role="alert" className="text-sm text-danger">{err("permission_confirmed")}</p>}
         </div>
         <MoreOptions label="More options">
           {/* Internal only (never in an address); the start of the quote keeps two quotes from one person apart. */}

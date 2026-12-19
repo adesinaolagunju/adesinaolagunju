@@ -36,7 +36,9 @@ test.describe("insights, topics, tags, work and gallery", () => {
   test("topic and tag filters and search narrow the Insights list in the browser", async ({ page }) => {
     await page.goto("/insights");
     await expect(page.getByRole("heading", { name: "Essays and notes" })).toBeVisible();
-    await page.getByRole("button", { name: "Fixture", exact: true }).click();
+    // R7: tags sit under "More filters".
+    await page.getByText("More filters").click();
+    await page.getByRole("list", { name: "Tag" }).getByRole("button", { name: "Fixture", exact: true }).click();
     await expect(page.getByRole("link", { name: "Fixture article", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Systems" })).toHaveCount(0);
     await page.getByRole("button", { name: "All", exact: true }).first().click();
@@ -117,15 +119,18 @@ test("publishing a new article shows it on /insights and its page on the next re
   expect(await (await request.get(`/insights/${slug}`)).text()).toContain(title);
 });
 
-test.describe("gallery lightbox (R0)", () => {
-  test("is hidden until a photo is opened, and hides again on close", async ({ page }) => {
+test.describe("gallery lightbox (R0, shared Lightbox since R3)", () => {
+  test("is not in the page until a photo is opened, and goes away again on close", async ({ page }) => {
     await page.goto("/gallery");
-    const lightbox = page.locator("dialog.gallery-dialog");
-    await expect(lightbox).toBeAttached();
-    await expect(lightbox).toBeHidden();
-    await page.getByRole("button", { name: "Open Fixture photograph" }).click();
+    const lightbox = page.getByRole("dialog", { name: "Image lightbox" });
+    await expect(lightbox).toHaveCount(0);
+    const opener = page.getByRole("button", { name: "Open Fixture photograph" });
+    await opener.click();
     await expect(lightbox).toBeVisible();
+    await expect(lightbox.getByRole("button", { name: "Close" })).toBeFocused();
+    await expect(lightbox.getByRole("img", { name: /./ }).first()).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(lightbox).toBeHidden();
+    await expect(lightbox).toHaveCount(0);
+    await expect(opener).toBeFocused();
   });
 });

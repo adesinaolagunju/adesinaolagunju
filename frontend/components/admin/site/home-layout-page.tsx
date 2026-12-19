@@ -102,8 +102,8 @@ function HomeLayoutEditor({ profileId }: { profileId: number }) {
           onClick={() => void save()}>Save</BusyButton>
       </div>
     </header>
-    {message && <p role="alert" className="ds-card text-red-700">{message}</p>}
-    {problems.length > 0 && <ul role="alert" className="ds-card grid gap-1 text-sm text-red-700">{problems.map((item) => <li key={item}>{item}</li>)}</ul>}
+    {message && <p role="alert" className="ds-card text-danger">{message}</p>}
+    {problems.length > 0 && <ul role="alert" className="ds-card grid gap-1 text-sm text-danger">{problems.map((item) => <li key={item}>{item}</li>)}</ul>}
 
     <section aria-labelledby="presets-heading" className="grid gap-3">
       <h2 id="presets-heading" className="text-xl font-semibold">Start from a layout</h2>

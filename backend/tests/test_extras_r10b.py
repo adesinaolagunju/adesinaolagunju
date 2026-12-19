@@ -73,6 +73,24 @@ class ExtrasR10bTests(TestCase):
         self.assertEqual([(item['name'], item['proficiency_label']) for item in data['languages']],
                          [('Yoruba', 'Native'), ('English', 'Fluent')])
 
+    def test_resume_pdf_lists_awards_and_languages_only_when_switched_on(self):
+        """Phase R7: the résumé PDF carries the awards and languages promised in report 80."""
+        settings = SiteSettings.objects.get(profile=self.profile)
+        settings.show_resume = True
+        settings.save()
+        self.create('awards', title='Best teacher', issuer='AiCE', year=2025)
+        self.create('awards', title='Hidden prize', status='draft')
+        self.create('languages', name='Yoruba', proficiency='native')
+        pdf = self.client.get('/api/v1/public/resume/r10b/pdf')
+        self.assertEqual(pdf.status_code, 200)
+        self.assertNotIn(b'Best teacher', pdf.content)
+        self.assertNotIn(b'Yoruba', pdf.content)
+        self.switch(awards=True, languages=True)
+        pdf = self.client.get('/api/v1/public/resume/r10b/pdf').content
+        for text in (b'Awards', b'Best teacher', b'AiCE, 2025', b'Languages', rb'Yoruba \(Native\)'):
+            self.assertIn(text, pdf)
+        self.assertNotIn(b'Hidden prize', pdf)
+
     def test_stats_band_follows_the_home_block(self):
         self.create('stats', value='120', suffix='+', label='Students taught', source_note='Cohort registers', position=0)
         self.create('stats', value='5', label='Products shipped', position=1)

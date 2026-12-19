@@ -44,7 +44,7 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
   if (!data) return <p>Preview data is unavailable.</p>;
   return (
     <article className="space-y-8">
-      <div className="rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-900">
+      <div className="rounded-md border border-warning bg-warning-soft p-4 text-text">
         <p className="font-semibold">Preview — not public</p>
         <p className="text-sm">This private admin preview may include unpublished drafts. Private source notes and confidential items are excluded. Do not share this URL publicly.</p>
       </div>

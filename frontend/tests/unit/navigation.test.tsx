@@ -33,7 +33,8 @@ describe("Navigation", () => {
     await waitFor(() => expect(within(dialog).getByRole("link", { name: "About" })).toHaveFocus());
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Site menu" })).toBeNull();
-    expect(menu).toHaveFocus();
+    // R3: the Radix sheet returns focus right after it unmounts (next task), so wait for it.
+    await waitFor(() => expect(menu).toHaveFocus());
   });
 
   it("renders nothing when navigation is unconfigured", () => {

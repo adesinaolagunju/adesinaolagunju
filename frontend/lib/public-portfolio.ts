@@ -76,7 +76,8 @@ function media(value: unknown): PublicProjectMedia | null {
     credit: text(value.credit), role: text(value.role) } as PublicProjectMedia;
 }
 
-function detail(value: unknown): PublicProjectDetail | null {
+/** Normalises a case-study payload (public detail, or the admin preview since R9). */
+export function detail(value: unknown): PublicProjectDetail | null {
   const source = record(value) ? value : null;
   const base = source ? summary(source) : null;
   if (!source || !base) return null;

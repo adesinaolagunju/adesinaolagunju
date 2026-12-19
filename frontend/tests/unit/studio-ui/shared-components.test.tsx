@@ -167,8 +167,9 @@ describe("ListView", () => {
     const publish = vi.fn();
     render(<ListView label="Insights" items={items} rowHref={(item) => `/admin/insights/${item.id}`} empty={empty}
       bulkActions={[{ label: "Publish", run: publish }, { label: "Archive", destructive: true, run: vi.fn() }]} />);
-    await userEvent.click(screen.getByRole("button", { name: "Published" }));
-    expect(screen.getByRole("button", { name: "Published" })).toHaveAttribute("aria-pressed", "true");
+    // Phase R8: chips use what the owner sees (Live, Scheduled, Draft, Archived) with a count.
+    await userEvent.click(screen.getByRole("button", { name: "Live 2" }));
+    expect(screen.getByRole("button", { name: "Live 2" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByText("Alpha")).toBeNull();
     // Every row has an Edit button that opens its editor.
     expect(screen.getByRole("link", { name: "Edit Beta" })).toHaveAttribute("href", "/admin/insights/2");
@@ -181,5 +182,55 @@ describe("ListView", () => {
   it("opens the editor from a row link", () => {
     render(<ListView label="Insights" items={items} rowHref={(item) => `/admin/insights/${item.id}`} empty={empty} />);
     expect(screen.getByRole("link", { name: "Gamma" })).toHaveAttribute("href", "/admin/insights/3");
+  });
+});
+
+describe("ListView (R8): cards, filters, row menu", () => {
+  const empty = { title: "Add your first case study", body: "Case studies show your work.", where: "Shown on the Work page.", actionLabel: "Add your first case study", actionHref: "/admin/work/new" };
+  const items: ListItem[] = [
+    { id: 1, title: "Alpha", status: "draft", updated: "2026-01-01T00:00:00Z", meta: "Backend", featured: true },
+    { id: 2, title: "Beta", status: "published", updated: "2026-02-01T00:00:00Z", meta: "Frontend", viewHref: "/work/beta" },
+    { id: 3, title: "Gamma", status: "published", publishAt: "2999-01-01T00:00:00Z", updated: "2026-03-01T00:00:00Z", meta: "Backend" },
+  ];
+  const filters = [{ id: "featured", label: "Featured", options: [{ value: "yes", label: "Featured" }], values: (item: ListItem) => [item.featured ? "yes" : "no"] }];
+
+  it("says where the content appears when the list is empty", () => {
+    render(<ListView label="Case studies" items={[]} rowHref={() => "/x"} empty={empty} />);
+    expect(screen.getByText("Shown on the Work page.")).toBeInTheDocument();
+  });
+
+  it("counts statuses, searches the meta line, and applies an extra filter", async () => {
+    render(<ListView label="Case studies" items={items} rowHref={(item) => `/admin/work/${item.id}`} empty={empty} filters={filters} />);
+    expect(screen.getByRole("button", { name: "Scheduled 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Archived/ })).toBeNull();
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search" }), "backend");
+    expect(screen.queryByRole("link", { name: "Beta" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Gamma" })).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Featured" }), "yes");
+    expect(screen.queryByRole("link", { name: "Gamma" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Alpha" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Featured" })).toBeInTheDocument();
+  });
+
+  it("switches to cards and remembers it; the title link keeps the exact title", async () => {
+    const { unmount } = render(<ListView label="Case studies" storageKey="unit-cards" items={items} rowHref={(item) => `/admin/work/${item.id}`} empty={empty} />);
+    await userEvent.click(screen.getByRole("button", { name: "Cards" }));
+    expect(screen.getByRole("button", { name: "Cards" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByRole("link", { name: "Beta" })).toHaveAttribute("href", "/admin/work/2");
+    unmount();
+    render(<ListView label="Case studies" storageKey="unit-cards" items={items} rowHref={(item) => `/admin/work/${item.id}`} empty={empty} />);
+    expect(screen.getByRole("button", { name: "Cards" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("the ⋯ menu edits, views on the site and runs an action on one item", async () => {
+    const unpublish = vi.fn();
+    render(<ListView label="Case studies" storageKey="unit-menu" items={items} rowHref={(item) => `/admin/work/${item.id}`} empty={empty}
+      bulkActions={[{ label: "Unpublish", run: unpublish }]} />);
+    await userEvent.click(screen.getByRole("button", { name: "More actions for Beta" }));
+    expect(await screen.findByRole("menuitem", { name: "View on site" })).toHaveAttribute("href", "/work/beta");
+    expect(screen.getByRole("menuitem", { name: "Edit" })).toHaveAttribute("href", "/admin/work/2");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Unpublish" }));
+    expect(unpublish).toHaveBeenCalledWith([2]);
   });
 });

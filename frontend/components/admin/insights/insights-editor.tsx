@@ -9,7 +9,9 @@ import { EditorShell, type EditorActions } from "@/components/admin/ui/editor-sh
 import { BusyButton, ImageField, MoreOptions, Select, SlugField, TextArea, TextField, Toggle, useBusyAction } from "@/components/admin/ui/index";
 import { RichTextEditor, type AutosaveState } from "@/components/admin/rich-text-editor";
 import { goWithToast, useStudioToast } from "@/components/admin/studio-shell";
-import type { MediaAsset } from "@/components/admin/media-library";
+import { safeImageUrl, type MediaAsset } from "@/components/admin/media-library";
+import { ChecksList, PanelCard, SearchPreview, SocialPreview } from "@/components/admin/ui/side-panel";
+import { articleChecks, documentTextLength } from "@/lib/editor-checks";
 import { useUnsavedGuard } from "@/components/admin/ui/editor-shell";
 import { loadMediaIndex } from "@/components/admin/media/media-index";
 import { StudioError, describeFieldErrors, studioRequest } from "@/lib/studio-client";
@@ -24,8 +26,6 @@ type Form = {
   canonical_url: string; noindex: boolean; featured: boolean; private_note: string;
   publish_local: string; references: Reference[];
 };
-
-const META_TARGET = 155;
 
 function emptyForm(): Form {
   return { title: "", excerpt: "", slug: "", category: null, tags: [], cover_asset_id: null, body: JSON.stringify(emptyDocument()),
@@ -77,6 +77,8 @@ function InsightsEditorBody({ id }: { id?: number }) {
   const jobs = useBusyAction();
   const [topicName, setTopicName] = useState("");
   const [topicError, setTopicError] = useState("");
+  // Phase R9: goes up after every save (autosave too), so the preview beside the form reloads.
+  const [savedCount, setSavedCount] = useState(0);
   const dirty = loaded && JSON.stringify(form) !== initial;
   useUnsavedGuard(dirty && !conflict);
 
@@ -137,20 +139,21 @@ function InsightsEditorBody({ id }: { id?: number }) {
     };
   }
 
-  async function save(status: Status, publishLocal = form.publish_local, mode: "save" | "autosave" = "save") {
+  /** `stay` (Ctrl+S) saves like the buttons but keeps the page open; `autosave` saves quietly. */
+  async function save(status: Status, publishLocal = form.publish_local, mode: "save" | "stay" | "autosave" = "save") {
     if (busy) return;
-    if (mode === "save") setBusy(true);
+    if (mode !== "autosave") setBusy(true);
     const run = queue.current.then(() => saveNow(status, publishLocal, mode));
     queue.current = run.catch(() => {});
     return run;
   }
 
-  async function saveNow(status: Status, publishLocal: string, mode: "save" | "autosave") {
+  async function saveNow(status: Status, publishLocal: string, mode: "save" | "stay" | "autosave") {
     const article = latest.current;
     let payload: Record<string, unknown>;
     try { payload = payloadFor(status, publishLocal); }
     catch (reason) { setFormError(reason instanceof Error ? reason.message : "Unable to save."); setBusy(false); return; }
-    setBusy(mode === "save");
+    setBusy(mode !== "autosave");
     setAutosave("saving");
     setFormError("");
     setErrors({});
@@ -181,6 +184,8 @@ function InsightsEditorBody({ id }: { id?: number }) {
       if (JSON.stringify(form) === snapshot) { setForm(next); setResetKey((value) => value + 1); }
       setAutosave("saved");
       setConflict(false);
+      setSavedCount((value) => value + 1);
+      if (mode === "stay") toast("Saved.");
       if (mode === "save") {
         const message = status === "published" ? (result.publish_at && new Date(result.publish_at) > new Date() ? "Scheduled." : "Published.") : status === "draft" ? "Draft saved." : "Saved.";
         // A save by the owner (draft, publish, unpublish) returns to the list, where the message shows;
@@ -299,23 +304,41 @@ function InsightsEditorBody({ id }: { id?: number }) {
     schedule: (local) => void save("published", local, "save"),
     preview: article ? () => window.open(`/admin/insights/${article.id}/preview`, "_blank", "noopener,noreferrer") : undefined,
     viewOnSite: article && article.status === "published" ? `/insights/${article.slug}` : null,
+    keySave: () => void save(article ? article.status as Status : "draft", article?.status === "published" ? form.publish_local : "", "stay"),
   };
-  const metaCount = form.meta_description.length;
+  const host = typeof window === "undefined" ? "" : window.location.host;
+  const details = <>
+    <PanelCard title="Checks"><ChecksList checks={articleChecks({ title: form.title, excerpt: form.excerpt, meta_description: form.meta_description,
+      category: form.category, plain_text_length: documentTextLength(body) }, cover)} /></PanelCard>
+    <PanelCard title="Cover">
+      <ImageField id="insight-cover" label="Cover image" value={cover} hint={form.cover_asset_id ? "Choose again to change it." : "Optional. Used for social and search previews."}
+        error={errors.cover_asset_id?.[0]} onChange={(asset: MediaAsset | null) => { setCover(asset); set("cover_asset_id", asset?.id ?? null); }} />
+    </PanelCard>
+    <PanelCard title="Homepage">
+      <Toggle label="Featured on the homepage" checked={form.featured} onChange={(value) => set("featured", value)} />
+    </PanelCard>
+    <PanelCard title="Search and sharing">
+      <TextField label="SEO title" hint="Leave empty to use the title." maxLength={200} value={form.meta_title} error={errors.meta_title?.[0]} onChange={(event) => set("meta_title", event.target.value)} />
+      <TextArea label="Meta description" hint={`Leave empty to use the excerpt. ${form.meta_description.length}/160.`} maxLength={300} value={form.meta_description} error={errors.meta_description?.[0]}
+        onChange={(event) => set("meta_description", event.target.value)} />
+      <SearchPreview title={form.meta_title || form.title} url={`${host}/insights/${form.slug || "…"}`} description={form.meta_description || form.excerpt} />
+      <SocialPreview image={cover ? safeImageUrl(cover.url) : null} domain={host} title={form.meta_title || form.title} description={form.meta_description || form.excerpt} />
+    </PanelCard>
+  </>;
   const topicOptions = topics.filter((topic) => topic.status === "published" || topic.id === form.category);
   if (!loaded) return <p role="status" className="ds-muted">{formError || "Loading the article…"}</p>;
 
   return <>
     <nav aria-label="Breadcrumb" className="mb-4 text-sm"><Link className="ds-link" href="/admin/insights">← Insights</Link></nav>
     <EditorShell title={article ? form.title || "Untitled article" : "New article"} status={article ? article.status : "draft"}
-      publishAt={article?.publish_at ?? null} live={live} dirty={dirty} busy={busy} actions={actions}>
+      publishAt={article?.publish_at ?? null} live={live} dirty={dirty} busy={busy} actions={actions}
+      panel={{ details, previewSrc: article ? `/admin/embed/insights/${article.id}` : null, previewVersion: savedCount }}>
       {formError && <p role="alert" className="ds-card text-sm">{formError}</p>}
       <form className="grid gap-6" onSubmit={(event: FormEvent<HTMLFormElement>) => event.preventDefault()} aria-label="Article">
         <TextField label="Title" required maxLength={200} value={form.title} error={errors.title?.[0]}
           onChange={(event) => { set("title", event.target.value); }} />
         <TextArea label="Excerpt" hint="Shown on the Insights list and in link previews." maxLength={400} value={form.excerpt} error={errors.excerpt?.[0]}
           onChange={(event) => set("excerpt", event.target.value)} />
-        <ImageField id="insight-cover" label="Cover image" value={cover} hint={form.cover_asset_id ? "Choose again to change it." : "Optional. Used for social and search previews."}
-          error={errors.cover_asset_id?.[0]} onChange={(asset: MediaAsset | null) => { setCover(asset); set("cover_asset_id", asset?.id ?? null); }} />
         <div className="grid gap-2">
           <Select label="Topic" value={form.category ?? ""} error={errors.category?.[0]} required={false}
             onChange={(event) => set("category", event.target.value ? Number(event.target.value) : null)}>
@@ -348,19 +371,15 @@ function InsightsEditorBody({ id }: { id?: number }) {
           <span className="ds-label">Body</span>
           <RichTextEditor value={body} resetKey={resetKey} autosave={autosave} onChange={(document) => { setForm((current) => ({ ...current, body: JSON.stringify(document) })); }}
             onError={(message) => setFormError(message)} />
-          {errors.body?.[0] && <p role="alert" className="text-sm text-red-700">{errors.body[0]}</p>}
+          {errors.body?.[0] && <p role="alert" className="text-sm text-danger">{errors.body[0]}</p>}
         </div>
         <TextField label="Publish at (local time)" type="datetime-local" hint="Leave empty to publish now. Set a future time and use Schedule… to go live later." value={form.publish_local} onChange={(event) => set("publish_local", event.target.value)} error={errors.publish_at?.[0]} />
 
         <MoreOptions>
           <SlugField title={form.title} value={form.slug} manual={manualSlug} error={errors.slug?.[0]}
             onChange={(value, manual) => { set("slug", value); setManualSlug(manual); }} />
-          <TextField label="SEO title" hint="Leave empty to use the title." maxLength={200} value={form.meta_title} error={errors.meta_title?.[0]} onChange={(event) => set("meta_title", event.target.value)} />
-          <TextArea label="Meta description" hint={`Target about ${META_TARGET} characters. ${metaCount}/${META_TARGET}.`} maxLength={300} value={form.meta_description} error={errors.meta_description?.[0]}
-            onChange={(event) => set("meta_description", event.target.value)} />
           <TextField label="Canonical URL" type="url" hint="Only if this article first appeared elsewhere." value={form.canonical_url} error={errors.canonical_url?.[0]} onChange={(event) => set("canonical_url", event.target.value)} />
           <Toggle label="Hide from search engines (noindex)" checked={form.noindex} onChange={(value) => set("noindex", value)} />
-          <Toggle label="Featured on the homepage" checked={form.featured} onChange={(value) => set("featured", value)} />
           <TextArea label="Private note" hint="Never shown publicly." value={form.private_note} onChange={(event) => set("private_note", event.target.value)} />
           <fieldset className="grid gap-2">
             <legend className="ds-label">References</legend>

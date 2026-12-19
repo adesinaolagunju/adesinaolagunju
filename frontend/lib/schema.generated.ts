@@ -1412,6 +1412,9 @@ export interface components {
             line: string;
             border: string;
             focus: string;
+            danger: string;
+            success: string;
+            warning: string;
         };
         /**
          * @description * `unverified` - Unverified

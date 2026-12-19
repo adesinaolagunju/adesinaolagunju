@@ -3,6 +3,7 @@
 import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { THEME_STORAGE_KEY } from "@/lib/theme-tokens";
+import { IconButton } from "@/components/ui/icon-button";
 
 // The current mode lives on <html data-theme> (set before paint by the colour-mode script in the root layout).
 const listeners = new Set<() => void>();
@@ -24,7 +25,6 @@ export function ThemeToggle() {
     listeners.forEach((listener) => listener());
   }
   const label = dark ? "Switch to light mode" : "Switch to dark mode";
-  return <button type="button" className="public-icon-button" onClick={toggle} aria-label={label} title={label}>
-    {dark ? <Sun aria-hidden="true" size={20} /> : <Moon aria-hidden="true" size={20} />}
-  </button>;
+  // The header's own square outline (public-icon-button) on the shared IconButton, which adds the tooltip (R3).
+  return <IconButton label={label} className="public-icon-button" onClick={toggle} icon={dark ? <Sun size={20} /> : <Moon size={20} />} />;
 }

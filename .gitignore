@@ -11,3 +11,7 @@ backend/.coverage
 backend/.coverage.*
 backend/coverage.xml
 backend/htmlcov/
+
+# Downloaded environment files may contain production credentials.
+/backend.env
+/feontend.env

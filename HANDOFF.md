@@ -1,7 +1,158 @@
-# START HERE (new session): read `report/82-next-session-brief/README.md`
+# START HERE (new session): read `report/82-next-session-brief/README.md`, then report 90 (R9 part 1, the latest), 88–89 (R8) and 84–87 (R3, R7)
 
-It has the rules, the current state, what remains (R3, R7, R8, R9, R11, R12 and leftovers), the test commands and
-known gotchas. Ask the owner which phase to do next (R3 suggested) and whether to commit R10 part 3 first.
+The brief has the rules, test commands and gotchas; its phase table is behind: **R3, R7 and R8 are done, and R9 part
+1 is done.** Next is **R9 part 2**: the organisation merge tool, the skills board, and the Experience, Gallery and
+Initiatives lists (report 90 §8). Ask the owner whether to commit first: nothing from R3, R7, R8 or R9 is committed.
+
+---
+
+# HANDOFF: Phase R9 part 1 (editor side panel, live preview, Ctrl+S) — COMPLETED WITH WARNINGS (19 Dec 2026)
+
+Report: `report/90-phase-r9a-editor-side-panel/README.md`.
+- `EditorShell` takes an optional `panel` prop (`{ details, previewSrc, previewVersion }`). Without it, the old
+  layout is unchanged. With it, `EditorColumns` (`components/admin/ui/editor-panel.tsx`) shows:
+  - the form on the left;
+  - a sticky panel on the right with Details and Preview tabs. The tab is stored in `studio:editor-panel` and the
+    preview width in `studio:preview-width`.
+- **Ctrl/Cmd+S** calls `actions.keySave` (save, keep the status, stay on the page). Without `keySave`, it presses
+  Save draft or Update.
+- **Details:** the cards in `components/admin/ui/side-panel.tsx`. The checks are pure functions in
+  `lib/editor-checks.ts`.
+- **Preview** is an iframe of `/admin/embed/work/[id]` or `/admin/embed/insights/[id]`:
+  - server pages outside the Studio layout, reading the admin preview endpoints with the session (`lib/admin-preview.ts`);
+  - rendered with the public `CaseStudyView` / `ArticleView`, split out of the public pages;
+  - only `/admin/embed/*` may be framed (`next.config.ts`, the later headers rule wins).
+- **Bug fixed:** Studio sections were saved as drafts with no way to publish them. Now each section has a "Show … on
+  the page" switch, new sections start on, and the Checks offer "Show all sections on the page".
+- **Backend, read-only:** `AdminPreviewProjectSerializer` applies the public child-visibility rules and adds the
+  meta, type and classification fields. No migration; the schema is unchanged.
+- Adopted by the Work and Insights editors only.
+
+Results: backend 323 OK; unit 315; e2e 241 passed, 0 failed, 10 skipped. The new spec `studio-editors-r9.spec.ts`
+has 5 tests, and axe is clean on both editors in light and dark; tsc, lint, lint:colours and gen:api:check are clean.
+
+Gotchas:
+- The R8 axe test and the R9 axe test need `test.setTimeout(90_000)`: 14 axe runs no longer fit in 30 s.
+- Unit tests that render the editors see the side panel: query it with
+  `getByRole("complementary", { name: "Details and preview" })`.
+- Capture spec: `/tmp/opencode/r3/fe/tests/e2e/specs/zz-capture-r9.spec.ts` (`CAPTURE_OUT=/tmp/opencode/r9`).
+
+
+# HANDOFF: Phase R8 part 2 (shared Studio list) — COMPLETED WITH WARNINGS (19 Dec 2026)
+
+Report: `report/89-phase-r8b-studio-lists/README.md`.
+- `components/admin/ui/list-view.tsx` was upgraded in place; the old props still work. It now has:
+  - status chips with counts, using what the owner sees (Live, Scheduled, Draft, Archived);
+  - search over the title and the meta line;
+  - optional `filters`;
+  - three sorts;
+  - a Cards / Table switch, remembered per `storageKey`;
+  - thumbnails and a ★ for featured items;
+  - a ⋯ menu per item (Edit, View on site, the list's actions);
+  - a sticky bulk bar;
+  - an empty state with `where` and `icon`.
+- It also exports `StudioPageHeader`. The pure helpers are in `lib/list-view.ts`.
+- **Adopted by:** Work (covers, Category and Featured filters, Feature/Unfeature), Insights (covers, Topic filter),
+  Services (Category filter) and Testimonials (photo, Featured filter).
+- No backend change.
+
+Results: unit 300; e2e 234 passed, 0 failed, 10 skipped (2 of the passes are the scratch-only capture spec); axe is
+clean on 7 Studio pages in light and dark; tsc, lint and lint:colours are clean. The backend is unchanged (321 OK).
+
+Gotchas:
+- **`next build` can reuse stale CSS from `.next/cache/turbopack`.** It happened in two builds in a row this session, in the scratch
+  copy. If a CSS change does not appear in `.next/static/chunks/*.css`, delete that folder and build again.
+- Specs that click the fixture project by name must reset the fixture first: `portfolio-edit` renames it.
+- The capture spec is `/tmp/opencode/r3/fe/tests/e2e/specs/zz-capture-r8b.spec.ts`.
+
+---
+
+# HANDOFF: Phase R8 part 1 (Studio shell v2, dark mode, Dashboard v2) — COMPLETED WITH WARNINGS (19 Dec 2026)
+
+Report: `report/88-phase-r8-studio-shell-v2/README.md`.
+- **Sidebar:** grouped (Content / Publish / Site), with an icon per screen, collapsible to icons; the state is
+  remembered. Every address is unchanged.
+- **Top bar:** where you are, save state, View site, a notifications popover, a Studio theme menu (Light / Dark /
+  Same as device) and an account menu (with Sign out and Sign out everywhere).
+- **Command palette:** Ctrl K / ⌘K.
+- **Phone:** a drawer, plus a bottom bar (Home · Inbox · New · Search · More).
+- **Studio dark mode** is scoped to `.studio-theme[data-studio-mode]`. The dark tokens are inside the tokens block in
+  `globals.css`. Dialogs and menus render inside the Studio through `PortalHost`.
+- **Dashboard v2:** profile strength (11 weighted checks with fix links), the last 7 days, every Needs-attention
+  reason, Quick create and content counts. It is fed by the new read-only `GET /api/v1/admin/dashboard`
+  (`backend/core/dashboard_views.py`; excluded from the schema; no migration).
+- **Colours:** all 67 Studio palette classes now use tokens, and `lint:colours` is now strict for the Studio too.
+- **New building blocks:**
+  - `components/admin/studio-nav.ts` (the map and the palette matching);
+  - `lib/studio-mode.ts`;
+  - `components/ui/menu.tsx` (Menu and Popover);
+  - `useStudioDirty()` in `editor-shell.tsx`.
+
+Results: backend 321 OK; unit 291; e2e 227 passed, 0 failed, 10 skipped (2 of the passes are the scratch-only
+capture spec). tsc, lint, lint:colours and gen:api:check are clean, and makemigrations reports no changes.
+
+Gotchas:
+- The top-bar save state is deliberately not a live region, because editors announce their own state.
+- The top bar has a "Notifications, N new" button. In e2e, look up other "Notifications" buttons with
+  `exact: true`.
+- The reboot cleared `/tmp`. PostgreSQL and the scratch copy were rebuilt with the recipe below. The capture spec
+  is `/tmp/opencode/r3/fe/tests/e2e/specs/zz-capture-r8.spec.ts` (`CAPTURE_OUT`).
+
+---
+
+# HANDOFF: Phase R7 (page redesigns) — COMPLETED WITH WARNINGS (19 Dec 2026)
+
+Three parts, three reports:
+- **85** About and Experience. Experience has roles grouped by organisation, skill counts, featured skills, Print and
+  Copy link, and a print stylesheet. About has quick facts, chapter cards with "Continue reading", a timeline with
+  date bubbles, mission and vision cards, value tiles, and a mobile contents row. **The résumé PDF now lists awards
+  and languages** (backend `career_views.pdf_from_career(data, extras)`). Site text has 9 new keys.
+- **86** Work, case studies and Services. Work has category chips, a Technology menu, Grid/List and device-frame
+  cards. Case studies have a facts bar, "On this page", results cards, a screenshot carousel with lightbox, previous
+  and next, and a closing band. Services has cards with a ✓ checklist and numbered steps.
+- **87** Insights, articles, Initiatives, Gallery and Contact. Insights has a featured card, topic chips, "More
+  filters" and generated covers. Articles have share links (plain links), a byline avatar and an author card with
+  social icons. Initiatives have impact cards; Gallery has album chips; Contact has the form in a card with the
+  channels beside it. **87 unused CSS rules were removed.**
+
+Shared page styles are the `.r7-*` classes in `globals.css` (hero, sticky contents bar, chips, timeline). The pure
+helpers are in `lib/profile-pages.ts` and `lib/portfolio-view.ts`. No migration.
+
+Results: backend 314 OK; unit 285; e2e 217 passed, 0 failed, 14 skipped (the extra skips are scratch-only capture
+specs). tsc, lint and lint:colours are clean.
+
+Also fixed: an R3 regression where a cut reduced-motion rule was dropped by the CSS optimiser. A unit test now fails
+on dangling selector lists. Watch the `next build` log for "warning while optimizing generated CSS".
+
+Gotchas:
+- Chromium inserts a space before visually hidden text in accessible names, so write hidden suffixes as " for X" or
+  " about X", not ": X".
+- A page with two "Discuss your project" links needs scoped locators.
+- The e2e fixture now has a second current role, a skill group and two project screenshots.
+
+Not done (deliberate, see the reports' Decisions): new fields such as chapter years, pull quotes, organisation logos,
+project status and team size, form budget and timeline; enquiry-type chips; a booking embed; Site-text keys for the
+case-study band.
+
+---
+
+# HANDOFF: Phase R3 (design system) — COMPLETED WITH WARNINGS (19 Dec 2026)
+
+Report: `report/84-phase-r3-design-system/README.md`. Shared components in `frontend/components/ui/` (Radix + cmdk,
+theme tokens only, `@layer components`): Button, IconButton (label required), Tooltip, Badge/Chip, Card, Field/Input/
+TextArea/Select/Checkbox/Switch, Dialog/Sheet, Tabs, Callout/EmptyState/Skeleton, Container/Section, DeviceFrame,
+Lightbox, Carousel, CommandPalette, motion hooks, ThemeRoot (overlays render inside `.site-theme` so they are themed).
+Backend theme gained derived `danger/success/warning` tokens (contrast-checked, no migration). Adopted: search palette,
+gallery Lightbox, certificate dialog, mobile menu sheet, theme toggle. Studio page `/admin/design-system` (linked from
+Appearance). `npm run lint:colours` guards raw hex (CI step NOT added: owner declined the workflow edit). Light mode
+0 pixels changed on 14 pages × 2 sizes; dark mode fixes unreadable code blocks. Backend 313 OK, unit 277, e2e 199 passed
+/ 0 failed / 12 skipped. Nothing committed or deployed.
+
+Gotchas added: Radix only returns focus to its own Trigger (use `useReturnFocus`, built into the ui dialogs); a Radix
+tooltip opens on Tab/hover, not on a scripted `.focus()`; streamed pages briefly keep a hidden copy of content outside
+`<main>`, so scope e2e text checks to `#main-content`. On this machine PostgreSQL 18 binaries come from
+`apt-get download postgresql-18 postgresql-client-18 libpq5` + `dpkg -x` into `/tmp/opencode/pgdeb` (cleared on reboot;
+set LD_LIBRARY_PATH to its `usr/lib/x86_64-linux-gnu`).
 
 ---
 

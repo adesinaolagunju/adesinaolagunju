@@ -111,7 +111,7 @@ function InboxBody() {
           <ul className="grid gap-2">{visible.map((item) => <li key={item.id}>
             <button type="button" aria-current={selectedId === item.id ? "true" : undefined} onClick={() => void open(item)}
               className="grid w-full gap-1 rounded-lg border border-[color:var(--border)] p-3 text-left">
-              <span className="flex items-center gap-2">{item.status === "unread" && <span className="h-2 w-2 rounded-full bg-sky-700" aria-hidden="true" />}
+              <span className="flex items-center gap-2">{item.status === "unread" && <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />}
                 <span className={item.status === "unread" ? "font-semibold" : ""}>{item.subject}</span></span>
               <span className="ds-muted text-xs">{item.name} · {labels[item.enquiry_type] ?? item.enquiry_type}</span>
             </button>

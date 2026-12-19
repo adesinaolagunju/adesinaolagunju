@@ -14,7 +14,9 @@ export function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-const css = readFileSync(path.resolve(__dirname, "..", "..", "..", "app", "globals.css"), "utf8");
+// Phase R3: the shared component styles (components/ui/ui.css) ship with globals.css and are checked with it.
+const css = readFileSync(path.resolve(__dirname, "..", "..", "..", "app", "globals.css"), "utf8") + "\n" +
+  readFileSync(path.resolve(__dirname, "..", "..", "..", "components", "ui", "ui.css"), "utf8");
 // Phase R1: the tokens are role names (the Original preset); the old brand names are aliases of these.
 const ROOT_START = css.indexOf(":root, .site-theme {");
 const root = css.slice(ROOT_START, css.indexOf("}", ROOT_START));
@@ -38,8 +40,8 @@ describe("brand colour tokens", () => {
     });
   }
 
-  // Code blocks sit on a slightly darker paper (#F1F0EA) that is not a named token; the pairs used there are checked here.
-  const codePaper = "#F1F0EA";
+  // Code blocks sit on a slightly darker paper (--color-code-bg, #F1F0EA in light mode); the pairs used there are checked here.
+  const codePaper = (css.match(/--color-code-bg:\s*(#[0-9a-fA-F]{6})/) ?? [])[1] ?? "missing";
   for (const [label, colour] of [["ink", T.ink], ["green", T.green], ["muted", T.muted], ["navy", T.navy]] as const) {
     it(`${label} code text on the code background is at least 4.5:1`, () => {
       expect(contrast(colour, codePaper)).toBeGreaterThanOrEqual(4.5);
@@ -52,12 +54,22 @@ describe("brand colour tokens", () => {
 
   it("gold text only appears on navy, in the selectors allowed to use it", () => {
     // Every rule that sets gold as a text colour must be one of these navy-context selectors.
-    const allowed = [".home-eyebrow", ".home-story-link", ".home-quote .home-link", ".home-quote", ".gallery-dialog-text a",
+    const allowed = [".home-eyebrow", ".home-story-link", ".home-quote .home-link", ".home-quote",
       // Phase R4: the monogram is gold initials on a primary (navy) tile.
-      ".public-monogram"];
+      ".public-monogram",
+      // Phase R3: lightbox links and the eyebrow of a primary-coloured Section (both on the primary colour).
+      ".ui-lightbox-details a", '.ui-section[data-variant="primary"] .ui-eyebrow',
+      // Phase R7: the kind label ("Mission", "Vision") on the About statement cards, which use the primary colour.
+      ".about-statement .about-kind",
+      // Phase R7: the topic on a generated article cover (primary background).
+      ".insight-cover-topic"];
     const goldText = [...css.matchAll(/([^{}]+)\{[^}]*?(?<![\w-])color:\s*(?:var\(--gold\)|var\(--brand-gold\)|var\(--color-highlight\)|#e5b45a)[^}]*\}/g)].map((match) => match[1].trim().split("\n").pop()!.trim());
     const offenders = goldText.filter((selector) => !allowed.some((item) => selector.includes(item)));
     expect(offenders).toEqual([]);
+  });
+
+  it("no rule ends in a dangling selector list (a cut rule is dropped by the CSS optimiser; R3 regression)", () => {
+    expect(css).not.toMatch(/,\s*\}/);
   });
 
   it("dark mode (phase R1) only applies to the public site wrapper and never follows the system setting", () => {

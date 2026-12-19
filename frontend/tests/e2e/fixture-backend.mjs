@@ -12,8 +12,8 @@ const image = (letter) => ({
 
 // Phase R1: theme fixtures. Token sets copied from backend/core/theme.py build() for these two presets.
 const THEME_TOKENS = {
-  original: {"light": {"primary": "#14213D", "on_primary": "#FAFAF7", "heading": "#14213D", "accent": "#167D4B", "accent_hover": "#11663D", "on_accent": "#FAFAF7", "link": "#167D4B", "highlight": "#E5B45A", "on_highlight": "#14213D", "bg": "#FAFAF7", "surface": "#FFFFFF", "surface_muted": "#F3F2EC", "text": "#252A32", "muted": "#5B616B", "line": "#E3E1D9", "border": "#687585", "focus": "#167D4B"}, "dark": {"primary": "#0A101E", "on_primary": "#FAFAF7", "heading": "#FAFAF7", "accent": "#4CC38A", "accent_hover": "#6AD3A0", "on_accent": "#0B1220", "link": "#4CC38A", "highlight": "#E5B45A", "on_highlight": "#0A101E", "bg": "#0E1628", "surface": "#16213A", "surface_muted": "#1C2944", "text": "#E6E8EC", "muted": "#A9B0BC", "line": "#263453", "border": "#7D8AA0", "focus": "#4CC38A"}},
-  ocean: {"light": {"primary": "#0B3954", "on_primary": "#F7FAFC", "heading": "#0B3954", "accent": "#0A6E7C", "accent_hover": "#07515B", "on_accent": "#F7FAFC", "link": "#0A6E7C", "highlight": "#FFB86B", "on_highlight": "#0B3954", "bg": "#F7FAFC", "surface": "#FFFFFF", "surface_muted": "#EEF2F4", "text": "#1E2A33", "muted": "#5F686F", "line": "#DDE1E4", "border": "#80888D", "focus": "#0A6E7C"}, "dark": {"primary": "#09141B", "on_primary": "#FBFCFE", "heading": "#FBFCFE", "accent": "#0A9EB8", "accent_hover": "#0CBBDA", "on_accent": "#0D1D26", "link": "#0A9EB8", "highlight": "#FFB86B", "on_highlight": "#09141B", "bg": "#0D1D26", "surface": "#152B37", "surface_muted": "#1F3440", "text": "#E6E8EC", "muted": "#A1A7AD", "line": "#303D46", "border": "#7A8289", "focus": "#0A9EB8"}},
+  original: {"light": {"primary": "#14213D", "on_primary": "#FAFAF7", "heading": "#14213D", "accent": "#167D4B", "accent_hover": "#11663D", "on_accent": "#FAFAF7", "link": "#167D4B", "highlight": "#E5B45A", "on_highlight": "#14213D", "bg": "#FAFAF7", "surface": "#FFFFFF", "surface_muted": "#F3F2EC", "text": "#252A32", "muted": "#5B616B", "line": "#E3E1D9", "border": "#687585", "focus": "#167D4B", "danger": "#A12D2D", "success": "#11663D", "warning": "#8A5D10"}, "dark": {"primary": "#0A101E", "on_primary": "#FAFAF7", "heading": "#FAFAF7", "accent": "#4CC38A", "accent_hover": "#6AD3A0", "on_accent": "#0B1220", "link": "#4CC38A", "highlight": "#E5B45A", "on_highlight": "#0A101E", "bg": "#0E1628", "surface": "#16213A", "surface_muted": "#1C2944", "text": "#E6E8EC", "muted": "#A9B0BC", "line": "#263453", "border": "#7D8AA0", "focus": "#4CC38A", "danger": "#F28B82", "success": "#4CC38A", "warning": "#E5B45A"}},
+  ocean: {"light": {"primary": "#0B3954", "on_primary": "#F7FAFC", "heading": "#0B3954", "accent": "#0A6E7C", "accent_hover": "#07515B", "on_accent": "#F7FAFC", "link": "#0A6E7C", "highlight": "#FFB86B", "on_highlight": "#0B3954", "bg": "#F7FAFC", "surface": "#FFFFFF", "surface_muted": "#EEF2F4", "text": "#1E2A33", "muted": "#5F686F", "line": "#DDE1E4", "border": "#80888D", "focus": "#0A6E7C", "danger": "#B42318", "success": "#1F7A45", "warning": "#8A5D10"}, "dark": {"primary": "#09141B", "on_primary": "#FBFCFE", "heading": "#FBFCFE", "accent": "#0A9EB8", "accent_hover": "#0CBBDA", "on_accent": "#0D1D26", "link": "#0A9EB8", "highlight": "#FFB86B", "on_highlight": "#09141B", "bg": "#0D1D26", "surface": "#152B37", "surface_muted": "#1F3440", "text": "#E6E8EC", "muted": "#A1A7AD", "line": "#303D46", "border": "#7A8289", "focus": "#0A9EB8", "danger": "#F28B82", "success": "#5BC98F", "warning": "#E8B65C"}},
 };
 const THEME_PRESETS = [
   { key: "original", name: "Original", description: "The site as launched.", values: { preset: "original", primary: "#14213D", accent: "#167D4B", highlight: "#E5B45A", background: "#FAFAF7", surface: "#FFFFFF", text: "#252A32", heading_font: "montserrat", body_font: "inter", reading_font: "playfair" } },
@@ -257,7 +257,9 @@ const state = {
     sections: [{ kind: "architecture", slug: "architecture", title: "How it was built", body: "Fixture section.", position: 0 }],
     metrics: [{ label: "Latency", value: "120 ms", evidence_note: "Fixture evidence." }],
     links: [{ label: "Repository", url: "https://example.test/repository", kind: "repository" }],
-    project_media: [], private_note: "PRIVATE FIXTURE NOTE", ...published, revision: 1,
+    // Phase R7: two screenshots for the case-study carousel and lightbox.
+    project_media: [{ ...image("d"), alt: "Fixture screenshot one", caption: "First screen" }, { ...image("e"), alt: "Fixture screenshot two", caption: "Second screen" }],
+    private_note: "PRIVATE FIXTURE NOTE", ...published, revision: 1,
   }],
   media: [{ id: 1, ...image("a"), public_id: "a".repeat(32), alt: "Fixture image", revision: 1, visibility: "public", upload_status: "ready", resource_type: "image", usage_count: 0, mime_type: "image/png", width: 1200, height: 800, size: 1024, created_at: "2020-01-01T00:00:00Z" }],
   galleryEntries: [{
@@ -668,6 +670,11 @@ const backend = createServer(async (req, res) => {
       end_month: null, end_day: null, verified_url: null, skills: [], media: null };
     return json(res, { slug: "fixture", display_name: "Fixture author", headline: "Fixture headline", navigation: ["experience", "education", "skills", "certifications", ...(state.settings.show_resume ? ["resume"] : [])],
       experiences: [...careerPublicExtras().experiences,
+        // Phase R7: a second, current role at the same organisation (the page groups them) with skills and highlights.
+        { slug: "fixture-lead", role: "Fixture lead", organization: "Fixture organisation", employment_type: "Full-time", location: "Remote",
+          summary: "Leads the fixture team.", achievements: ["Shipped the fixture platform.", "Mentored two engineers."], is_current: true,
+          is_redacted: false, ...blank, skills: [{ slug: "fixture-skill", name: "Fixture skill" }, { slug: "second-skill", name: "Second skill" }],
+          start_precision: "year", start_year: 2023 },
         { slug: "fixture-role", role: "Fixture engineer", organization: "Fixture organisation", employment_type: "", location: "",
           summary: "Fixture role summary.", achievements: [], is_current: false, is_redacted: false, ...blank, start_precision: "year", start_year: 2020 },
         { slug: "confidential-role", role: "Confidential role", organization: null, employment_type: "", location: null,
@@ -676,7 +683,11 @@ const backend = createServer(async (req, res) => {
       education: [{ slug: "fixture-degree", degree: "Fixture degree", field_of_study: "Fixture field", organization: "Fixture university",
         location: "", summary: "", achievements: [], is_current: false, start_precision: "", start_year: null, start_month: null,
         start_day: null, end_precision: "", end_year: null, end_month: null, end_day: null, verified_url: "", media: null }],
-      skill_groups: [], credentials: [...careerPublicExtras().credentials, { slug: "fixture-cert", title: "Fixture certificate", issuer: "Fixture issuer", credential_type: "",
+      skill_groups: [{ slug: "fixture-group", name: "Fixture group", description: "", position: 0, skills: [
+        { slug: "fixture-skill", name: "Fixture skill", description: "", position: 0, is_featured: true },
+        { slug: "second-skill", name: "Second skill", description: "", position: 1, is_featured: false },
+        { slug: "unused-skill", name: "Unused skill", description: "", position: 2, is_featured: false }] }],
+      credentials: [...careerPublicExtras().credentials, { slug: "fixture-cert", title: "Fixture certificate", issuer: "Fixture issuer", credential_type: "",
         description: "", achievements: [], verification_status: "unverified", verified_url: null, issued_precision: "", issued_year: null,
         issued_month: null, issued_day: null, expires_precision: "", expires_year: null, expires_month: null, expires_day: null,
         skills: [], media: null }] });
@@ -890,6 +901,39 @@ const backend = createServer(async (req, res) => {
       item.revision += 1;
     }
     return json(res, item);
+  }
+
+  // Phase R8: the dashboard summary (same shape as core/dashboard_views.py).
+  if (pathname === "/api/v1/admin/dashboard") {
+    const profile = state.profiles[0];
+    const count = (rows) => ({ total: (rows ?? []).length, published: (rows ?? []).filter((row) => row.status === "published").length });
+    const content = [
+      ["projects", "Case studies", "/admin/work", state.projects], ["articles", "Articles", "/admin/insights", state.articles],
+      ["experiences", "Roles", "/admin/experience", state.career.experiences], ["skills", "Skills", "/admin/experience?tab=skills", state.career.skills],
+      ["credentials", "Certificates", "/admin/experience?tab=credentials", state.career.credentials],
+      ["services", "Services", "/admin/services", state.career.services], ["testimonials", "Testimonials", "/admin/testimonials", state.career.testimonials],
+      ["initiatives", "Initiatives", "/admin/initiatives", state.career.initiatives], ["gallery", "Photos", "/admin/gallery", state.galleryEntries],
+    ].map(([key, label, href, rows]) => ({ key, label, href, ...count(rows) }));
+    const published = Object.fromEntries(content.map((item) => [item.key, item.published]));
+    const checks = [
+      ["headline", "Add a headline", 10, Boolean(profile?.headline), "/admin/profile#basics"],
+      ["bio", "Write a short biography", 10, (profile?.bio ?? "").length >= 80, "/admin/profile#basics"],
+      ["portrait", "Add a portrait photo", 15, false, "/admin/profile"],
+      ["story", "Publish a story chapter", 10, state.identity.some((row) => row.kind === "chapter" && row.status === "published"), "/admin/profile#story"],
+      ["experience", "Publish a role in Experience", 10, published.experiences >= 1, "/admin/experience"],
+      ["skills", "Publish at least 5 skills", 5, published.skills >= 5, "/admin/experience?tab=skills"],
+      ["projects", "Publish 3 case studies", 15, published.projects >= 3, "/admin/work"],
+      ["article", "Publish an article", 10, published.articles >= 1, "/admin/insights"],
+      ["testimonial", "Publish a testimonial", 5, published.testimonials >= 1, "/admin/testimonials"],
+      ["social", "Link 2 social profiles", 5, state.socialLinks.length >= 2, "/admin/profile"],
+      ["contact", "Add a contact email", 5, false, "/admin/profile"],
+    ].map(([key, label, weight, done, fix_url]) => ({ key, label, weight, done, fix_url }));
+    return json(res, {
+      profile: profile ? { id: profile.id, display_name: profile.display_name, status: profile.status, revision: profile.revision, live: profile.status === "published" } : null,
+      content: profile ? content : [],
+      strength: profile ? { score: checks.filter((check) => check.done).reduce((sum, check) => sum + check.weight, 0), checks } : null,
+      week: { views: 0, views_previous: 0, messages: state.inbox.length, unread: state.inbox.filter((row) => row.status === "unread").length },
+    });
   }
 
   // Phase 6a: the Needs attention list, computed from the fixture content (same reasons as the backend).

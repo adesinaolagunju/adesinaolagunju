@@ -13,8 +13,10 @@ test("the sidebar shows exactly the new map, in order", async ({ page }) => {
   await signIn(page);
   const nav = page.getByRole("navigation", { name: "Studio navigation" });
   const labels = (await nav.getByRole("link").allTextContents()).map((text) => text.trim().replace(/\d+$/, "").trim());
-  expect(labels).toEqual(["Dashboard", "Profile", "Experience", "Work", "Insights", "Gallery", "Initiatives", "Services", "Testimonials", "More content", "Speaking", "Library", "Inbox", "Media", "Appearance", "Home page", "Header & footer", "Site text", "Pages", "Links page", "Features", "Settings"]);
-  await expect(nav.getByText("Content", { exact: true })).toBeVisible();
+  // Phase R8: grouped as Content (about you and your work), Publish (writing and the rest) and Site.
+  expect(labels).toEqual(["Dashboard", "Inbox", "Profile", "Experience", "Work", "Services", "Testimonials", "Insights", "Initiatives", "Speaking",
+    "Library", "Gallery", "More content", "Appearance", "Home page", "Header & footer", "Site text", "Pages", "Links page", "Features", "Media", "Settings"]);
+  for (const group of ["Content", "Publish", "Site"]) await expect(nav.getByText(group, { exact: true })).toBeVisible();
 });
 
 test.describe("old admin URLs redirect permanently", () => {

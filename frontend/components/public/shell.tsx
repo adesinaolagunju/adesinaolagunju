@@ -2,7 +2,8 @@ import { ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import type { PublicSite } from "@/lib/public-site";
-import type { Availability, ChromeButton } from "@/lib/site-chrome";
+import type { ChromeButton } from "@/lib/site-chrome";
+import { AvailabilityPill } from "./availability-pill";
 import { Navigation } from "./navigation";
 import { SearchLauncher } from "./search-launcher";
 import { AnalyticsBeacon } from "./analytics-beacon";
@@ -14,12 +15,6 @@ import { makeCopy } from "@/lib/site-copy";
 
 function initialsOf(name: string): string {
   return name.split(/\s+/).map((part) => part[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
-}
-
-function AvailabilityPill({ value, className = "" }: { value: Availability; className?: string }) {
-  return <p className={`public-availability ${className}`} data-status={value.status}>
-    <span className="public-availability-dot" aria-hidden="true" />{value.text}
-  </p>;
 }
 
 function CtaButton({ cta, className }: { cta: ChromeButton; className: string }) {
@@ -56,7 +51,8 @@ export function PublicShell({ site, darkMode = false, children }: { site: Public
       <div className="public-header-actions">
         <Suspense fallback={null}><Navigation items={chrome?.header ?? []} more={chrome?.more ?? []} sheetExtras={sheetExtras} /></Suspense>
         {chrome?.availability && <AvailabilityPill value={chrome.availability} className="is-header" />}
-        <SearchLauncher />
+        <SearchLauncher pages={[...(chrome?.header ?? []), ...(chrome?.more ?? [])].filter((item) => !item.external)
+          .map((item) => ({ label: item.label, href: item.href }))} />
         {darkMode && <ThemeToggle />}
         {chrome?.cta && <CtaButton cta={chrome.cta} className="public-cta-button is-header" />}
       </div>

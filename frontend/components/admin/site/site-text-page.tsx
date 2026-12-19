@@ -76,7 +76,7 @@ function SiteTextEditor({ profileId }: { profileId: number }) {
           onClick={() => void save()}>Save</BusyButton>
       </div>
     </header>
-    {message && <p role="alert" className="ds-card text-red-700">{message}</p>}
+    {message && <p role="alert" className="ds-card text-danger">{message}</p>}
     <label className="relative block max-w-xl">
       <span className="sr-only">Find text</span>
       <Search aria-hidden="true" size={18} className="studio-search-icon" />
@@ -107,6 +107,6 @@ function SiteTextEditor({ profileId }: { profileId: number }) {
         </div>
       </section>;
     })}
-    {errors.values && <ul role="alert" className="ds-card text-sm text-red-700">{errors.values.map((item) => <li key={item}>{item}</li>)}</ul>}
+    {errors.values && <ul role="alert" className="ds-card text-sm text-danger">{errors.values.map((item) => <li key={item}>{item}</li>)}</ul>}
   </div>;
 }

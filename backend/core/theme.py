@@ -13,7 +13,16 @@ HEX = re.compile(r'^#[0-9A-Fa-f]{6}$')
 BASE_KEYS = ('primary', 'accent', 'highlight', 'background', 'surface', 'text')
 DARK_OVERRIDE_KEYS = ('background', 'surface', 'text', 'accent')
 TOKEN_KEYS = ('primary', 'on_primary', 'heading', 'accent', 'accent_hover', 'on_accent', 'link', 'highlight', 'on_highlight',
-              'bg', 'surface', 'surface_muted', 'text', 'muted', 'line', 'border', 'focus')
+              'bg', 'surface', 'surface_muted', 'text', 'muted', 'line', 'border', 'focus',
+              # Phase R3: status colours for messages and badges (error, done, needs attention). Text-safe on the
+              # page background and on cards in both modes.
+              'danger', 'success', 'warning')
+
+# Starting hues for the status colours; each is darkened (light mode) or lightened (dark mode) until readable.
+STATUS_SEEDS = {
+    'light': {'danger': '#B42318', 'success': '#1F7A45', 'warning': '#8A5D10'},
+    'dark': {'danger': '#F28B82', 'success': '#5BC98F', 'warning': '#E8B65C'},
+}
 
 # Fonts the frontend declares with next/font. Keys only; the frontend maps them to its CSS variables.
 FONTS = {
@@ -36,6 +45,9 @@ CONTRAST_RULES = (
     ('on_highlight', 'highlight', 4.5, 'Text on highlight-coloured buttons'),
     ('border', 'bg', 3.0, 'Form field borders'),
     ('focus', 'bg', 3.0, 'Keyboard focus ring'),
+    ('danger', 'surface', 4.5, 'Error messages'),
+    ('success', 'surface', 4.5, 'Success messages'),
+    ('warning', 'surface', 4.5, 'Warnings'),
 )
 
 PRESETS = {
@@ -50,12 +62,15 @@ PRESETS = {
         'light': {'primary': '#14213D', 'on_primary': '#FAFAF7', 'heading': '#14213D', 'accent': '#167D4B',
                   'accent_hover': '#11663D', 'on_accent': '#FAFAF7', 'link': '#167D4B', 'highlight': '#E5B45A',
                   'on_highlight': '#14213D', 'bg': '#FAFAF7', 'surface': '#FFFFFF', 'surface_muted': '#F3F2EC', 'text': '#252A32',
-                  'muted': '#5B616B', 'line': '#E3E1D9', 'border': '#687585', 'focus': '#167D4B'},
+                  'muted': '#5B616B', 'line': '#E3E1D9', 'border': '#687585', 'focus': '#167D4B',
+                  # The stylesheet's launch values for errors, success and warnings.
+                  'danger': '#A12D2D', 'success': '#11663D', 'warning': '#8A5D10'},
         'dark': {'primary': '#0A101E', 'on_primary': '#FAFAF7', 'heading': '#FAFAF7', 'accent': '#4CC38A',
                  'accent_hover': '#6AD3A0', 'on_accent': '#0B1220', 'link': '#4CC38A', 'highlight': '#E5B45A',
                  'on_highlight': '#0A101E',
                  'bg': '#0E1628', 'surface': '#16213A', 'surface_muted': '#1C2944', 'text': '#E6E8EC',
-                 'muted': '#A9B0BC', 'line': '#263453', 'border': '#7D8AA0', 'focus': '#4CC38A'},
+                 'muted': '#A9B0BC', 'line': '#263453', 'border': '#7D8AA0', 'focus': '#4CC38A',
+                 'danger': '#F28B82', 'success': '#4CC38A', 'warning': '#E5B45A'},
     },
     'terracotta': {
         'name': 'Terracotta',
@@ -155,6 +170,11 @@ def ensure_contrast(value, against, ratio):
 
 # --- tokens -------------------------------------------------------------------------------------------------------
 
+def status_tokens(mode, bg, surface):
+    """Danger, success and warning text colours, readable (4.5:1) on both ``bg`` and ``surface``."""
+    return {key: ensure_contrast(ensure_contrast(seed, bg, 4.5), surface, 4.5) for key, seed in STATUS_SEEDS[mode].items()}
+
+
 def _preset_matches(values):
     preset = PRESETS.get(values.get('preset'))
     if not preset or 'light' not in preset:
@@ -190,6 +210,7 @@ def light_tokens(values):
         'line': mix(bg, text, 0.12),
         'border': ensure_contrast(mix(text, bg, 0.45), bg, 3.0),
         'focus': link,
+        **status_tokens('light', bg, surface),
     }
 
 
@@ -225,6 +246,7 @@ def dark_tokens(values):
         'line': mix(bg, text, 0.16),
         'border': ensure_contrast(mix(text, bg, 0.5), bg, 3.0),
         'focus': link,
+        **status_tokens('dark', bg, surface),
     }
 
 

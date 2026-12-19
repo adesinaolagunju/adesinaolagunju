@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Check, Moon, RotateCcw, Sun, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { BusyButton, Toggle, useBusyAction } from "@/components/admin/ui/index";
@@ -38,6 +39,9 @@ const DARK_FIELDS: { key: DarkKey; label: string }[] = [
   { key: "background", label: "Background" }, { key: "surface", label: "Cards" }, { key: "text", label: "Text" }, { key: "accent", label: "Accent" },
 ];
 const HEX = /^#[0-9a-fA-F]{6}$/;
+// A colour input needs a literal value while the text beside it holds an unfinished one.
+const PICKER_FALLBACK = "#000000"; // colour-lint-allow: form value, not a colour in use
+const FORMAT_HINT = "Use the form #RRGGBB, for example #14213D."; // colour-lint-allow: example text, not a colour in use
 const BASE_KEYS = COLOUR_FIELDS.map((field) => field.key);
 
 function sameBase(a: Pick<Values, BaseKey>, b: Pick<Values, BaseKey>) {
@@ -140,6 +144,7 @@ function AppearanceEditor({ profileId }: { profileId: number }) {
       <div>
         <h1 className="text-3xl font-semibold">Appearance</h1>
         <p className="ds-muted">Brand colours and fonts for your public site. Nothing changes on the site until you publish.</p>
+        <p className="mt-1 text-sm"><Link className="ds-link" href="/admin/design-system">See every component in your published theme</Link></p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {dirty && <span className="studio-badge is-warning">Unpublished changes</span>}
@@ -149,8 +154,8 @@ function AppearanceEditor({ profileId }: { profileId: number }) {
           disabled={!dirty || failing > 0} onClick={() => void save()}>Publish theme</BusyButton>
       </div>
     </header>
-    {error && <p role="alert" className="ds-card text-red-700">{error}</p>}
-    {fieldErrors.contrast && <ul role="alert" className="ds-card grid gap-1 text-sm text-red-700">{fieldErrors.contrast.map((item) => <li key={item}>{item}</li>)}</ul>}
+    {error && <p role="alert" className="ds-card text-danger">{error}</p>}
+    {fieldErrors.contrast && <ul role="alert" className="ds-card grid gap-1 text-sm text-danger">{fieldErrors.contrast.map((item) => <li key={item}>{item}</li>)}</ul>}
 
     <div className="studio-appearance-layout">
       <div className="grid gap-8">
@@ -222,7 +227,7 @@ function AppearanceEditor({ profileId }: { profileId: number }) {
         <section aria-labelledby="check-heading" className="grid gap-3">
           <h2 id="check-heading" className="text-xl font-semibold">Readability check</h2>
           <p className="ds-muted text-sm">Every pair must pass in light and dark mode before the theme can be published (WCAG AA).</p>
-          {preview.errors.length > 0 && <ul role="alert" className="grid gap-1 text-sm text-red-700">{preview.errors.map((item) => <li key={item}>{item}</li>)}</ul>}
+          {preview.errors.length > 0 && <ul role="alert" className="grid gap-1 text-sm text-danger">{preview.errors.map((item) => <li key={item}>{item}</li>)}</ul>}
           <div className="studio-report">
             {(values.allow_dark_mode ? (["light", "dark"] as const) : (["light"] as const)).map((reportMode) => <table key={reportMode} className="studio-report-table">
               <caption>{reportMode === "light" ? "Light mode" : "Dark mode"}</caption>
@@ -274,14 +279,14 @@ function ColourField({ id, label, hint, value, error, onChange }: { id: string; 
   return <div className="grid gap-2">
     <label htmlFor={`${id}-hex`} className="ds-label">{label}</label>
     <div className="studio-colour-input">
-      <input type="color" aria-label={`${label} colour picker`} value={HEX.test(value) ? value.toLowerCase() : "#000000"}
+      <input type="color" aria-label={`${label} colour picker`} value={HEX.test(value) ? value.toLowerCase() : PICKER_FALLBACK}
         onChange={(event) => { setText(event.target.value.toUpperCase()); onChange(event.target.value.toUpperCase()); }} />
       <input id={`${id}-hex`} className="ds-input" value={text} maxLength={7} spellCheck={false} aria-invalid={!valid || Boolean(error) || undefined}
         aria-describedby={hint ? `${id}-hint` : undefined}
         onChange={(event) => { const next = event.target.value.trim(); setText(next); if (HEX.test(next)) onChange(next.toUpperCase()); }} />
     </div>
     {hint && <p id={`${id}-hint`} className="ds-muted text-xs">{hint}</p>}
-    {(!valid || error) && <p className="text-xs text-red-700">{error ?? "Use the form #RRGGBB, for example #14213D."}</p>}
+    {(!valid || error) && <p className="text-xs text-danger">{error ?? FORMAT_HINT}</p>}
   </div>;
 }
 

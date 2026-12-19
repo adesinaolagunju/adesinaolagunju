@@ -18,9 +18,11 @@ test("search reflects only currently published content after each write", async 
     plain_text: phrase, category: 1, tags: [1], private_note: "PRIVATE FIXTURE NOTE",
   });
   const article = created.data as Article;
+  // The visible results. While a streamed page is revealed, React briefly keeps a hidden copy outside <main> (R3 note).
+  const results = page.locator("#main-content");
 
   await page.goto(`/search?q=${encodeURIComponent(phrase)}`);
-  await expect(page.getByText(`0 results for “${phrase}”.`)).toBeVisible();
+  await expect(results.getByText(`0 results for “${phrase}”.`)).toBeVisible();
   await expect(page.getByText("PRIVATE FIXTURE NOTE")).toHaveCount(0);
 
   const published = await studioFetch<Article>(page, `/api/studio/writing/articles/${article.id}/publish`, "POST", {
@@ -43,5 +45,5 @@ test("search reflects only currently published content after each write", async 
   });
   expect(archived.status).toBe(200);
   await page.goto(`/search?q=${encodeURIComponent(phrase)}`);
-  await expect(page.getByText(`0 results for “${phrase}”.`)).toBeVisible();
+  await expect(results.getByText(`0 results for “${phrase}”.`)).toBeVisible();
 });

@@ -35,7 +35,8 @@ test("several related case studies and a new enquiry type show on /services and 
   await page.goto("/services");
   await expect(page.getByRole("link", { name: "Fixture project", exact: true })).toHaveAttribute("href", "/work/fixture-project");
   await expect(page.getByRole("link", { name: second, exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Discuss your project" }).first().click();
+  // R7: the hero also has a "Discuss your project" button (to /contact); use the service card's own link.
+  await page.locator("#service-fixture-service").getByRole("link", { name: /Discuss your project/ }).click();
   await expect(page).toHaveURL(/type=consulting_retainer/);
   await expect(page.getByLabel("Enquiry type")).toHaveValue("consulting_retainer");
   await expect(page.getByLabel("Enquiry type").locator("option:checked")).toHaveText("Consulting retainer");

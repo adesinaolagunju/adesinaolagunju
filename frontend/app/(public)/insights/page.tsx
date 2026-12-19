@@ -29,13 +29,17 @@ export default async function Page() {
     description: routeDescription(["Essays and notes from", owner + ".", topics.length ? "Topics: " + topics.slice(0, 6).map((topic) => topic.name).join(", ") + "." : ""], owner),
     items: results.map((item) => ({ url: canonical(`/insights/${encodeURIComponent(item.slug)}`), name: item.title })),
   }) : null;
-  return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
+  return <main id="main-content" tabIndex={-1} className="flex-1">
     {collection && <JsonLd value={collection} />}
-    <header className="portfolio-hero">
-      <p className="ds-muted text-xs font-bold uppercase tracking-[.18em]">{copy("insights.eyebrow")}</p>
-      <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{copy("insights.title")}</h1>
-      <p className="ds-muted mt-3 text-sm">{results.length} public article{results.length === 1 ? "" : "s"}. Drafts and private notes are never listed here.</p>
+    <header className="r7-hero">
+      <div className="ui-container r7-hero-inner">
+        <p className="ui-eyebrow">{copy("insights.eyebrow")}</p>
+        <h1 className="r7-title">{copy("insights.title")}</h1>
+        <p className="r7-meta">{results.length} public article{results.length === 1 ? "" : "s"}. Drafts and private notes are never listed here.</p>
+      </div>
     </header>
+    <div className="ui-container r7-sheet">
     <InsightsBrowser articles={results} topics={topics} tags={tags} />
+    </div>
   </main>;
 }

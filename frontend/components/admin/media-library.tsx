@@ -155,11 +155,11 @@ export function MediaLibrary({ onSelect, label = "Media library", dialogId }: {
     <>
       <button type="button" className="ds-button ds-button-secondary" aria-haspopup="dialog" onClick={() => { setOpen(true); void load(1, false); }}>{label}</button>
       {mounted && createPortal(
-        <dialog ref={dialog} aria-labelledby={labelledBy} className="m-auto max-h-[90vh] w-[min(96vw,72rem)] overflow-y-auto rounded-xl bg-white p-6 text-black backdrop:bg-black/60"
+        <dialog ref={dialog} aria-labelledby={labelledBy} className="m-auto max-h-[90vh] w-[min(96vw,72rem)] overflow-y-auto rounded-xl bg-surface p-6 text-text backdrop:bg-scrim"
           onClose={close} onCancel={(event) => { event.preventDefault(); close(); }}>
           <div className="flex items-center justify-between gap-4"><h2 id={labelledBy} className="text-xl font-semibold">{label}</h2><button type="button" onClick={close} className="rounded border px-3 py-2">Close</button></div>
-          {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
-          {message && <p role="status" className="mt-4 text-green-700">{message}</p>}
+          {error && <p role="alert" className="mt-4 text-danger">{error}</p>}
+          {message && <p role="status" className="mt-4 text-success">{message}</p>}
           <div className="mt-6 flex flex-wrap items-center gap-3 border-b pb-6">
             {/* Choosing a file uploads it at once (public, alt text from the file name) and, in a picker, selects it. */}
             <UploadImageButton label="Upload from computer" onError={setError}
@@ -173,7 +173,7 @@ export function MediaLibrary({ onSelect, label = "Media library", dialogId }: {
               {items.length === 0 && !loading ? <p className="mt-5">No assets found.</p> : <ul className="mt-5 grid gap-4 sm:grid-cols-2">{items.map((item) => {
                 const url = safeImageUrl(item.url);
                 const selected = editing?.id === item.id;
-                return <li key={item.id} className={`rounded border p-3 ${selected ? "ring-2 ring-black" : ""}`}>
+                return <li key={item.id} className={`rounded border p-3 ${selected ? "ring-2 ring-focus" : ""}`}>
                   {url ? <div className="relative h-36"><Image src={url} alt={item.alt} fill sizes="(min-width: 1024px) 20vw, (min-width: 640px) 40vw, 90vw" style={{ objectFit: "cover", objectPosition: `${item.focal_x * 100}% ${item.focal_y * 100}%` }} /></div> : <p className="text-sm">Private or image preview unavailable.</p>}
                   <p className="mt-2 break-words font-medium">{item.alt}</p>
                   <p className="text-sm">{item.visibility} · {item.upload_status} · {item.usage_count} references</p>
@@ -199,7 +199,7 @@ export function MediaLibrary({ onSelect, label = "Media library", dialogId }: {
                   const href = ref.content_type === 'core.siteprofile' ? "/admin/profile" : ref.content_type === 'core.sociallink' ? null : ref.content_type === 'core.identitysection' ? null : null;
                   return <li key={`${ref.content_type}-${ref.object_id}-${ref.role}-${i}`} className="break-words">{href ? <a className="underline" href={href}>{ref.label}</a> : ref.label}</li>;
                 })}</ul> : <p className="mt-1">No references reported.</p>}</div>
-                <div className="flex gap-2"><button type="submit" disabled={saving} className="rounded bg-black px-3 py-2 text-white disabled:opacity-50">{saving ? "Saving…" : "Save details"}</button><button type="button" className="rounded border px-3 py-2" onClick={() => setEditing(null)}>Cancel</button></div>
+                <div className="flex gap-2"><button type="submit" disabled={saving} className="rounded bg-accent px-3 py-2 text-on-accent disabled:opacity-50">{saving ? "Saving…" : "Save details"}</button><button type="button" className="rounded border px-3 py-2" onClick={() => setEditing(null)}>Cancel</button></div>
               </form>}
             </aside>
           </div>

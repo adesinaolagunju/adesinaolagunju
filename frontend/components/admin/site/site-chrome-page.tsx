@@ -99,7 +99,7 @@ function SiteChromeEditor({ profileId }: { profileId: number }) {
           onClick={() => void save()}>Save</BusyButton>
       </div>
     </header>
-    {message && <p role="alert" className="ds-card text-red-700">{message}</p>}
+    {message && <p role="alert" className="ds-card text-danger">{message}</p>}
 
     <section aria-labelledby="menu-heading" className="grid gap-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -112,8 +112,8 @@ function SiteChromeEditor({ profileId }: { profileId: number }) {
           onClick={() => set("navigation", [...values.navigation, { key: "custom", label: "", location: "footer", url: "", new_tab: true }])}>
           <Plus aria-hidden="true" size={16} />Add a link</button>
       </div>
-      {headerCount > data.limits.header && <p role="alert" className="text-sm text-red-700">The header has {headerCount} links; it has room for {data.limits.header}.</p>}
-      {errors.navigation && <ul role="alert" className="grid gap-1 text-sm text-red-700">{errors.navigation.map((item) => <li key={item}>{item}</li>)}</ul>}
+      {headerCount > data.limits.header && <p role="alert" className="text-sm text-danger">The header has {headerCount} links; it has room for {data.limits.header}.</p>}
+      {errors.navigation && <ul role="alert" className="grid gap-1 text-sm text-danger">{errors.navigation.map((item) => <li key={item}>{item}</li>)}</ul>}
       <ol className="grid gap-2" aria-label="Menu items">
         {values.navigation.map((item, index) => {
           const page = pages.get(item.key);
@@ -140,7 +140,7 @@ function SiteChromeEditor({ profileId }: { profileId: number }) {
               </span>
               {item.key === "custom" && <span className="flex flex-wrap items-center gap-4">
                 <Toggle id={`new-tab-${index}`} label="Open in a new tab" checked={item.new_tab === true} onChange={(value) => setItem(index, { new_tab: value })} />
-                <button type="button" className="ds-link text-sm text-red-700 inline-flex items-center gap-1"
+                <button type="button" className="ds-link text-sm text-danger inline-flex items-center gap-1"
                   onClick={() => set("navigation", values.navigation.filter((_, at) => at !== index))}><Trash2 aria-hidden="true" size={14} />Remove link</button>
               </span>}
             </span>

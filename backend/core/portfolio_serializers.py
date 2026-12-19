@@ -1,4 +1,5 @@
 from django.db.models.functions import Lower
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -231,6 +232,11 @@ class AdminProjectSerializer(serializers.ModelSerializer):
 
 
 class AdminPreviewProjectSerializer(serializers.ModelSerializer):
+    """The case study as the public page will show it once it is live (phase R9: the Studio side-by-side preview).
+
+    The same visibility rules as the public detail, except that the project itself may still be a draft: published
+    sections only, approved metrics, public links and public, ready, non-confidential images.
+    """
     categories = serializers.SerializerMethodField()
     technologies = PublicTechnologySerializer(many=True, read_only=True, source='skills')
     cover = serializers.SerializerMethodField()
@@ -242,7 +248,8 @@ class AdminPreviewProjectSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Project
-        fields = ('slug', 'title', 'categories', 'summary', 'role', 'problem', 'solution', 'architecture',
+        fields = ('slug', 'title', 'categories', 'classification', 'work_type', 'meta_title', 'meta_description',
+                  'application_category', 'operating_system', 'summary', 'role', 'problem', 'solution', 'architecture',
                   'outcomes', 'lessons', 'start_precision', 'start_year', 'start_month', 'start_day',
                   'end_precision', 'end_year', 'end_month', 'end_day', 'is_ongoing', 'featured',
                   'featured_order', 'technologies', 'cover', 'sections', 'metrics', 'links', 'media',
@@ -258,19 +265,23 @@ class AdminPreviewProjectSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(PublicSectionSerializer(many=True))
     def get_sections(self, obj):
-        return PublicSectionSerializer(obj.sections.order_by('position', 'id'), many=True).data
+        now = timezone.now()
+        items = [item for item in obj.sections.order_by('position', 'id')
+                 if item.status == 'published' and (item.publish_at is None or item.publish_at <= now)]
+        return PublicSectionSerializer(items, many=True).data
 
     @extend_schema_field(PublicMetricSerializer(many=True))
     def get_metrics(self, obj):
-        return PublicMetricSerializer(obj.metrics.order_by('position', 'id'), many=True).data
+        return PublicMetricSerializer([item for item in obj.metrics.order_by('position', 'id') if item.claim_approved], many=True).data
 
     @extend_schema_field(PublicLinkSerializer(many=True))
     def get_links(self, obj):
-        return PublicLinkSerializer(obj.links.order_by('position', 'id'), many=True).data
+        return PublicLinkSerializer([item for item in obj.links.order_by('position', 'id') if item.is_public], many=True).data
 
     @extend_schema_field(PublicProjectMediaSerializer(many=True))
     def get_media(self, obj):
-        items = obj.project_media.select_related('asset').order_by('position', 'id')
+        items = obj.project_media.select_related('asset').filter(
+            is_confidential=False, asset__visibility='public', asset__upload_status='ready', asset__resource_type='image').order_by('position', 'id')
         return [value for item in items if (value := media_payload(item.asset, role=item.role))]
 
     @extend_schema_field(PublicProjectSummarySerializer(many=True))

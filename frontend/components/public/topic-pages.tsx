@@ -25,7 +25,7 @@ export async function TopicPage({ slug }: { slug: string }) {
       <p className="ds-muted mt-3 text-sm">{articles.length} published article{articles.length === 1 ? "" : "s"}.</p>
     </header>
     {articles.length === 0 ? <p className="ds-muted mt-10">No articles are published in this topic yet.</p> :
-      <ol className="insight-list mt-10">{articles.map((article) => <li key={article.slug}><InsightsCard article={article} /></li>)}</ol>}
+      <ol className="insight-grid mt-10">{articles.map((article) => <li key={article.slug}><InsightsCard article={article} /></li>)}</ol>}
   </main>;
 }
 
@@ -45,6 +45,6 @@ export async function TagPage({ slug }: { slug: string }) {
       <p className="ds-muted mt-3 text-sm">{articles.length} published article{articles.length === 1 ? "" : "s"}.</p>
     </header>
     {articles.length === 0 ? <p className="ds-muted mt-10">No articles carry this tag yet.</p> :
-      <ol className="insight-list mt-10">{articles.map((article) => <li key={article.slug}><InsightsCard article={article} /></li>)}</ol>}
+      <ol className="insight-grid mt-10">{articles.map((article) => <li key={article.slug}><InsightsCard article={article} /></li>)}</ol>}
   </main>;
 }

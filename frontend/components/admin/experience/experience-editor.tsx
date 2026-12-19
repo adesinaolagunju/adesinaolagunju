@@ -464,7 +464,7 @@ function SkillsTab({ profile, groups, skills, onReplace }: {
           <h3 className="font-semibold">{group.name} <span className="ds-muted text-sm font-normal">· {members.length} skill{members.length === 1 ? "" : "s"}</span></h3>
           <span className="flex gap-2">
             <button type="button" className="ds-button ds-button-secondary studio-small-button" disabled={actions.busy} onClick={() => startEdit("group", group)}>Edit<span className="sr-only"> group {group.name}</span></button>
-            <BusyButton className="ds-button ds-button-secondary studio-small-button text-red-700" busy={actions.pending === `delete-group-${group.id}`} busyText="Deleting…" disabled={actions.busy}
+            <BusyButton className="ds-button ds-button-secondary studio-small-button text-danger" busy={actions.pending === `delete-group-${group.id}`} busyText="Deleting…" disabled={actions.busy}
               onClick={() => void removeItem("group", group)}>Delete<span className="sr-only"> group {group.name}</span></BusyButton>
           </span>
         </div>
@@ -477,7 +477,7 @@ function SkillsTab({ profile, groups, skills, onReplace }: {
               <span>{skill.name}</span>
               <span className="flex gap-2">
                 <button type="button" className="ds-button ds-button-secondary studio-small-button" disabled={actions.busy} onClick={() => startEdit("skill", skill)}>Edit<span className="sr-only"> skill {skill.name}</span></button>
-                <BusyButton className="ds-button ds-button-secondary studio-small-button text-red-700" busy={actions.pending === `delete-skill-${skill.id}`} busyText="Deleting…" disabled={actions.busy}
+                <BusyButton className="ds-button ds-button-secondary studio-small-button text-danger" busy={actions.pending === `delete-skill-${skill.id}`} busyText="Deleting…" disabled={actions.busy}
                   onClick={() => void removeItem("skill", skill)}>Delete<span className="sr-only"> skill {skill.name}</span></BusyButton>
               </span>
             </li>)}</ul>

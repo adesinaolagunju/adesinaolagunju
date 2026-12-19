@@ -17,6 +17,7 @@ from .search_views import PublicSearchView
 from .seo_views import PublicStructuredIdentityView
 from .knowledge_views import PublicDiscoveryView
 from .attention_views import AttentionView
+from .dashboard_views import StudioDashboardView
 from .contact_views import ContactSubmitView, ContactInboxView, ContactInboxDetailView, ContactRetryView
 from .professional_views import PublicProfessionalList, ProfessionalAdminList, ProfessionalAdminDetail
 from .influences_views import PublicInfluenceView, PublicServiceView, EditorialAdminList, EditorialAdminDetail, EnquiryTypeAdminList
@@ -94,6 +95,7 @@ admin_patterns = ([
     path('profiles/<int:pk>/settings', IdentitySettingsView.as_view(), name='profile-settings'),
     path('profiles', StudioProfilesView.as_view(), name='studio-profiles'),
     path('overview', StudioOverviewView.as_view(), name='studio-overview'),
+    path('dashboard', StudioDashboardView.as_view(), name='studio-dashboard'),
     path('analytics', AnalyticsOverviewView.as_view(), name='analytics-overview'),
     path('audit', AdminAuditListView.as_view(), name='admin-audit'),
     path('privacy', PrivacyAdminView.as_view(), name='privacy-admin'),

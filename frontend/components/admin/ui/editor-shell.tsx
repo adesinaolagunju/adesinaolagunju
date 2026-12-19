@@ -1,22 +1,41 @@
 "use client";
 
-import { useContext, useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { StatusChip } from "@/components/admin/status-chip";
 import type { PublicationStatus } from "@/lib/content";
 import { BusyButton } from "./busy-button";
 import { InDialogContext } from "./form-dialog";
+import { EditorColumns, type EditorPanelProps } from "./editor-panel";
 
 let leavingAfterSave = false;
 /** Call just before leaving the page after a successful save, so the unsaved-changes warning is not shown. */
 export function leaveWithoutWarning() { leavingAfterSave = true; }
 
+// Phase R8: how many editors on the page have unsaved changes, for the save state in the Studio top bar.
+let dirtyEditors = 0;
+const dirtyListeners = new Set<() => void>();
+function subscribeDirty(listener: () => void) {
+  dirtyListeners.add(listener);
+  return () => { dirtyListeners.delete(listener); };
+}
+/** True while any editor on the page has unsaved changes. */
+export function useStudioDirty(): boolean {
+  return useSyncExternalStore(subscribeDirty, () => dirtyEditors > 0, () => false);
+}
+
 /** Warns before the tab closes while there are unsaved changes. In-app navigation is guarded by the shell. */
 export function useUnsavedGuard(dirty: boolean) {
   useEffect(() => {
     if (!dirty) return;
+    dirtyEditors += 1;
+    dirtyListeners.forEach((listener) => listener());
     const handler = (event: BeforeUnloadEvent) => { if (leavingAfterSave) return; event.preventDefault(); event.returnValue = ""; };
     window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
+    return () => {
+      window.removeEventListener("beforeunload", handler);
+      dirtyEditors -= 1;
+      dirtyListeners.forEach((listener) => listener());
+    };
   }, [dirty]);
 }
 
@@ -28,13 +47,23 @@ export type EditorActions = {
   schedule?: (localDateTime: string) => void;
   preview?: () => void;
   viewOnSite?: string | null;
+  /**
+   * Phase R9: Ctrl+S (Cmd+S on a Mac). Saves and stays on the page, keeping the current status. Without it, the
+   * shortcut presses "Save draft" for a draft and "Update" for a published item.
+   */
+  keySave?: () => void;
 };
+
+/** Phase R9: true for Ctrl+S, or Cmd+S on a Mac. */
+export function isSaveShortcut(event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey">): boolean {
+  return (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "s";
+}
 
 /**
  * The editor frame: page title, status, and a sticky action bar. "Publish" becomes "Update" when the item is
  * live. The schedule control sets a future publish time. Unsaved changes are announced in the bar.
  */
-export function EditorShell({ title, status, publishAt, live = status === "published", dirty, busy = false, actions, children }: {
+export function EditorShell({ title, status, publishAt, live = status === "published", dirty, busy = false, actions, panel, children }: {
   title: string;
   status: PublicationStatus | "scheduled" | "live" | string;
   publishAt?: string | null;
@@ -43,15 +72,32 @@ export function EditorShell({ title, status, publishAt, live = status === "publi
   dirty: boolean;
   busy?: boolean;
   actions: EditorActions;
+  /** Phase R9: the side panel (Details and Preview tabs) beside the form on wide screens, below it on narrow ones. */
+  panel?: Omit<EditorPanelProps, "dirty">;
   children: ReactNode;
 }) {
   useUnsavedGuard(dirty);
   const inDialog = useContext(InDialogContext);
+  const published = live || status === "published" || status === "scheduled";
+  // The shortcut reads the latest actions through a ref, so the listener is added once.
+  const shortcut = useRef({ actions, busy, published });
+  useEffect(() => { shortcut.current = { actions, busy, published }; });
+  useEffect(() => {
+    if (inDialog) return;
+    function onKey(event: KeyboardEvent) {
+      if (!isSaveShortcut(event)) return;
+      event.preventDefault();
+      const { actions: current, busy: saving, published: isPublished } = shortcut.current;
+      if (saving) return;
+      (current.keySave ?? (isPublished ? current.publish : current.saveDraft))();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [inDialog]);
   const [when, setWhen] = useState("");
   // Which button was pressed, so only that button shows progress. A spinner needs both this and `busy`, so a stale value is harmless.
   const [pressed, setPressed] = useState<"draft" | "publish" | "unpublish" | "schedule" | null>(null);
   const press = (name: "draft" | "publish" | "unpublish" | "schedule", run: () => void) => () => { setPressed(name); run(); };
-  const published = live || status === "published" || status === "scheduled";
   const state = <div className="flex flex-wrap items-center gap-3"><StatusChip status={status} publishAt={publishAt} />
     {dirty && <span role="status" className="ds-muted text-sm">Unsaved changes</span>}</div>;
   // A published or scheduled item saves through "Update" (it keeps its status); a draft has "Save draft" and "Publish".
@@ -79,13 +125,21 @@ export function EditorShell({ title, status, publishAt, live = status === "publi
     {children}
     <div role="toolbar" aria-label="Editor actions" className="studio-dialog-actions">{view}{unpublish}{draft}{schedule}{preview}{publish}</div>
   </div>;
+  const header = <header className="flex flex-wrap items-end justify-between gap-4">
+    <div><h1 className="text-3xl font-semibold">{title}</h1><div className="mt-3">{state}</div></div>
+  </header>;
+  const toolbar = <div role="toolbar" aria-label="Editor actions" className="editor-toolbar sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b bg-[color:var(--background)] py-3">
+    {draft}{publish}{unpublish}{schedule}{panel ? null : preview}{view}
+    {!panel ? null : <span className="editor-shortcut-hint ds-muted text-xs" aria-hidden="true"><kbd>Ctrl</kbd> <kbd>S</kbd> saves</span>}
+  </div>;
+  if (panel) return <div className="grid gap-6">
+    {header}
+    {toolbar}
+    <EditorColumns panel={panel} dirty={dirty}>{children}</EditorColumns>
+  </div>;
   return <div className="grid gap-6">
-    <header className="flex flex-wrap items-end justify-between gap-4">
-      <div><h1 className="text-3xl font-semibold">{title}</h1><div className="mt-3">{state}</div></div>
-    </header>
-    <div role="toolbar" aria-label="Editor actions" className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b bg-[color:var(--background)] py-3">
-      {draft}{publish}{unpublish}{schedule}{preview}{view}
-    </div>
+    {header}
+    {toolbar}
     {children}
   </div>;
 }

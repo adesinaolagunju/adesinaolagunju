@@ -79,7 +79,7 @@ function CreateProfile({ onCreated }: { onCreated: () => void }) {
     <form onSubmit={submit} className="grid gap-5">
       <TextField label="Display name" required maxLength={150} value={name} error={errors.display_name?.[0]} onChange={(event) => setName(event.target.value)} />
       <SlugField title={name} value={slug} manual={manual} error={errors.slug?.[0]} onChange={(value, isManual) => { setSlug(value); setManual(isManual); }} />
-      {message && <p role="alert" className="text-sm text-red-700">{message}</p>}
+      {message && <p role="alert" className="text-sm text-danger">{message}</p>}
       <div><BusyButton type="submit" className="ds-button ds-button-primary" busy={actions.pending === "create"} busyText="Creating…">Create profile</BusyButton></div>
     </form>
   </section>;
@@ -159,7 +159,7 @@ function BasicsSection({ profile, onSaved, onConflict }: { profile: Profile; onS
       <TextField label="Closing invitation" hint="One line at the end of the home page. Leave empty for the default." maxLength={200} value={values.closing_invitation}
         error={errors.closing_invitation?.[0]} onChange={(event) => setValues({ ...values, closing_invitation: event.target.value })} />
       <ImageField id="profile-portrait" label="Portrait" value={portrait} onChange={(asset) => void setPortraitAsset(asset)} error={errors.portrait?.[0]} />
-      {errors.form && <p role="alert" className="text-sm text-red-700">{errors.form[0]}</p>}
+      {errors.form && <p role="alert" className="text-sm text-danger">{errors.form[0]}</p>}
       <div><BusyButton type="submit" className="ds-button ds-button-primary" busy={busy} busyText="Saving…">Save basics</BusyButton></div>
     </form>
   </section>;
@@ -249,7 +249,7 @@ function IdentitySections({ id, title, kinds, profileId, onConflict }: { id: str
       <h2 id={`${id}-heading`} className="text-2xl font-semibold">{title}</h2>
       <button type="button" className="ds-button ds-button-secondary" onClick={() => open("new")}>Add {title.toLowerCase()}</button>
     </div>
-    {errors.list && <p role="alert" className="text-sm text-red-700">{errors.list[0]}</p>}
+    {errors.list && <p role="alert" className="text-sm text-danger">{errors.list[0]}</p>}
     {items.length === 0 && editing === null && <p className="ds-muted">Nothing here yet.</p>}
     <ol className="grid gap-2">{items.map((item, index) => <li key={item.id} className="ds-card flex flex-wrap items-center justify-between gap-3">
       <span><span className="font-medium">{item.title}</span> <span className="ds-muted text-sm">· {SECTION_LABEL[item.kind]} · {item.status}{item.is_private ? " · private" : ""}</span></span>
@@ -257,7 +257,7 @@ function IdentitySections({ id, title, kinds, profileId, onConflict }: { id: str
         <button type="button" className="ds-link text-sm" onClick={() => open(item)}>Edit<span className="sr-only"> {item.title}</span></button>
         <BusyButton className="ds-link text-sm" disabled={index === 0 || actions.busy} busy={actions.pending === `move-${item.id}`} busyText="Moving…" onClick={() => void move(index, -1)}>Move up<span className="sr-only"> {item.title}</span></BusyButton>
         <BusyButton className="ds-link text-sm" disabled={index === items.length - 1 || actions.busy} busy={actions.pending === `move-${item.id}`} busyText="Moving…" onClick={() => void move(index, 1)}>Move down<span className="sr-only"> {item.title}</span></BusyButton>
-        <BusyButton className="ds-link text-sm text-red-700" busy={actions.pending === `delete-${item.id}`} busyText="Deleting…" disabled={actions.busy} onClick={() => void remove(item)}>Delete<span className="sr-only"> {item.title}</span></BusyButton>
+        <BusyButton className="ds-link text-sm text-danger" busy={actions.pending === `delete-${item.id}`} busyText="Deleting…" disabled={actions.busy} onClick={() => void remove(item)}>Delete<span className="sr-only"> {item.title}</span></BusyButton>
       </span>
     </li>)}</ol>
     <FormDialog open={editing !== null} title={editing === "new" ? `Add ${title.toLowerCase()}` : "Edit section"} onRequestClose={() => setEditing(null)}>
@@ -287,7 +287,7 @@ function IdentitySections({ id, title, kinds, profileId, onConflict }: { id: str
       <Select label="Status" value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })}>
         <option value="draft">Draft</option><option value="published">Published</option>
       </Select>
-      {errors.form && <p role="alert" className="text-sm text-red-700">{errors.form[0]}</p>}
+      {errors.form && <p role="alert" className="text-sm text-danger">{errors.form[0]}</p>}
       <div className="studio-dialog-actions">
         <button type="button" className="ds-button ds-button-secondary" onClick={() => setEditing(null)} disabled={actions.pending === "save"}>Cancel</button>
         <BusyButton type="submit" className="ds-button ds-button-primary" busy={actions.pending === "save"} busyText="Saving…" disabled={actions.busy}>Save section</BusyButton>

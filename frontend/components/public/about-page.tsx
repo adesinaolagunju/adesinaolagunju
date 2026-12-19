@@ -1,8 +1,14 @@
 import Image from "next/image";
+import { BookOpen, Briefcase, GraduationCap, Languages, MapPin, Sparkle } from "lucide-react";
+import { Card } from "@/components/ui";
+import { initialsOf, paragraphsOf, valueItems } from "@/lib/profile-pages";
+import { extrasOrNone } from "@/lib/public-extras";
+import { getPublicCareer } from "@/lib/public-career";
+import type { PublicCareer } from "@/lib/career";
 import { AboutContents } from "@/components/public/about-contents";
 import { JsonLd } from "@/components/public/json-ld";
 import { PublicNotFound, PublicUnavailable } from "@/components/public/public-states";
-import { safeMediaUrl } from "@/lib/career";
+import { safeExternalUrl, safeMediaUrl } from "@/lib/career";
 import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
 import { getPublicIdentity, type IdentitySection } from "@/lib/public-identity";
 import { getEditorial } from "@/lib/public-editorial";
@@ -10,7 +16,7 @@ import { getStructuredIdentity, structuredOrigin } from "@/lib/seo";
 import { personNode, profilePageNode } from "@/lib/structured-data";
 import { getArticleIndex } from "@/lib/public-articles";
 import { readDiscovery } from "@/lib/discovery";
-import { getSiteCopy } from "@/lib/public-site";
+import { getPublicSite, getSiteCopy, type PublicSite } from "@/lib/public-site";
 
 /** Labels for the philosophy kinds (plain words, no uppercase styling). */
 const KIND_LABEL: Record<string, string> = { mission: "Mission", vision: "Vision", philosophy: "Philosophy", value: "Value", values: "Values" };
@@ -28,6 +34,28 @@ const DATE_FORMAT = (item: IdentitySection): string | null => {
 /** Contents list entries are rendered only for sections that have content. */
 type Anchor = { id: string; label: string };
 
+const PREVIEW_PARAGRAPHS = 2;
+
+async function optionalSite(): Promise<PublicSite | null> {
+  try { const result = await getPublicSite(); return result.ok ? result.data : null; } catch { return null; }
+}
+
+async function optionalCareer(): Promise<PublicCareer | null> {
+  try { const result = await getPublicCareer(); return result.ok ? result.data : null; } catch { return null; }
+}
+
+/** Quick facts from published data only: location, current role, latest study, languages. */
+function quickFacts(site: PublicSite | null, career: PublicCareer | null, languages: string[]) {
+  const current = career?.experiences.find((item) => item.is_current && !item.is_redacted);
+  const study = career?.education[0];
+  return [
+    site?.contact.location ? { icon: MapPin, label: "Based in", value: site.contact.location } : null,
+    current ? { icon: Briefcase, label: "Now", value: current.organization ? `${current.role}, ${current.organization}` : current.role } : null,
+    study ? { icon: GraduationCap, label: "Studied", value: [study.degree, study.organization].filter(Boolean).join(", ") } : null,
+    languages.length ? { icon: Languages, label: "Languages", value: languages.join(", ") } : null,
+  ].filter((fact): fact is { icon: typeof MapPin; label: string; value: string } => fact !== null);
+}
+
 export async function AboutPage() {
   const [identityResult, influenceResult, identityData] = await Promise.all([
     readPublicOrUnavailable(getPublicIdentity()),
@@ -37,23 +65,26 @@ export async function AboutPage() {
   if (!identityResult.ok) return "unavailable" in identityResult ? <PublicUnavailable /> : <PublicNotFound parentHref="/" parentLabel="Home" />;
   if (!influenceResult.ok && "unavailable" in influenceResult) return <PublicUnavailable />;
   const identity = identityResult.data;
-  const copy = await getSiteCopy();
+  const [copy, site, career, extras] = await Promise.all([getSiteCopy(), optionalSite(), optionalCareer(), extrasOrNone()]);
   const sections = identity.sections;
   const chapters = sections.filter((item) => item.kind === "chapter");
   const milestones = sections.filter((item) => item.kind === "milestone");
   const philosophy = sections.filter((item) => ["philosophy", "value", "mission", "vision"].includes(item.kind));
+  const statements = philosophy.filter((item) => item.kind === "mission" || item.kind === "vision");
+  const beliefs = philosophy.filter((item) => item.kind !== "mission" && item.kind !== "vision");
   const pillars = sections.filter((item) => item.kind === "pillar");
   const acknowledgements = sections.filter((item) => item.kind === "acknowledgement");
   const influences = influenceResult.ok ? influenceResult.data : [];
   const anchors: Anchor[] = [
     { id: "introduction", label: "Introduction" },
-    ...(chapters.length ? [{ id: "story", label: "Story" }] : []),
-    ...(milestones.length ? [{ id: "timeline", label: "Timeline" }] : []),
-    ...(philosophy.length ? [{ id: "philosophy", label: "Philosophy" }] : []),
-    ...(pillars.length ? [{ id: "pillars", label: "Pillars" }] : []),
-    ...(influences.length ? [{ id: "influences", label: "Influences" }] : []),
+    ...(chapters.length ? [{ id: "story", label: copy("about.story_title") }] : []),
+    ...(milestones.length ? [{ id: "timeline", label: copy("about.timeline_title") }] : []),
+    ...(philosophy.length ? [{ id: "philosophy", label: copy("about.philosophy_title") }] : []),
+    ...(pillars.length ? [{ id: "pillars", label: copy("about.pillars_title") }] : []),
+    ...(influences.length ? [{ id: "influences", label: copy("about.influences_title") }] : []),
   ];
   const portrait = safeMediaUrl(identity.portrait?.url);
+  const facts = quickFacts(site, career, extras.languages.map((item) => item.name));
   const structured = optionalPublic(identityData);
   // Person and ProfilePage (JSON-LD): every property from published data; the topics come from the article index.
   const origin = structuredOrigin();
@@ -68,76 +99,119 @@ export async function AboutPage() {
     experience: structured.experience, location: structured.location ?? "", email: structured.contact_email ?? "",
   }) : null;
   const profile = profilePageNode(origin ?? "", person, discovery.ok ? discovery.data.profile.updated : null);
-  return <main id="main-content" tabIndex={-1} className="ds-container flex-1 py-16 sm:py-24">
+  return <main id="main-content" tabIndex={-1} className="flex-1">
     {profile && <JsonLd value={profile} />}
-    <div className="about-layout">
+
+    <section id="introduction" aria-labelledby="introduction-title" className="r7-hero about-hero">
+      <div className="ui-container about-hero-inner">
+        <div className="about-hero-text">
+          <p className="ui-eyebrow">About</p>
+          <h1 id="introduction-title" className="r7-title">{identity.display_name}</h1>
+          {identity.headline && <p className="editorial r7-lede">{identity.headline}</p>}
+          {identity.bio && paragraphsOf(identity.bio).map((paragraph, index) => <p key={index} className="about-bio">{paragraph}</p>)}
+        </div>
+        {(portrait || facts.length > 0) && <div className="about-hero-side">
+          {portrait && identity.portrait && <div className="about-portrait">
+            <Image src={portrait} alt={identity.portrait.alt} fill priority sizes="(min-width: 1024px) 360px, 100vw" className="object-cover" />
+          </div>}
+          {facts.length > 0 && <Card className="about-facts" aria-labelledby="about-facts-title">
+            <h2 id="about-facts-title" className="about-facts-title">{copy("about.facts_title")}</h2>
+            <dl>{facts.map((fact) => <div key={fact.label}>
+              <dt><fact.icon aria-hidden="true" size={16} />{fact.label}</dt><dd>{fact.value}</dd>
+            </div>)}</dl>
+          </Card>}
+        </div>}
+      </div>
+    </section>
+
+    <div className="ui-container about-layout">
     <aside className="about-aside"><AboutContents anchors={anchors} /></aside>
     <div className="about-body">
 
-    <section id="introduction" className="scroll-mt-28 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
-      <div>
-        <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{identity.display_name}</h1>
-        {identity.headline && <p className="editorial ds-muted mt-4 text-xl">{identity.headline}</p>}
-        {identity.bio && <p className="ds-prose mt-8 whitespace-pre-wrap">{identity.bio}</p>}
-      </div>
-      {portrait && identity.portrait && <div className="relative aspect-[4/5] overflow-hidden rounded-xl">
-        <Image src={portrait} alt={identity.portrait.alt} fill sizes="(min-width: 1024px) 320px, 100vw" className="object-cover" />
-      </div>}
-    </section>
-
-    {chapters.length > 0 && <section id="story" className="scroll-mt-28 mt-16">
-      <h2 className="text-3xl font-semibold">Story</h2>
-      {chapters.map((item) => <article key={item.slug} className="border-t py-7" style={{ borderColor: "var(--border)" }}>
-        <h3 id={`chapter-${item.slug}`} className="scroll-mt-28 text-2xl font-semibold">{item.title}</h3>
-        {item.body && <p className="ds-prose mt-4 whitespace-pre-wrap">{item.body}</p>}
-      </article>)}
+    {chapters.length > 0 && <section id="story" aria-labelledby="story-title" className="about-section">
+      <h2 id="story-title">{copy("about.story_title")}</h2>
+      <ol className="about-chapters">{chapters.map((item, index) => {
+        const paragraphs = paragraphsOf(item.body);
+        const rest = paragraphs.slice(PREVIEW_PARAGRAPHS);
+        return <li key={item.slug}><Card as="article" className="about-chapter" aria-labelledby={`chapter-${item.slug}`}>
+          <p className="ui-eyebrow">Chapter {index + 1}</p>
+          <h3 id={`chapter-${item.slug}`} className="about-chapter-title">{item.title}</h3>
+          {paragraphs.slice(0, PREVIEW_PARAGRAPHS).map((paragraph, key) => <p key={key}>{paragraph}</p>)}
+          {rest.length > 0 && <details className="about-more">
+            <summary>{copy("about.continue_reading")}<span className="sr-only"> about {item.title}</span></summary>
+            {rest.map((paragraph, key) => <p key={key}>{paragraph}</p>)}
+          </details>}
+        </Card></li>;
+      })}</ol>
     </section>}
 
-    {milestones.length > 0 && <section id="timeline" className="scroll-mt-28 mt-16">
-      <h2 className="text-3xl font-semibold">Timeline</h2>
-      <ol aria-label="Milestones" className="about-timeline mt-6">{milestones.map((item) => {
+    {milestones.length > 0 && <section id="timeline" aria-labelledby="timeline-title" className="about-section">
+      <h2 id="timeline-title">{copy("about.timeline_title")}</h2>
+      <ol aria-label="Milestones" className="about-timeline">{milestones.map((item) => {
         const date = DATE_FORMAT(item);
         return <li key={item.slug} id={`milestone-${item.slug}`}>
-          {date ? <time dateTime={date} className="about-timeline-date">{date}</time> : <span className="about-timeline-date" aria-hidden="true" />}
-          <div>
+          {date ? <time dateTime={date} className="about-timeline-date">{date}</time>
+            : <span className="about-timeline-date is-empty" aria-hidden="true" />}
+          <div className="about-timeline-card">
             <h3>{item.title}</h3>
-            {item.body && <p className="whitespace-pre-wrap">{item.body}</p>}
+            {item.body && <p>{item.body}</p>}
           </div>
         </li>;
       })}</ol>
     </section>}
 
-    {philosophy.length > 0 && <section id="philosophy" className="scroll-mt-28 mt-16">
-      <h2 className="text-3xl font-semibold">Philosophy</h2>
-      <dl className="about-definitions mt-6">{philosophy.map((item) => <div key={item.slug} id={`${item.kind}-${item.slug}`}>
-        <dt>{KIND_LABEL[item.kind] !== item.title && <span className="about-kind">{KIND_LABEL[item.kind] ?? item.kind}</span>}{item.title}</dt>
-        {item.body && <dd className="whitespace-pre-wrap">{item.body}</dd>}
-      </div>)}</dl>
+    {philosophy.length > 0 && <section id="philosophy" aria-labelledby="philosophy-title" className="about-section">
+      <h2 id="philosophy-title">{copy("about.philosophy_title")}</h2>
+      {statements.length > 0 && <div className="about-statements">{statements.map((item) => <article key={item.slug} id={`${item.kind}-${item.slug}`} className="about-statement">
+        <h3>{KIND_LABEL[item.kind] !== item.title && <span className="about-kind">{KIND_LABEL[item.kind]}</span>}{item.title}</h3>
+        {item.body && <p>{item.body}</p>}
+      </article>)}</div>}
+      {beliefs.length > 0 && <div className="about-beliefs">{beliefs.map((item) => {
+        const tiles = item.kind.startsWith("value") ? valueItems(item.body) : null;
+        return <article key={item.slug} id={`${item.kind}-${item.slug}`} className="about-belief">
+          <h3>{KIND_LABEL[item.kind] !== item.title && <span className="about-kind">{KIND_LABEL[item.kind] ?? item.kind}</span>}{item.title}</h3>
+          {tiles ? <ul className="about-values">{tiles.map((tile) => <li key={tile}><Sparkle aria-hidden="true" size={16} />{tile}</li>)}</ul>
+            : item.body && <p>{item.body}</p>}
+        </article>;
+      })}</div>}
     </section>}
 
-    {pillars.length > 0 && <section id="pillars" className="scroll-mt-28 mt-16">
-      <h2 className="text-3xl font-semibold">Pillars</h2>
-      <ul className="mt-6 grid gap-4 sm:grid-cols-3">{pillars.map((item) => <li key={item.slug} id={`pillar-${item.slug}`} className="ds-card">
-        <h3 className="text-xl font-semibold">{item.title}</h3>
-        {item.body && <p className="mt-2 whitespace-pre-wrap">{item.body}</p>}
-      </li>)}</ul>
+    {pillars.length > 0 && <section id="pillars" aria-labelledby="pillars-title" className="about-section">
+      <h2 id="pillars-title">{copy("about.pillars_title")}</h2>
+      <ul className="about-pillars">{pillars.map((item, index) => <Card as="li" key={item.slug} id={`pillar-${item.slug}`}>
+        <span className="about-pillar-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+        <h3 className="ui-card-title">{item.title}</h3>
+        {item.body && <p>{item.body}</p>}
+      </Card>)}</ul>
     </section>}
 
-    {influences.length > 0 && <section id="influences" className="scroll-mt-28 mt-16">
-      <h2 className="text-3xl font-semibold">Influences</h2>
-      <p className="ds-muted mt-3">{copy("about.influences_note")}</p>
-      <ul className="mt-6 grid gap-4">{influences.map((item) => <li key={item.slug} className="ds-card">
-        <h3 className="text-xl font-semibold">{item.name}</h3>
-        {item.category && <p className="ds-muted text-sm">{item.category}</p>}
-        {item.contribution && <p className="mt-2">{item.contribution}</p>}
-      </li>)}</ul>
+    {influences.length > 0 && <section id="influences" aria-labelledby="influences-title" className="about-section">
+      <h2 id="influences-title">{copy("about.influences_title")}</h2>
+      <p className="ds-muted about-note">{copy("about.influences_note")}</p>
+      <ul className="about-influences">{influences.map((item) => {
+        const url = safeExternalUrl(item.public_url);
+        const bookUrl = safeExternalUrl(item.book_url);
+        return <Card as="li" key={item.slug} className="about-influence">
+          <span className="about-avatar" aria-hidden="true">{initialsOf(item.name)}</span>
+          <div className="about-influence-body">
+            <h3 className="ui-card-title">{url
+              ? <a className="ds-link" href={url} target="_blank" rel="noopener noreferrer">{item.name}<span className="sr-only"> (opens in a new tab)</span></a>
+              : item.name}</h3>
+            {item.category && <p className="r7-meta">{item.category}</p>}
+            {item.contribution && <p>{item.contribution}</p>}
+            {item.book_title && (bookUrl
+              ? <a className="about-book" href={bookUrl} target="_blank" rel="noopener noreferrer"><BookOpen aria-hidden="true" size={14} />{item.book_title}<span className="sr-only"> (opens in a new tab)</span></a>
+              : <span className="about-book"><BookOpen aria-hidden="true" size={14} />{item.book_title}</span>)}
+          </div>
+        </Card>;
+      })}</ul>
     </section>}
 
-    {acknowledgements.length > 0 && <section id="acknowledgements" className="scroll-mt-28 mt-16">
-      <h2 className="text-3xl font-semibold">Acknowledgements</h2>
-      {acknowledgements.map((item) => <article key={item.slug} className="border-t py-6" style={{ borderColor: "var(--border)" }}>
-        <h3 className="text-xl font-semibold">{item.title}</h3>
-        {item.body && <p className="ds-prose mt-3 whitespace-pre-wrap">{item.body}</p>}
+    {acknowledgements.length > 0 && <section id="acknowledgements" aria-labelledby="acknowledgements-title" className="about-section">
+      <h2 id="acknowledgements-title">Acknowledgements</h2>
+      {acknowledgements.map((item) => <article key={item.slug} className="about-acknowledgement">
+        <h3>{item.title}</h3>
+        {paragraphsOf(item.body).map((paragraph, key) => <p key={key}>{paragraph}</p>)}
       </article>)}
     </section>}
       </div>

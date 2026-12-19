@@ -3,7 +3,7 @@ import "server-only";
 // Single source of truth for BFF proxy targets. A resource is accepted only
 // when it appears here; no client-supplied path fragment reaches `new URL`.
 const COLLECTIONS: Record<string, string> = {
-  "overview": "overview", "profiles": "profiles", "identity": "identity", "attention": "attention",
+  "overview": "overview", "dashboard": "dashboard", "profiles": "profiles", "identity": "identity", "attention": "attention",
   "analytics": "analytics", "audit": "audit", "privacy": "privacy",
   "contact-messages": "contact/messages",
   "career-organizations": "career/organizations",

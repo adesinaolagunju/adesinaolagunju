@@ -1,4 +1,7 @@
 import Image from "next/image";
+import type React from "react";
+import { ArrowUpRight, Award, FileText } from "lucide-react";
+import { Badge, Button, Card, type Tone } from "@/components/ui";
 import { safeExternalUrl, safeMediaUrl } from "@/lib/career";
 import { getProfessional, type ProfessionalItem } from "@/lib/public-professional";
 import { readPublicOrUnavailable } from "@/lib/public-fetch";
@@ -7,39 +10,56 @@ import { ConsentVideo } from "./consent-video";
 import { getSiteCopy } from "@/lib/public-site";
 
 const STAGE_LABEL: Record<string, string> = { active: "Active", experiment: "Experiment", future: "Future" };
+const STAGE_TONE: Record<string, Tone> = { active: "success", experiment: "warning", future: "neutral" };
 
-function Card({ item, stage }: { item: ProfessionalItem; stage?: boolean }) {
+function dateRange(start: string | null, end: string | null) {
+  if (!start) return null;
+  return <><time dateTime={start}>{start}</time>{end && <> – <time dateTime={end}>{end}</time></>}</>;
+}
+
+/** One initiative, programme, resource, talk or appearance as a card (phase R7). */
+function ItemCard({ item, stage }: { item: ProfessionalItem; stage?: boolean }) {
   const image = safeMediaUrl(item.image?.url);
   const link = safeExternalUrl(item.public_url);
   const attachment = safeMediaUrl(item.attachment_url);
-  return <article className="ds-card professional-card">
-    {stage && item.stage && <span className="career-badge" data-stage={item.stage}>{STAGE_LABEL[item.stage] ?? item.stage}</span>}
-    {image && item.image && <Image src={image} alt={item.image.alt} width={item.image.width} height={item.image.height} sizes="(min-width: 800px) 40vw, 90vw" />}
-    <h3 className="text-xl font-semibold">{item.title}</h3>
-    {item.description && <p className="professional-description">{item.description}</p>}
-    {item.launch_date && <p>Platform launch: <time dateTime={item.launch_date}>{item.launch_date}</time></p>}
-    {item.start_date && <p>Event or cohort: <time dateTime={item.start_date}>{item.start_date}</time>{item.end_date && <> – <time dateTime={item.end_date}>{item.end_date}</time></>}</p>}
-    {item.location && <p>{item.location}</p>}{item.outlet && <p>{item.outlet}</p>}
-    {item.duration_weeks && <p>{item.duration_weeks} weeks</p>}
-    {!!item.areas?.length && <section><h4 className="font-semibold">Areas</h4><ul>{item.areas.map((area, i) => <li key={i}>{area}</li>)}</ul></section>}
-    {!!item.certificates?.length && <section><h4 className="font-semibold">Certificates</h4><ul>{item.certificates.map((value, i) => <li key={i}>{value}</li>)}</ul></section>}
-    {item.metric && <p>{item.metric.label}: {item.metric.value}</p>}
-    {link && <a className="ds-link" href={link} target="_blank" rel="noopener noreferrer">Visit public link</a>}
-    {attachment && <a className="ds-link" href={attachment} target="_blank" rel="noopener noreferrer">View attachment</a>}
-    {item.video_id && <ConsentVideo id={item.video_id} />}
-  </article>;
+  const facts: ({ label: string; value: React.ReactNode } | null)[] = [
+    item.launch_date ? { label: "Launched", value: <time dateTime={item.launch_date}>{item.launch_date}</time> } : null,
+    item.start_date ? { label: "When", value: dateRange(item.start_date, item.end_date) } : null,
+    item.duration_weeks ? { label: "Duration", value: `${item.duration_weeks} weeks` } : null,
+    item.location ? { label: "Where", value: item.location } : null,
+    item.outlet ? { label: "Outlet", value: item.outlet } : null,
+  ];
+  const shown = facts.filter((fact): fact is { label: string; value: React.ReactNode } => fact !== null);
+  return <Card as="article" padding="none" className="impact-card">
+    {image && item.image && <div className="impact-card-media"><Image src={image} alt={item.image.alt} width={Math.min(item.image.width, 1200)}
+      height={Math.min(item.image.height, 800)} sizes="(min-width: 1024px) 40vw, 100vw" /></div>}
+    <div className="ui-card-body">
+      {stage && item.stage && <Badge tone={STAGE_TONE[item.stage] ?? "neutral"} data-stage={item.stage}>{STAGE_LABEL[item.stage] ?? item.stage}</Badge>}
+      <h3 className="ui-card-title impact-card-title">{item.title}</h3>
+      {item.description && <p className="impact-description">{item.description}</p>}
+      {item.metric && <p className="impact-metric"><span className="impact-metric-value">{item.metric.value}</span> <span className="impact-metric-label">{item.metric.label}</span></p>}
+      {shown.length > 0 && <dl className="impact-facts">{shown.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
+      {!!item.areas?.length && <ul className="r7-chips" aria-label="Areas">{item.areas.map((area, index) => <li key={index}>{area}</li>)}</ul>}
+      {!!item.certificates?.length && <ul className="r7-chips" aria-label="Certificates">{item.certificates.map((value, index) => <li key={index} data-used=""><Award aria-hidden="true" size={14} />{value}</li>)}</ul>}
+      {item.video_id && <ConsentVideo id={item.video_id} />}
+      {(link || attachment) && <div className="impact-actions">
+        {link && <Button asChild variant="outline" size="sm"><a href={link} target="_blank" rel="noopener noreferrer">Visit<ArrowUpRight aria-hidden="true" size={16} /><span className="sr-only"> {item.title} (opens in a new tab)</span></a></Button>}
+        {attachment && <a className="ds-link impact-attachment" href={attachment} target="_blank" rel="noopener noreferrer"><FileText aria-hidden="true" size={16} />View attachment<span className="sr-only"> for {item.title} (opens in a new tab)</span></a>}
+      </div>}
+    </div>
+  </Card>;
 }
 
 /** A group with nothing published is not rendered at all (R0): visitors never see an empty heading. */
-function Section({ id, title, items, stage = false }: { id: string; title: string; items: ProfessionalItem[]; stage?: boolean }) {
+function Group({ id, title, items, stage = false }: { id: string; title: string; items: ProfessionalItem[]; stage?: boolean }) {
   if (items.length === 0) return null;
-  return <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-28 mt-14">
-    <h2 id={`${id}-heading`} className="text-3xl font-semibold">{title}</h2>
-    <div className="professional-grid mt-6">{items.map((item) => <Card key={item.slug} item={item} stage={stage} />)}</div>
+  return <section id={id} aria-labelledby={`${id}-heading`} className="r7-section">
+    <h2 id={`${id}-heading`} className="r7-section-title">{title}</h2>
+    <div className="impact-grid">{items.map((item) => <ItemCard key={item.slug} item={item} stage={stage} />)}</div>
   </section>;
 }
 
-/** /initiatives: initiatives (with stage), teaching (programmes and teaching resources), speaking and media. */
+/** /initiatives (phase R7 look): initiatives (with stage), teaching (programmes and resources), speaking and media. */
 export async function InitiativesPage() {
   const kinds = ["initiatives", "programmes", "teaching", "speaking", "media"] as const;
   const results = await Promise.all(kinds.map((kind) => readPublicOrUnavailable(getProfessional(kind))));
@@ -51,12 +71,21 @@ export async function InitiativesPage() {
     { id: "speaking", title: "Speaking", items: speaking, stage: false },
     { id: "media", title: "Media appearances", items: media, stage: false },
   ].filter((group) => group.items.length > 0);
-  return <main id="main-content" tabIndex={-1} className="ds-container py-16 sm:py-24">
-    <h1 className="text-4xl font-semibold">{(await getSiteCopy())("initiatives.title")}</h1>
-    {groups.length > 1 && <nav aria-label="Initiatives contents" className="mt-4 flex flex-wrap gap-4 text-sm">
-      {groups.map((group) => <a key={group.id} className="ds-link" href={`#${group.id}`}>{group.id === "media" ? "Media" : group.title}</a>)}
+  const counts = groups.map((group) => ({ value: group.items.length, label: group.id === "media" ? "media" : group.title.toLowerCase() }));
+  return <main id="main-content" tabIndex={-1} className="flex-1">
+    <header className="r7-hero">
+      <div className="ui-container r7-hero-inner">
+        <h1 className="r7-title">{(await getSiteCopy())("initiatives.title")}</h1>
+        {counts.length > 1 && <dl className="work-stats">{counts.map((item) => <div key={item.label}><dt className="sr-only">{item.label}</dt>
+          <dd><span className="work-stat-value">{item.value}</span> <span aria-hidden="true">{item.label}</span></dd></div>)}</dl>}
+      </div>
+    </header>
+    {groups.length > 1 && <nav aria-label="Initiatives contents" className="r7-contents">
+      <ul className="ui-container">{groups.map((group) => <li key={group.id}><a href={`#${group.id}`}>{group.id === "media" ? "Media" : group.title}</a></li>)}</ul>
     </nav>}
-    {groups.length === 0 && <p className="ds-muted mt-6">No public content is available yet.</p>}
-    {groups.map((group) => <Section key={group.id} {...group} />)}
+    <div className="ui-container r7-sheet">
+      {groups.length === 0 && <p className="ds-muted mt-6">No public content is available yet.</p>}
+      {groups.map((group) => <Group key={group.id} {...group} />)}
+    </div>
   </main>;
 }

@@ -33,6 +33,6 @@ export function UploadImageButton({ label = "Upload image", onUploaded, onError,
     <button type="button" className={className} disabled={disabled || busy} aria-busy={busy || undefined} onClick={() => input.current?.click()}>
       {busy ? <><span className="ds-spinner" aria-hidden="true" />Uploading…</> : label}
     </button>
-    {problem && <span role="alert" className="text-sm text-red-700">{problem}</span>}
+    {problem && <span role="alert" className="text-sm text-danger">{problem}</span>}
   </>;
 }

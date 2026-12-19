@@ -21,6 +21,8 @@ LAUNCH_CSS = {  # frontend/app/globals.css before R1: the Original preset must r
     'text': '#252A32', 'muted': '#5B616B', 'line': '#E3E1D9', 'surface': '#FFFFFF', 'surface_muted': '#F3F2EC',
     'border': '#687585', 'link': '#167D4B', 'focus': '#167D4B', 'on_accent': '#FAFAF7', 'on_primary': '#FAFAF7',
     'heading': '#14213D', 'on_highlight': '#14213D',
+    # Phase R3: the launch stylesheet's fixed error, success and warning colours became theme tokens.
+    'danger': '#A12D2D', 'success': '#11663D', 'warning': '#8A5D10',
 }
 
 

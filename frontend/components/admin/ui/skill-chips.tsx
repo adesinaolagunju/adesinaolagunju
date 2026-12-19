@@ -102,7 +102,7 @@ export function SkillChips({ skills, value, onChange, profile, groups, onCreated
         {byName(groups ?? []).map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
         <option value="new">New group…</option></Select>
       {chosen === "new" && <TextField label="New group name" required maxLength={160} value={groupName} onChange={(e) => setGroupName(e.target.value)} onKeyDown={enterAdds} />}
-      {problem && <p role="alert" className="text-sm text-red-700">{problem}</p>}
+      {problem && <p role="alert" className="text-sm text-danger">{problem}</p>}
       <div className="flex flex-wrap gap-2">
         <BusyButton className="ds-button ds-button-primary studio-small-button" busy={busy} busyText="Adding…" onClick={() => void add()}>{legend === "Technologies" ? "Add technology" : "Add skill"}</BusyButton>
         <button type="button" className="ds-button ds-button-secondary studio-small-button" disabled={busy} onClick={() => { setAdding(false); setProblem(""); }}>Cancel</button>

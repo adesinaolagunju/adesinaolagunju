@@ -1,23 +1,26 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { ArrowRight, FileText, Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CommandPalette, type CommandGroupData } from "@/components/ui/command-palette";
 
 type Result = { group: string; title: string; url: string };
+export type SearchPage = { label: string; href: string };
 
 /**
- * The search dialog. It is loaded on the first click of the Search button (SearchLauncher), mounted open, and
- * unmounted when it closes, so public pages carry none of this code until someone searches.
+ * The search palette (phase R3, on the shared CommandPalette). It is loaded on the first click of the Search button
+ * (SearchLauncher), mounted open, and unmounted when it closes, so public pages carry none of this code until someone
+ * searches. Typing shows suggestions from /api/search and the matching pages of the menu; Enter on "Search for …"
+ * opens the full results page.
  */
-export default function SearchDialog({ onClosed }: { onClosed: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+export default function SearchDialog({ onClosed, pages = [] }: { onClosed: () => void; pages?: SearchPage[] }) {
+  const [open, setOpen] = useState(true);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Result[]>([]);
   const [status, setStatus] = useState("");
+  const value = query.trim();
 
   useEffect(() => {
-    const value = query.trim();
     if (!value) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
@@ -33,36 +36,25 @@ export default function SearchDialog({ onClosed }: { onClosed: () => void }) {
       }
     }, 300);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [query]);
+  }, [value]);
 
-  // Mounted once per open: show the modal and focus the field.
-  useEffect(() => {
-    dialog.current?.showModal();
-    input.current?.focus();
-  }, []);
-  function close() {
-    dialog.current?.close();
-  }
+  const groups = useMemo<CommandGroupData[]>(() => {
+    const needle = value.toLowerCase();
+    const matchingPages = pages.filter((page) => !needle || page.label.toLowerCase().includes(needle));
+    return [
+      { heading: "Search", items: value ? [{ id: "search-all", label: `Search for “${value}”`, hint: "All results",
+        href: `/search?${new URLSearchParams({ q: value })}`, icon: <Search size={18} /> }] : [] },
+      { heading: "Suggestions", items: results.map((result, index) => ({ id: `result-${index}-${result.url}`, label: result.title,
+        hint: result.group, href: result.url, icon: <FileText size={18} /> })) },
+      { heading: value ? "Pages" : "Go to", items: matchingPages.map((page) => ({ id: `page-${page.href}`, label: page.label,
+        href: page.href, icon: <ArrowRight size={18} /> })) },
+    ];
+  }, [pages, results, value]);
 
-  return <>
-    <dialog ref={dialog} className="search-dialog" aria-labelledby="search-dialog-title"
-      onClose={onClosed} onKeyDown={(event) => {
-        if (event.key === "Escape") { event.preventDefault(); close(); }
-      }}>
-      <div className="search-dialog-header"><h2 id="search-dialog-title">Search the site</h2>
-        <button type="button" className="ds-button ds-button-secondary" onClick={close} aria-label="Close search">Close</button></div>
-      <form action="/search" method="get">
-        <label className="ds-label" htmlFor="global-search-query">Search terms</label>
-        <input ref={input} id="global-search-query" className="ds-input" type="search" name="q"
-          value={query} maxLength={150} autoComplete="off" onChange={(event) => {
-            setQuery(event.target.value); setResults([]); setStatus("");
-          }} />
-        <button className="ds-button ds-button-primary" type="submit">Search</button>
-      </form>
-      <p role="status" aria-live="polite">{status}</p>
-      {results.length > 0 && <ul className="search-suggestions">{results.map((result) =>
-        <li key={`${result.group}-${result.url}-${result.title}`}><Link href={result.url} onClick={close}>
-          {result.title} <span className="ds-muted">({result.group})</span></Link></li>)}</ul>}
-    </dialog>
-  </>;
+  return <CommandPalette open={open} title="Search the site" inputLabel="Search terms" placeholder="Search articles, work and pages…"
+    query={query} onQueryChange={(next) => { setQuery(next); setResults([]); setStatus(""); }}
+    onOpenChange={(next) => { setOpen(next); if (!next) onClosed(); }}
+    groups={groups} filter={false} status={value ? status : ""} empty={value ? "Type to search, or press Enter for all results." : "Type to search."}
+    footer={<><span><kbd className="ui-kbd">↑</kbd> <kbd className="ui-kbd">↓</kbd> to move, <kbd className="ui-kbd">Enter</kbd> to open</span>
+      <span><kbd className="ui-kbd">Esc</kbd> to close</span></>} />;
 }

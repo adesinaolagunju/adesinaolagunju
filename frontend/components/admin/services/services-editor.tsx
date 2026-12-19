@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { Plus, Wrench } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
 import { ConflictDialog } from "@/components/admin/ui/conflict-dialog";
@@ -9,7 +10,8 @@ import { FormDialog } from "@/components/admin/ui/form-dialog";
 import { BusyButton } from "@/components/admin/ui/busy-button";
 import { SkillChips, type SkillItem } from "@/components/admin/ui/skill-chips";
 import { Select, TextArea, TextField, Toggle } from "@/components/admin/ui/fields";
-import { ListView, type ListItem } from "@/components/admin/ui/list-view";
+import { ListView, StudioPageHeader, type ListFilter, type ListItem } from "@/components/admin/ui/list-view";
+import { publicationDisplay } from "@/lib/publication";
 import { MoreOptions } from "@/components/admin/ui/more-options";
 import { SlugField } from "@/components/admin/ui/slug";
 import { useStudioToast } from "@/components/admin/studio-shell";
@@ -118,23 +120,26 @@ function ServicesBody() {
 
   if (error && !data) return <div role="alert" className="ds-card">{error} <button type="button" className="ds-link" onClick={() => void load()}>Retry</button></div>;
   if (!data) return <p role="status">Loading services…</p>;
-  const items: ListItem[] = data.rows.map((row) => ({ id: row.id, title: row.name, status: row.status, publishAt: row.publish_at, updated: row.updated_at ?? "" }));
+  const items: ListItem[] = data.rows.map((row) => ({ id: row.id, title: row.name, status: row.status, publishAt: row.publish_at, updated: row.updated_at ?? "",
+    meta: [row.category, row.available ? "Taking work" : ""].filter(Boolean).join(" · "),
+    viewHref: publicationDisplay({ status: row.status, publish_at: row.publish_at }) === "live" ? `/services#service-${row.slug}` : null }));
+  const categories = [...new Set(data.rows.map((row) => row.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const categoryFilter: ListFilter<ListItem>[] = categories.length > 1 ? [{ id: "category", label: "Category", options: categories.map((value) => ({ value, label: value })),
+    values: (item) => [data.rows.find((row) => row.id === item.id)?.category ?? ""] }] : [];
   const editing = param !== null;
   const selected = param && param !== "new" ? data.rows.find((row) => String(row.id) === param) ?? null : null;
   const missing = editing && param !== "new" && !selected;
 
   return <div className="grid gap-7">
-    <header className="flex flex-wrap items-end justify-between gap-4">
-      <div><h1 className="text-3xl font-semibold">Services</h1>
-        <p className="ds-muted mt-2">What you offer. Each service has a summary, deliverables, related case studies and an enquiry type.</p></div>
-      <button type="button" className="ds-button ds-button-primary" onClick={() => openEditor("new")}>New service</button>
-    </header>
+    <StudioPageHeader title="Services" description="What you offer. Each service has a summary, deliverables, related case studies and an enquiry type."
+      actions={<button type="button" className="ds-button ds-button-primary inline-flex items-center gap-2" onClick={() => openEditor("new")}><Plus size={16} aria-hidden="true" />New service</button>} />
     {error && <div role="alert" className="ds-card">{error}</div>}
     {message && <p role="status" className="ds-card text-sm">{message}</p>}
-    <ListView label="Services" items={items} rowHref={(item) => `${pathname}?service=${item.id}`}
+    <ListView label="Services" storageKey="services" items={items} filters={categoryFilter} rowHref={(item) => `${pathname}?service=${item.id}`}
       bulkActions={[{ label: "Publish", run: (ids) => bulk(ids, "publish") }, { label: "Unpublish", run: (ids) => bulk(ids, "unpublish") },
         { label: "Delete", destructive: true, run: (ids) => bulk(ids, "delete") }]}
-      empty={{ title: "Add your first service", body: "Services tell visitors how to work with you. Publish them to show them on the Services page.", actionLabel: "Add your first service", actionHref: `${pathname}?service=new` }} />
+      empty={{ title: "Add your first service", body: "Services tell visitors how to work with you: what you do, what they get and how to start.",
+        where: "Published services appear on the Services page and can be linked from case studies.", icon: <Wrench size={28} />, actionLabel: "Add your first service", actionHref: `${pathname}?service=new` }} />
     {missing && <p role="alert" className="ds-card">That service no longer exists. <button type="button" className="ds-link" onClick={() => openEditor(null)}>Back to the list</button></p>}
     {editing && !missing && <ServiceForm key={param} row={selected} data={data} confirm={confirm}
       onSaved={async () => { setMessage("Saved."); toast("Service saved."); await load(); openEditor(null); }}
@@ -236,7 +241,7 @@ function ServiceForm({ row, data, confirm, onSaved, onClose, onMessage, onReload
               <input type="checkbox" className="mr-1" checked={related.includes(project.id)}
                 onChange={(e) => set("related_projects", e.target.checked ? [...related, project.id] : related.filter((id) => id !== project.id))} />{project.title}
             </label>)}</div>}
-          {err("related_projects") && <p role="alert" className="text-sm text-red-700">{err("related_projects")}</p>}
+          {err("related_projects") && <p role="alert" className="text-sm text-danger">{err("related_projects")}</p>}
         </fieldset>
         <div className="grid gap-2">
           <Select label="Enquiry type" hint="The Discuss your project button preselects this type on the contact form." value={text(form.enquiry_type) || "other"}
@@ -250,7 +255,7 @@ function ServiceForm({ row, data, confirm, onSaved, onClose, onMessage, onReload
               <TextField label="Enquiry type name" hint="Also added to the contact form's list." required maxLength={80} value={newType} autoFocus
                 onChange={(e) => setNewType(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void addType(); } }} />
-              {typeProblem && <p role="alert" className="text-sm text-red-700">{typeProblem}</p>}
+              {typeProblem && <p role="alert" className="text-sm text-danger">{typeProblem}</p>}
               <div className="flex flex-wrap gap-2">
                 <BusyButton className="ds-button ds-button-primary studio-small-button" busy={typeBusy} busyText="Adding…" onClick={() => void addType()}>Add enquiry type</BusyButton>
                 <button type="button" className="ds-button ds-button-secondary studio-small-button" disabled={typeBusy} onClick={() => { setNewType(null); setTypeProblem(""); }}>Cancel</button>

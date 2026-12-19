@@ -61,7 +61,7 @@ export function ReviewCard({ file, error, children, more, onRemove, index }: {
       <button type="button" className="ds-link justify-self-start text-sm" onClick={onRemove}>Remove from this batch<span className="sr-only"> {file.name}</span></button>
     </div>
     <div className="grid gap-4">
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {children}
       {more && <MoreOptions>{more}</MoreOptions>}
     </div>

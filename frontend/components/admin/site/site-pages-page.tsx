@@ -87,7 +87,7 @@ function PageForm({ profileId, page, path, onSaved }: { profileId: number; page:
     <p className="ds-muted">{HELP[form.kind]}</p>
     {form.kind === "now" && page.enabled && days !== null && days > STALE_DAYS && <p className="studio-note" role="status">
       <TriangleAlert aria-hidden="true" size={18} />Last updated {days} days ago. Visitors read this page as current; consider an update.</p>}
-    {message && <p role="alert" className="ds-card text-red-700">{message}</p>}
+    {message && <p role="alert" className="ds-card text-danger">{message}</p>}
     <div className="ds-card grid gap-5">
       <Toggle id={`enabled-${form.kind}`} label="Show this page on the site" hint={`Address: ${path}. Hidden pages return “not found”.`}
         checked={form.enabled} onChange={(value) => set("enabled", value)} />
@@ -97,7 +97,7 @@ function PageForm({ profileId, page, path, onSaved }: { profileId: number; page:
         <span className="ds-label">Page text</span>
         <RichTextEditor value={form.body} resetKey={page.revision} autosave={dirty ? "dirty" : "saved"}
           onChange={(document) => set("body", document)} onError={(text) => setMessage(text)} />
-        {errors.body && <p className="text-sm text-red-700">{errors.body[0]}</p>}
+        {errors.body && <p className="text-sm text-danger">{errors.body[0]}</p>}
       </div>
       <TextArea label="Search description (optional)" hint="Shown by search engines. Leave empty to use the start of the page text." maxLength={300} rows={2}
         value={form.meta_description} error={errors.meta_description?.[0]} onChange={(event) => set("meta_description", event.target.value)} />

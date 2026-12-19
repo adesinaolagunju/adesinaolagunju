@@ -67,7 +67,7 @@ function FeaturesEditor({ profileId }: { profileId: number }) {
       <h1 className="text-3xl font-semibold">Features</h1>
       <p className="ds-muted">Optional sections for your site. Each one stays hidden until you switch it on here, so you can prepare the content first.</p>
     </header>
-    {message && <p role="alert" className="ds-card text-red-700">{message}</p>}
+    {message && <p role="alert" className="ds-card text-danger">{message}</p>}
     <ul className="grid gap-4" aria-label="Features">
       {data.features.map((feature) => <li key={feature.key} className="ds-card grid gap-3">
         <Toggle id={`feature-${feature.key}`} label={feature.name} hint={feature.description} checked={values[feature.key]}

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { Card, CardTitle } from "@/components/ui";
 import { safeMediaUrl } from "@/lib/career";
 import type { components } from "@/lib/schema.generated";
 
@@ -19,21 +19,35 @@ export function longDateLabel(value: string): string {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
-/** One editorial row: Playfair title, excerpt, and a meta line ("12 March 2026, 8 min read"). Shared by the list and topic and tag pages. */
-export function InsightsCard({ article }: { article: InsightsArticle }) {
+/** A branded cover when the article has none: the topic and title on the theme colours (decorative; the title is in the card). */
+function GeneratedCover({ article }: { article: InsightsArticle }) {
+  return <div className="insight-cover-generated" aria-hidden="true">
+    {article.topic && <span className="insight-cover-topic">{article.topic.name}</span>}
+    <span className="insight-cover-title">{article.title}</span>
+  </div>;
+}
+
+/**
+ * One article as a card (phase R7): cover (or a generated cover), topic, title (the card's link), subtitle, excerpt,
+ * and "12 March 2026 · 8 min read". `featured` is the large horizontal version at the top of the list.
+ * Shared by the Insights list and the topic and tag pages.
+ */
+export function InsightsCard({ article, featured = false, heading = "h2" }: { article: InsightsArticle; featured?: boolean; heading?: "h2" | "h3" }) {
   const cover = safeMediaUrl(article.cover?.url);
-  return <article className="insight-row">
-    {cover && article.cover && <Image className="insight-thumb" src={cover} alt={article.cover.alt}
-      width={Math.min(article.cover.width, 640)} height={Math.min(article.cover.height, 427)} sizes="(min-width: 768px) 240px, 100vw"
-      style={{ maxWidth: `${article.cover.width}px` }} />}
-    <div className="insight-row-text">
-      <h2 className="editorial-title"><Link href={`/insights/${encodeURIComponent(article.slug)}`}>{article.title}</Link></h2>
-      {article.subtitle && <p className="ds-muted">{article.subtitle}</p>}
-      <p className="insight-excerpt">{article.excerpt || "No summary provided."}</p>
-      <p className="ds-muted text-sm">
-        <time dateTime={article.published_at}>{longDateLabel(article.published_at)}</time>, {article.reading_time} min read
-        {article.topic && <>{" · "}<Link className="ds-link" href={`/topics/${encodeURIComponent(article.topic.slug)}`}>{article.topic.name}</Link></>}
-      </p>
+  return <Card as="article" interactive padding="none" className="insight-card" data-featured={featured ? "" : undefined}>
+    <div className="insight-card-media">
+      {cover && article.cover
+        ? <Image className="insight-cover" src={cover} alt={article.cover.alt} width={Math.min(article.cover.width, 1200)} height={Math.min(article.cover.height, 800)}
+          sizes={featured ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"} priority={featured} />
+        : <GeneratedCover article={article} />}
     </div>
-  </article>;
+    <div className="ui-card-body">
+      {(article.topic || featured) && <p className="ui-eyebrow">{featured ? <>Featured{article.topic ? " · " : ""}</> : null}{article.topic?.name}</p>}
+      <CardTitle as={heading} href={`/insights/${encodeURIComponent(article.slug)}`} className="insight-card-title">{article.title}</CardTitle>
+      {article.subtitle && <p className="insight-subtitle">{article.subtitle}</p>}
+      {(featured || !article.subtitle) && article.excerpt && <p className="insight-excerpt">{article.excerpt}</p>}
+      <p className="r7-meta insight-meta"><time dateTime={article.published_at}>{longDateLabel(article.published_at)}</time>
+        <span aria-hidden="true"> · </span>{article.reading_time} min read</p>
+    </div>
+  </Card>;
 }

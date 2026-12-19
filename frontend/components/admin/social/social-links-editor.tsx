@@ -159,7 +159,7 @@ export function SocialLinksEditor({ profileId, onConflict }: { profileId: number
       </div>
       <button type="button" className="ds-button ds-button-primary" onClick={() => open("new")}>Add a profile</button>
     </div>
-    {loadError && <p role="alert" className="text-sm text-red-700">{loadError}</p>}
+    {loadError && <p role="alert" className="text-sm text-danger">{loadError}</p>}
     {rows.length === 0 && !loadError && <p className="ds-card ds-muted">No social profiles yet. Add LinkedIn, GitHub, Instagram and more; each appears as its icon.</p>}
     <ul className="grid gap-2" aria-label="Your social profiles">
       {rows.map((row, index) => {
@@ -251,7 +251,7 @@ function PlatformPicker({ platforms, value, error, onChange }: { platforms: Plat
       <input id={searchId} type="search" className="ds-input studio-search-input" placeholder="Search: LinkedIn, GitHub, YouTube…"
         value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
     </label>
-    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     <div className="studio-platform-groups">
       {groups.length === 0 && <p className="ds-muted text-sm">No platform matches. Choose “Website” or “Other link”.</p>}
       {groups.map(([group, items]) => <div key={group} className="grid gap-2">

@@ -132,7 +132,9 @@ def date_label(item, *, current_key=None, issued=False):
     return start + (f' – {end}' if end else '')
 
 
-def pdf_from_career(data):
+def pdf_from_career(data, extras=None):
+    """The résumé PDF. ``extras`` adds awards and languages (phase R7; each list is empty unless its feature is on)."""
+    extras = extras or {}
     pdf = PdfLines(title=data['display_name'], subtitle=(data['headline'] or 'Professional profile'))
     experiences = data['experiences']
     if experiences:
@@ -172,6 +174,18 @@ def pdf_from_career(data):
             pdf.add(date_label(item, issued=True), muted=True)
             if item['verified_url']:
                 pdf.add(item['verified_url'], muted=True)
+    if extras.get('awards'):
+        pdf.heading('Awards')
+        for item in extras['awards']:
+            pdf.add(item['title'], bold=True)
+            detail = ', '.join(str(part) for part in (item.get('issuer'), item.get('year')) if part)
+            if detail:
+                pdf.add(detail, muted=True)
+            if item.get('description'):
+                pdf.add(item['description'])
+    if extras.get('languages'):
+        pdf.heading('Languages')
+        pdf.add(', '.join(f'{item["name"]} ({item["proficiency_label"]})' for item in extras['languages']))
     return pdf.build()
 
 
@@ -182,8 +196,9 @@ class PublicResumePdfView(APIView):
 
     def get(self, request, slug):
         profile, settings = visible_profile(slug, require_resume=True)
+        from .features_views import public_extras  # local import: features_views is a sibling view module
         data = public_career(profile, settings)
-        response = HttpResponse(pdf_from_career(data), content_type='application/pdf')
+        response = HttpResponse(pdf_from_career(data, public_extras(profile)), content_type='application/pdf')
         response['Content-Disposition'] = 'inline; filename="resume.pdf"'
         response['Cache-Control'] = 'no-store'
         return response

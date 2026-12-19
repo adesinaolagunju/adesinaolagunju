@@ -11,10 +11,12 @@ import { ImageField } from "@/components/admin/ui/image-field";
 import { BusyButton } from "@/components/admin/ui/busy-button";
 import { SkillChips, byLetter, type SkillItem } from "@/components/admin/ui/skill-chips";
 import { MoreOptions } from "@/components/admin/ui/more-options";
+import { ChecksList, PanelCard, SearchPreview, SocialPreview } from "@/components/admin/ui/side-panel";
+import { draftSections, workChecks } from "@/lib/editor-checks";
 import { SlugField } from "@/components/admin/ui/slug";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import { loadMediaIndex } from "@/components/admin/media/media-index";
-import type { MediaAsset } from "@/components/admin/media-library";
+import { safeImageUrl, type MediaAsset } from "@/components/admin/media-library";
 import { CLASSIFICATIONS, SECTION_PRESETS, linkValue, payloadFor, projectFrom, withLinkValue, type Image, type Link as LinkItem, type Metric, type Project, type Section } from "@/components/admin/work/project-model";
 import { StudioError, studioRequest, describeFieldErrors } from "@/lib/studio-client";
 import { slugify, uniqueSlug } from "@/lib/slug";
@@ -52,6 +54,8 @@ function WorkEditorBody({ id: routeId }: { id?: number }) {
   const [preset, setPreset] = useState(0);
   const [status, setStatus] = useState<string>("draft");
   const [publishAt, setPublishAt] = useState<string | null>(null);
+  // Phase R9: goes up after every save, so the preview beside the form reloads.
+  const [savedCount, setSavedCount] = useState(0);
   const dirty = project !== null && JSON.stringify(project) !== initial;
 
   const load = useCallback(async () => {
@@ -124,7 +128,8 @@ function WorkEditorBody({ id: routeId }: { id?: number }) {
     });
   }
 
-  async function save(nextStatus: string, nextPublishAt: string | null) {
+  /** `stay`: Ctrl+S keeps the page open after saving a published case study (the buttons return to the list). */
+  async function save(nextStatus: string, nextPublishAt: string | null, { stay = false }: { stay?: boolean } = {}) {
     if (!project || busy) return;
     // The backend requires these; say so before sending.
     const missing: Record<string, string[]> = {};
@@ -143,9 +148,10 @@ function WorkEditorBody({ id: routeId }: { id?: number }) {
       setProject(next); setInitial(JSON.stringify(next)); setStatus(next.status);
       setPublishAt(typeof saved.publish_at === "string" ? saved.publish_at : null);
       if (!id && typeof saved.id === "number") { setId(saved.id); window.history.replaceState(null, "", `/admin/work/${saved.id}`); }
-      toast(nextStatus === "published" ? "Case study published." : nextStatus === "draft" ? "Draft saved." : "Saved.");
+      setSavedCount((value) => value + 1);
+      toast(stay ? "Saved." : nextStatus === "published" ? "Case study published." : nextStatus === "draft" ? "Draft saved." : "Saved.");
       // Once it is published (or updated while published, or scheduled), go back to the list of case studies.
-      if (nextStatus === "published") { setInitial(JSON.stringify(next)); router.push("/admin/work"); }
+      if (nextStatus === "published" && !stay) { setInitial(JSON.stringify(next)); router.push("/admin/work"); }
     } catch (reason) {
       if (reason instanceof StudioError && reason.status === 409) setConflict(true);
       else if (reason instanceof StudioError && reason.fields) showProblems(reason.fields);
@@ -181,20 +187,44 @@ function WorkEditorBody({ id: routeId }: { id?: number }) {
     schedule: (local) => void save("published", local),
     preview: id ? () => window.open(`/admin/work/${id}/preview`, "_blank", "noopener,noreferrer") : undefined,
     viewOnSite: id && status === "published" ? `/work/${project.slug}` : null,
+    // Keeps the status and any scheduled time; stays on the page.
+    keySave: () => void save(status, status === "published" ? project.publish_local || null : null, { stay: true }),
   };
+  const drafts = draftSections(project.sections);
+  const publishSections = () => set("sections", project.sections.map((section) => section.body.trim() ? { ...section, status: "published" } : section));
+  const host = typeof window === "undefined" ? "" : window.location.host;
+  const details = <>
+    <PanelCard title="Checks"><ChecksList checks={workChecks(project, cover)} actions={drafts ? {
+      sections: <button type="button" className="ds-link text-sm" onClick={publishSections}>Show all sections on the page</button> } : {}} /></PanelCard>
+    <PanelCard title="Cover">
+      <ImageField id="work-cover" label="Cover image" value={cover} hint="Used for the case study card and link previews." error={errors.cover_asset_id?.[0]}
+        onChange={(asset) => { setCover(asset); set("cover_asset_id", asset?.id ?? null); }} />
+    </PanelCard>
+    <PanelCard title="Homepage">
+      <Toggle label="Featured" hint="Featured case studies are shown on the homepage." checked={project.featured} onChange={(value) => set("featured", value)} />
+      {project.featured && <TextField label="Featured order" hint="Lower numbers come first." type="number" min={0} value={String(project.featured_order)} onChange={(event) => set("featured_order", Number(event.target.value))} />}
+    </PanelCard>
+    <PanelCard title="Search and sharing">
+      <TextField label="Search title" hint="Leave empty to use the title. About 70 characters." maxLength={70} value={project.meta_title} error={errors.meta_title?.[0]} onChange={(event) => set("meta_title", event.target.value)} />
+      <TextArea label="Search description" hint={`Leave empty to use the summary. ${project.meta_description.length}/160.`} maxLength={160} value={project.meta_description} error={errors.meta_description?.[0]} onChange={(event) => set("meta_description", event.target.value)} />
+      <SearchPreview title={project.meta_title || project.title} url={`${host}/work/${project.slug || "…"}`} description={project.meta_description || project.summary} />
+      <SocialPreview image={cover ? safeImageUrl(cover.url) : null} domain={host} title={project.meta_title || project.title} description={project.meta_description || project.summary} />
+    </PanelCard>
+  </>;
   const liveUrl = linkValue(project, "demo");
   const repoUrl = linkValue(project, "repository");
   const sectionsOnForm = project.sections;
 
   return <>
     <nav aria-label="Breadcrumb" className="mb-4 text-sm"><Link className="ds-link" href="/admin/work">← Work</Link></nav>
-    <EditorShell title={id ? project.title || "Untitled case study" : "New case study"} status={status} publishAt={publishAt} live={live} dirty={dirty} busy={busy} actions={actions}>
+    <EditorShell title={id ? project.title || "Untitled case study" : "New case study"} status={status} publishAt={publishAt} live={live} dirty={dirty} busy={busy} actions={actions}
+      panel={{ details, previewSrc: id ? `/admin/embed/work/${id}` : null, previewVersion: savedCount }}>
       {formError && <p role="alert" className="ds-card text-sm">{formError}</p>}
       <form className="grid gap-6" onSubmit={(event: FormEvent<HTMLFormElement>) => event.preventDefault()} aria-label="Case study">
         <TextField label="Title" required maxLength={200} value={project.title} error={errors.title?.[0]} onChange={(event) => { set("title", event.target.value); if (!manualSlug) set("slug", event.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")); }} />
         <TextArea label="Summary" hint="One or two sentences. Shown on the Work list." maxLength={1200} value={project.summary} error={errors.summary?.[0]} onChange={(event) => set("summary", event.target.value)} />
         <fieldset className="grid gap-2" aria-invalid={errors.categories?.[0] ? true : undefined} aria-describedby="work-categories-help">
-          <legend className="ds-label"><span>Categories<span aria-hidden="true" className="text-red-700"> *</span><span className="sr-only"> (required, one or more)</span></span></legend>
+          <legend className="ds-label"><span>Categories<span aria-hidden="true" className="text-danger"> *</span><span className="sr-only"> (required, one or more)</span></span></legend>
           <p id="work-categories-help" className="ds-muted text-xs">Tick one or more. They group case studies on the Work page; the categories are your skill groups.</p>
           {groups.length === 0 ? <p className="ds-muted text-sm">No categories yet. Create one below.</p> :
             <div className="grid gap-2">{byLetter(groups).map((section) => <div key={section.letter} role="group" aria-label={`Categories starting with ${section.letter}`} className="studio-letter-row">
@@ -204,7 +234,7 @@ function WorkEditorBody({ id: routeId }: { id?: number }) {
                 onChange={(event) => { set("categories", event.target.checked ? [...project.categories, group.id] : project.categories.filter((value) => value !== group.id));
                   setErrors((current) => ({ ...current, categories: [] })); }} />{group.name}</label>)}</div>
             </div>)}</div>}
-          {errors.categories?.[0] && <p role="alert" className="text-sm text-red-700">{errors.categories[0]}</p>}
+          {errors.categories?.[0] && <p role="alert" className="text-sm text-danger">{errors.categories[0]}</p>}
           {newCategory === null ? <div><button type="button" className="ds-link text-sm" onClick={() => setNewCategory("")}>+ New category</button></div>
             : <div className="flex flex-wrap items-end gap-2" role="group" aria-label="New category">
               <div className="min-w-60 flex-1"><TextField label="New category name" required maxLength={160} value={newCategory} autoFocus
@@ -222,8 +252,6 @@ function WorkEditorBody({ id: routeId }: { id?: number }) {
           <DateWithPrecision label="End" value={project.end} onChange={(value) => set("end", value)} error={errors.end_year?.[0]} />
         </div>
         <Toggle label="Ongoing" hint="No end date: the case study is still in progress." checked={project.is_ongoing} onChange={(value) => set("is_ongoing", value)} />
-        <ImageField id="work-cover" label="Cover image" value={cover} hint="Used for the case study card and link previews." error={errors.cover_asset_id?.[0]}
-          onChange={(asset) => { setCover(asset); set("cover_asset_id", asset?.id ?? null); }} />
         <TextField label="Live URL" type="url" value={liveUrl} error={errors.links?.[0]} onChange={(event) => set("links", withLinkValue(project, "demo", event.target.value).links)} />
         <TextField label="Repository URL" type="url" value={repoUrl} onChange={(event) => set("links", withLinkValue(project, "repository", event.target.value).links)} />
 
@@ -234,10 +262,12 @@ function WorkEditorBody({ id: routeId }: { id?: number }) {
 
         <section aria-labelledby="sections-heading" className="grid gap-4">
           <h2 id="sections-heading" className="text-xl font-semibold">Case study sections</h2>
-          <p className="ds-muted text-sm">Every section is optional. Only sections with text are shown, in this order.</p>
+          <p className="ds-muted text-sm">Every section is optional. Sections with text that are switched on are shown, in this order.</p>
           {sectionsOnForm.map((section, index) => <div key={`${section.kind}-${index}`} className="ds-card grid gap-3">
             <TextField label={`Section title ${index + 1}`} maxLength={160} value={section.title} onChange={(event) => set("sections", sectionsOnForm.map((item, at) => (at === index ? { ...item, title: event.target.value } : item)))} />
             <TextArea label={`${section.title || "Section"} text`} maxLength={8000} value={section.body} onChange={(event) => set("sections", sectionsOnForm.map((item, at) => (at === index ? { ...item, body: event.target.value } : item)))} />
+            <Toggle label={`Show ${section.title || `section ${index + 1}`} on the page`} hint={section.status === "published" ? undefined : "Off: kept as a draft, not shown on the public page."}
+              checked={section.status === "published"} onChange={(value) => set("sections", sectionsOnForm.map((item, at) => (at === index ? { ...item, status: value ? "published" : "draft" } : item)))} />
             <div className="flex flex-wrap gap-2">
               <button type="button" className="ds-button ds-button-secondary" disabled={index === 0} onClick={() => set("sections", moveItem(sectionsOnForm, index, -1))}>Move up<span className="sr-only"> {section.title}</span></button>
               <button type="button" className="ds-button ds-button-secondary" disabled={index === sectionsOnForm.length - 1} onClick={() => set("sections", moveItem(sectionsOnForm, index, 1))}>Move down<span className="sr-only"> {section.title}</span></button>
@@ -247,7 +277,7 @@ function WorkEditorBody({ id: routeId }: { id?: number }) {
           <div className="flex flex-wrap items-end gap-2">
             <Select label="Add a section" value={String(preset)} onChange={(event) => setPreset(Number(event.target.value))}>
               {SECTION_PRESETS.map((item, index) => <option key={item.title} value={index}>{item.label}</option>)}</Select>
-            <button type="button" className="ds-button ds-button-secondary" onClick={() => { const item = SECTION_PRESETS[preset]; const section: Section = { kind: item.kind, slug: item.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"), title: item.title, body: "", position: sectionsOnForm.length, status: "draft" }; set("sections", [...sectionsOnForm, section]); }}>Add section</button>
+            <button type="button" className="ds-button ds-button-secondary" onClick={() => { const item = SECTION_PRESETS[preset]; const section: Section = { kind: item.kind, slug: item.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"), title: item.title, body: "", position: sectionsOnForm.length, status: "published" }; set("sections", [...sectionsOnForm, section]); }}>Add section</button>
           </div>
         </section>
 
@@ -258,7 +288,7 @@ function WorkEditorBody({ id: routeId }: { id?: number }) {
             <TextField label={`Metric ${index + 1} value`} maxLength={160} value={metric.value} onChange={(event) => set("metrics", project.metrics.map((item, at) => (at === index ? { ...item, value: event.target.value } : item)))} />
             <TextArea label={`Metric ${index + 1} evidence note`} hint="Where the figure comes from." maxLength={2000} value={metric.evidence_note} onChange={(event) => set("metrics", project.metrics.map((item, at) => (at === index ? { ...item, evidence_note: event.target.value } : item)))} />
             <Toggle label="Approved claim" hint="Only approved claims with evidence appear publicly." checked={metric.claim_approved} onChange={(value) => set("metrics", project.metrics.map((item, at) => (at === index ? { ...item, claim_approved: value } : item)))} />
-            <div><button type="button" className="ds-link text-sm text-red-700" onClick={() => set("metrics", project.metrics.filter((_, at) => at !== index))}>Remove metric {index + 1}</button></div>
+            <div><button type="button" className="ds-link text-sm text-danger" onClick={() => set("metrics", project.metrics.filter((_, at) => at !== index))}>Remove metric {index + 1}</button></div>
           </div>)}
           <div><button type="button" className="ds-button ds-button-secondary" onClick={() => set("metrics", [...project.metrics, { label: "", value: "", evidence_note: "", claim_approved: false, position: project.metrics.length } as Metric])}>Add metric</button></div>
         </section>
@@ -271,7 +301,7 @@ function WorkEditorBody({ id: routeId }: { id?: number }) {
             <Select label={`Link ${index + 1} kind`} value={link.kind} onChange={(event) => set("links", project.links.map((item, at) => (at === index ? { ...item, kind: event.target.value } : item)))}>
               <option value="repository">Repository</option><option value="demo">Live site</option><option value="writeup">Write-up</option><option value="other">Other</option></Select>
             <Toggle label="Public" checked={link.is_public} onChange={(value) => set("links", project.links.map((item, at) => (at === index ? { ...item, is_public: value } : item)))} />
-            <div><button type="button" className="ds-link text-sm text-red-700" onClick={() => set("links", project.links.filter((_, at) => at !== index))}>Remove link {index + 1}</button></div>
+            <div><button type="button" className="ds-link text-sm text-danger" onClick={() => set("links", project.links.filter((_, at) => at !== index))}>Remove link {index + 1}</button></div>
           </div>)}
           <div><button type="button" className="ds-button ds-button-secondary" onClick={() => set("links", [...project.links, { label: "", url: "", kind: "other", is_public: false, position: project.links.length } as LinkItem])}>Add link</button></div>
         </section>
@@ -284,19 +314,15 @@ function WorkEditorBody({ id: routeId }: { id?: number }) {
             <TextField label={`Image ${index + 1} caption`} maxLength={500} value={image.caption} onChange={(event) => set("images", project.images.map((item, at) => (at === index ? { ...item, caption: event.target.value } : item)))} />
             <Select label={`Image ${index + 1} role`} value={image.role} onChange={(event) => set("images", project.images.map((item, at) => (at === index ? { ...item, role: event.target.value } : item)))}>
               <option value="gallery">Gallery</option><option value="cover">Cover</option><option value="architecture">Architecture</option></Select>
-            <div><button type="button" className="ds-link text-sm text-red-700" onClick={() => set("images", project.images.filter((_, at) => at !== index))}>Remove image {index + 1}</button></div>
+            <div><button type="button" className="ds-link text-sm text-danger" onClick={() => set("images", project.images.filter((_, at) => at !== index))}>Remove image {index + 1}</button></div>
           </div>)}
           <div><button type="button" className="ds-button ds-button-secondary" onClick={() => set("images", [...project.images, { asset: null, role: "gallery", caption: "", position: project.images.length, is_confidential: false } as Image])}>Add image</button></div>
         </section>
 
         <MoreOptions>
           <SlugField title={project.title} value={project.slug} manual={manualSlug} error={errors.slug?.[0]} onChange={(value, manual) => { set("slug", value); setManualSlug(manual); }} />
-          <TextField label="Search title" hint="Leave empty to use the title. About 70 characters." maxLength={70} value={project.meta_title} error={errors.meta_title?.[0]} onChange={(event) => set("meta_title", event.target.value)} />
-          <TextArea label="Search description" hint={`Target about 160 characters. ${project.meta_description.length}/160.`} maxLength={160} value={project.meta_description} error={errors.meta_description?.[0]} onChange={(event) => set("meta_description", event.target.value)} />
           <Select label="Kind of work" value={project.classification} onChange={(event) => set("classification", event.target.value)}>
             {CLASSIFICATIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</Select>
-          <Toggle label="Featured" checked={project.featured} onChange={(value) => set("featured", value)} />
-          <TextField label="Featured order" type="number" min={0} value={String(project.featured_order)} onChange={(event) => set("featured_order", Number(event.target.value))} />
           <Toggle label="Confidential" hint="Confidential case studies are not shown publicly, and their images are hidden." checked={project.is_confidential} onChange={(value) => set("is_confidential", value)} />
           <TextArea label="Private note" hint="Never shown publicly." value={project.private_note} onChange={(event) => set("private_note", event.target.value)} />
         </MoreOptions>

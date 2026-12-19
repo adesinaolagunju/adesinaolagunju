@@ -128,6 +128,32 @@ describe("WorkEditor", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     expect(await screen.findByText("This item was changed in another tab or device.")).toBeInTheDocument();
   });
+
+  it("R9: new sections are shown on the page, can be switched off, and Ctrl+S saves a published case study in place", async () => {
+    navigation.push.mockReset();
+    request.mockImplementation(async (path: string, method?: string, body?: unknown) => {
+      if (method === "POST" && path === "/api/studio/portfolio-projects") return { id: 9, revision: 1, title: "Ledger", ...(body as object) } as never;
+      if (method === "PATCH" && path === "/api/studio/portfolio-projects/9") return { title: "Ledger", ...(body as object), id: 9, revision: 2 } as never;
+      return baseAnswers(path, method) as never;
+    });
+    render(<WorkEditor />);
+    await fillRequired("Ledger");
+    await userEvent.click(screen.getByRole("button", { name: "Add section" }));
+    const shown = screen.getByRole("switch", { name: /^Show Problem on the page/ });
+    expect(shown).toBeChecked();
+    await userEvent.type(screen.getByLabelText(/^Problem text/), "It was slow.");
+    await userEvent.click(shown);
+    expect(screen.getByRole("complementary", { name: "Details and preview" })).toHaveTextContent("1 of 1 sections is a draft");
+    await userEvent.click(screen.getByRole("button", { name: "Show all sections on the page" }));
+    expect(screen.getByRole("switch", { name: /^Show Problem on the page/ })).toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/admin/work"));
+    navigation.push.mockReset();
+    await userEvent.keyboard("{Control>}s{/Control}");
+    await waitFor(() => expect(request).toHaveBeenCalledWith("/api/studio/portfolio-projects/9", "PATCH", expect.objectContaining({ status: "published", expected_revision: 1,
+      sections: [expect.objectContaining({ title: "Problem", status: "published" })] })));
+    expect(navigation.push).not.toHaveBeenCalled();
+  });
 });
 
 describe("gallery review (PhotosTab)", () => {

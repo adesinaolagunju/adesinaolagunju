@@ -83,6 +83,24 @@ describe("InsightsEditor", () => {
   it("shows the meta description counter against the target", async () => {
     render(<InsightsEditor />);
     await screen.findByLabelText(/^Title/);
-    expect(screen.getByText(/0\/155\./)).toBeInTheDocument();
+    expect(screen.getByText(/0\/160\./)).toBeInTheDocument();
+  });
+
+  it("R9: shows the checks in the side panel and saves with Ctrl+S without leaving the page", async () => {
+    request.mockImplementation(async (path: string, method?: string) => {
+      if (path === "/api/studio/profiles") return { results: [{ id: 1 }] } as never;
+      if (path === "/api/studio/writing-categories" || path === "/api/studio/writing-tags") return { results: [] } as never;
+      if (path === "/api/studio/writing-articles" && method === "POST") return { id: 9, title: "Hello", excerpt: "", slug: "hello", category: null, tags: [], attached_cover_asset_id: null,
+        body: null, meta_title: "", meta_description: "", canonical_url: "", noindex: false, featured: false, private_note: "", publish_at: null, status: "draft", revision: 1 } as never;
+      throw new Error(`unexpected ${path}`);
+    });
+    render(<InsightsEditor />);
+    await userEvent.type(await screen.findByLabelText(/^Title/), "Hello");
+    const panel = screen.getByRole("complementary", { name: "Details and preview" });
+    expect(panel).toHaveTextContent("Add an excerpt.");
+    expect(panel).toHaveTextContent("things to fix before publishing.");
+    await userEvent.keyboard("{Control>}s{/Control}");
+    await waitFor(() => expect(request).toHaveBeenCalledWith("/api/studio/writing-articles", "POST", expect.objectContaining({ title: "Hello", status: "draft" })));
+    expect(screen.getByLabelText(/^Title/)).toBeInTheDocument();
   });
 });

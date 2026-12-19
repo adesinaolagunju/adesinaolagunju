@@ -113,6 +113,12 @@ const nextConfig: NextConfig = {
       { source: "/api/studio/:path*", headers: privateHeaders },
       { source: "/api/media/:path*", headers: privateHeaders },
       { source: "/api/analytics", headers: privateHeaders },
+      // Phase R9: the Studio editor shows these pages in a frame beside the form. Same origin only; everything else
+      // keeps frame-ancestors 'none' and DENY (the later rule wins for these paths).
+      { source: "/admin/embed/:path*", headers: [
+        { key: "Content-Security-Policy", value: csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'") },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      ] },
     ];
   },
   async redirects() {

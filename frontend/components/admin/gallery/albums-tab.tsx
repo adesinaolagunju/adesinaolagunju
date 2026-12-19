@@ -102,7 +102,7 @@ function AlbumsBody() {
     </li>)}</ul>
     <FormDialog open={editing !== null} title={editing === "new" ? "New album" : "Edit album"} onRequestClose={() => setEditing(null)}>
     {editing !== null && <form onSubmit={save} className="flex flex-col gap-4" aria-label="Album">
-      {formError && <p role="alert" className="text-sm text-red-700">{formError}</p>}
+      {formError && <p role="alert" className="text-sm text-danger">{formError}</p>}
       <TextField label="Title" required maxLength={120} value={name} error={errors.name?.[0]} onChange={(event) => { setName(event.target.value); if (!manual) setSlug(event.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")); }} />
       <TextArea label="Description" value={description} error={errors.description?.[0]} onChange={(event) => setDescription(event.target.value)} />
       <MoreOptions>

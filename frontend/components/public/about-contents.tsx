@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 export type AboutAnchor = { id: string; label: string };
 
 /**
- * The About contents: a sticky list on desktop, a disclosure on mobile. The section in view is marked with
+ * The About contents: a sticky list on desktop, a sticky row of links on small screens. The section in view is marked with
  * aria-current="location". Every link is a plain anchor, so the list works without JavaScript.
  */
 export function AboutContents({ anchors }: { anchors: AboutAnchor[] }) {
@@ -29,10 +29,12 @@ export function AboutContents({ anchors }: { anchors: AboutAnchor[] }) {
     </ul>
   );
   return <>
-    <details className="about-contents-mobile">
-      <summary>Contents</summary>
-      <nav aria-label="Contents">{links}</nav>
-    </details>
+    {/* Phase R7: on small screens, one sticky row of links (the old disclosure sat in a hidden column). */}
+    <nav aria-label="Contents" className="about-contents-mobile">
+      <ul>{anchors.map((anchor) => <li key={anchor.id}>
+        <Link href={`#${anchor.id}`} aria-current={active === anchor.id ? "location" : undefined}>{anchor.label}</Link>
+      </li>)}</ul>
+    </nav>
     <nav aria-label="Contents" className="about-contents-desktop">{links}</nav>
   </>;
 }

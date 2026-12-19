@@ -171,7 +171,7 @@ function ItemForm({ spec, row, profile, nextPosition, onClose, onSaved, onDelete
               <input type="checkbox" className="mr-1" checked={chosen.includes(option.value)}
                 onChange={(event) => set(field.key, event.target.checked ? [...chosen, option.value] : chosen.filter((item) => item !== option.value))} />
               {option.label}</label>)}</div>
-            {errors[field.key]?.[0] && <p role="alert" className="text-sm text-red-700">{errors[field.key][0]}</p>}
+            {errors[field.key]?.[0] && <p role="alert" className="text-sm text-danger">{errors[field.key][0]}</p>}
           </fieldset>;
         }
         if (field.kind === "image") {

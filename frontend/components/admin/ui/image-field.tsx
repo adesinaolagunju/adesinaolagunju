@@ -18,7 +18,7 @@ export function ImageField({ id, label, value, onChange, hint, error }: {
   return <div className="grid gap-2">
     <span className="ds-label" id={`${id}-label`}>{label}</span>
     {hint && !error && <p className="ds-muted text-xs" id={`${id}-hint`}>{hint}</p>}
-    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     <div className="flex flex-wrap items-center gap-4">
       {url && value ? <Image src={url} alt={value.alt} width={120} height={90} className="h-[90px] w-[120px] rounded object-cover" unoptimized />
         : <span className="ds-muted text-sm">No image chosen.</span>}
@@ -80,7 +80,7 @@ function ImageDetails({ id, asset }: { id: string; asset: MediaAsset }) {
         hint="Describes the image for Google and screen readers. Filled from the file name; change it if it does not fit." />
       <TextArea id={`${id}-caption`} label="Caption" maxLength={500} rows={2} value={caption} onChange={(e) => { setCaption(e.target.value); setStatus(""); }}
         onBlur={() => void save()} />
-      <p role="status" aria-live="polite" className={`text-xs ${status === "error" ? "text-red-700" : "ds-muted"}`}>
+      <p role="status" aria-live="polite" className={`text-xs ${status === "error" ? "text-danger" : "ds-muted"}`}>
         {status === "saving" ? "Saving…" : status === "saved" ? "Saved to the image." : status === "error" ? message : "Saved automatically when you leave a box."}</p>
     </div>
   </details>;

@@ -9,6 +9,8 @@
 export const TOKEN_KEYS = [
   "primary", "on_primary", "heading", "accent", "accent_hover", "on_accent", "link", "highlight", "on_highlight",
   "bg", "surface", "surface_muted", "text", "muted", "line", "border", "focus",
+  // Phase R3: status colours (errors, success, warnings), readable on the page and on cards in both modes.
+  "danger", "success", "warning",
 ] as const;
 export type TokenKey = (typeof TOKEN_KEYS)[number];
 export type ThemeTokens = Record<TokenKey, string>;
@@ -47,13 +49,13 @@ export const ORIGINAL_THEME: PublicTheme = {
     primary: "#14213D", on_primary: "#FAFAF7", heading: "#14213D", accent: "#167D4B", accent_hover: "#11663D",
     on_accent: "#FAFAF7", link: "#167D4B", highlight: "#E5B45A", on_highlight: "#14213D", bg: "#FAFAF7",
     surface: "#FFFFFF", surface_muted: "#F3F2EC", text: "#252A32", muted: "#5B616B", line: "#E3E1D9",
-    border: "#687585", focus: "#167D4B",
+    border: "#687585", focus: "#167D4B", danger: "#A12D2D", success: "#11663D", warning: "#8A5D10",
   },
   dark: {
     primary: "#0A101E", on_primary: "#FAFAF7", heading: "#FAFAF7", accent: "#4CC38A", accent_hover: "#6AD3A0",
     on_accent: "#0B1220", link: "#4CC38A", highlight: "#E5B45A", on_highlight: "#0A101E", bg: "#0E1628",
     surface: "#16213A", surface_muted: "#1C2944", text: "#E6E8EC", muted: "#A9B0BC", line: "#263453",
-    border: "#7D8AA0", focus: "#4CC38A",
+    border: "#7D8AA0", focus: "#4CC38A", danger: "#F28B82", success: "#4CC38A", warning: "#E5B45A",
   },
 };
 

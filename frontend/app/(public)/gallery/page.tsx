@@ -33,25 +33,32 @@ export default async function Page() {
   const albums = optionalPublic(await readPublicOrUnavailable(getGalleryAlbums())) ?? [];
   const byslug = new Map(albums.map((album) => [album.slug, album]));
   const copy = await getSiteCopy();
-  return <main id="main-content" tabIndex={-1} className="ds-container py-16">{collection && <JsonLd value={collection} />}<h1 className="text-4xl font-semibold">{copy("gallery.title")}</h1>
-    <p className="ds-muted mt-3">{copy("gallery.intro")}</p>
-    {data.albums.length > 0 && <nav aria-label="Albums" className="mt-6">
+  return <main id="main-content" tabIndex={-1} className="flex-1">{collection && <JsonLd value={collection} />}
+    <header className="r7-hero">
+      <div className="ui-container r7-hero-inner">
+        <h1 className="r7-title">{copy("gallery.title")}</h1>
+        <p className="r7-lede">{copy("gallery.intro")}</p>
+      </div>
+    </header>
+    <div className="ui-container r7-sheet">
+    {data.albums.length > 0 && <nav aria-label="Albums" className="gallery-albums-nav"><h2 className="r7-section-title">Albums</h2>
       <ul className="gallery-albums">
         {data.albums.map((album) => {
           const detail = byslug.get(album.slug);
           const cover = detail?.cover;
           const url = portfolioMediaUrl(cover?.url);
           return <li key={album.slug}>
-            <Link className="ds-link grid gap-2" href={`/gallery/albums/${encodeURIComponent(album.slug)}`}>
+            <Link className="gallery-album-card" href={`/gallery/albums/${encodeURIComponent(album.slug)}`}>
               {url && cover ? <Image sizes={"(min-width: 1200px) 320px, 50vw"} src={url} alt={cover.alt} width={Math.min(cover.width, 800)} height={Math.min(cover.height, 600)}
-                className="aspect-[4/3] w-full rounded object-cover" /> : null}
+                className="gallery-album-cover" /> : <span className="gallery-album-cover is-empty" aria-hidden="true" />}
               <span className="gallery-album-title">{album.name}</span>
-              {detail && <span className="ds-muted text-sm">{detail.photo_count} {detail.photo_count === 1 ? "photo" : "photos"}</span>}
+              {detail && <span className="r7-meta">{detail.photo_count} {detail.photo_count === 1 ? "photo" : "photos"}</span>}
             </Link>
           </li>;
         })}
       </ul>
     </nav>}
     <div className="mt-8"><GalleryBrowser entries={data.entries} albums={data.albums} /></div>
+    </div>
   </main>;
 }
