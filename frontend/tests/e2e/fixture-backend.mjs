@@ -1001,8 +1001,9 @@ const backend = createServer(async (req, res) => {
   if (pathname === "/api/v1/admin/identity" && req.method === "GET") return json(res, { ...page(state.identity), results: state.identity });
   if (pathname === "/api/v1/admin/identity" && req.method === "POST") {
     const body = await readBody(req);
-    const item = { ...body, id: state.nextIdentityId++, revision: 1, position: state.identity.length, is_private: body.is_private !== false,
-      status: body.status ?? "draft", date_precision: "", year: null, month: null, day: null };
+    // Dates default to none, but a milestone keeps the date it was created with (as in the backend).
+    const item = { date_precision: "", year: null, month: null, day: null, ...body, id: state.nextIdentityId++, revision: 1, position: state.identity.length,
+      is_private: body.is_private !== false, status: body.status ?? "draft" };
     state.identity.push(item);
     return json(res, item, 201);
   }
@@ -1258,7 +1259,8 @@ const backend = createServer(async (req, res) => {
     return json(res, { updated: ids.length });
   }
   if (pathname === "/api/v1/admin/gallery/albums") {
-    return req.method === "POST" ? json(res, { id: 2, slug: "fixture-taxonomy", name: "Fixture taxonomy" }, 201) : json(res, page([]));
+    // Phase R9: the list returns the fixture's albums (it returned none before), so the upload review can offer them.
+    return req.method === "POST" ? json(res, { id: 2, slug: "fixture-taxonomy", name: "Fixture taxonomy" }, 201) : json(res, page(state.albums));
   }
 
   if (pathname === "/api/v1/admin/portfolio/projects" && req.method === "POST") {

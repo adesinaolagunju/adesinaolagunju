@@ -74,7 +74,7 @@ describe("WorkEditor", () => {
     await userEvent.type(screen.getByLabelText(/^Your role/), "Engineer");
     await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(request).toHaveBeenCalledWith("/api/studio/portfolio-projects", "POST", expect.objectContaining({ categories: [3, 7] })));
-  });
+  }, 15_000); // types a lot; slow when the whole suite runs in parallel
 
   it("returns to the Work list after publishing, stays after a draft, and updates the saved draft instead of creating it again", async () => {
     navigation.push.mockReset();

@@ -232,6 +232,8 @@ function PhotosBody() {
       <PeopleNotice />
       {drafts.length > 0 && <div className="grid gap-4">
         <p className="text-sm">{drafts.length} photo{drafts.length === 1 ? "" : "s"} to review. Each one needs its own alt text.</p>
+        {drafts.length > 1 && <BatchDefaults albums={albums} disabled={busy}
+          onApply={(change) => setDrafts((current) => current.map((draft) => ({ ...draft, ...change })))} />}
         {drafts.map((draft, index) => <ReviewCard key={draft.key} index={index} file={draft.file} error={draft.error} onRemove={() => setDrafts((current) => current.filter((item) => item.key !== draft.key))}
           more={<>
             <TextArea label="Story" hint="Optional. The longer story behind the photo." value={draft.story} onChange={(event) => patch(draft.key, { story: event.target.value })} />
@@ -307,4 +309,25 @@ function PhotosBody() {
 
     <ConflictDialog open={conflict !== null} unsaved={conflict} onReload={() => { setConflict(null); void load(); }} onClose={() => setConflict(null)} />
   </div>;
+}
+
+/**
+ * Phase R9 part 3: set the album and the location once for a whole batch, instead of on every photo. Each photo can still
+ * be changed afterwards. Alt text stays per photo: every picture needs its own description.
+ */
+function BatchDefaults({ albums, disabled, onApply }: { albums: Album[]; disabled: boolean; onApply: (change: { album: number | null } | { location: string }) => void }) {
+  const [album, setAlbum] = useState("");
+  const [location, setLocation] = useState("");
+  return <fieldset className="batch-defaults" disabled={disabled}>
+    <legend className="ds-label">For every photo in this batch</legend>
+    <div className="batch-defaults-row">
+      <Select label="Album for all photos" value={album} onChange={(event) => setAlbum(event.target.value)}>
+        <option value="">No album</option>{albums.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</Select>
+      <button type="button" className="ds-button ds-button-secondary" onClick={() => onApply({ album: album ? Number(album) : null })}>Apply album to all</button>
+    </div>
+    <div className="batch-defaults-row">
+      <TextField label="Location for all photos" hint="Optional. Leave out places that should stay private." maxLength={250} value={location} onChange={(event) => setLocation(event.target.value)} />
+      <button type="button" className="ds-button ds-button-secondary" onClick={() => onApply({ location })}>Apply location to all</button>
+    </div>
+  </fieldset>;
 }

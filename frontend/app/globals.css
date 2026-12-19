@@ -1811,3 +1811,32 @@ a.about-book:focus-visible { outline: 3px solid var(--color-focus); outline-offs
 .skills-icon-button[aria-pressed="true"] { color: var(--color-warning); }
 .skills-icon-button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .skills-icon-button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Phase R9 part 3: bulk certificates, the timeline editor, batch defaults for photos, draft recovery. */
+.cert-table-wrap { overflow-x: auto; }
+.cert-table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+.cert-table th { padding: .5rem; border-bottom: 1px solid var(--color-line); color: var(--color-muted); font-size: .8125rem; font-weight: 600; text-align: left; }
+.cert-table td { padding: .5rem; border-bottom: 1px solid var(--color-line); vertical-align: top; }
+.cert-table tr[data-error] td { background: var(--color-surface-muted); }
+.cert-table .ds-input { min-width: 10rem; }
+.cert-table .cert-year { width: 6rem; min-width: 6rem; }
+.cert-thumb { display: block; width: 96px; height: 72px; border-radius: .375rem; background: var(--color-surface-muted); object-fit: cover; }
+.timeline-editor { position: relative; display: grid; gap: 0; padding-left: 1.75rem; }
+.timeline-editor::before { content: ""; position: absolute; top: .75rem; bottom: .75rem; left: .5rem; width: 2px; background: var(--color-line); }
+.timeline-item { position: relative; }
+.timeline-dot { position: absolute; top: 1.1rem; left: -1.6rem; width: .875rem; height: .875rem; border: 2px solid var(--color-link); border-radius: 50%; background: var(--color-surface); }
+.timeline-item[data-private] .timeline-dot { border-style: dashed; border-color: var(--color-muted); }
+.timeline-card { display: grid; gap: .375rem; padding: .875rem 1rem; border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-surface); }
+.timeline-date { color: var(--color-link); font-size: .8125rem; font-weight: 600; letter-spacing: .02em; }
+.timeline-title { font-weight: 600; color: var(--color-heading); }
+.timeline-private { display: inline-flex; align-items: center; gap: .25rem; color: var(--color-muted); font-size: .75rem; }
+.timeline-actions { display: flex; gap: .75rem; }
+.timeline-gap { position: relative; padding: .375rem 0; }
+.timeline-add { display: inline-flex; align-items: center; gap: .25rem; min-height: 32px; padding: .125rem .625rem; border: 1px dashed var(--color-border); border-radius: var(--radius-pill, 999px);
+  background: var(--color-bg); color: var(--color-muted); font-size: .8125rem; cursor: pointer; }
+.timeline-add:hover:not(:disabled) { border-color: var(--color-link); color: var(--color-link); }
+.timeline-add:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.batch-defaults { display: grid; gap: .75rem; padding: 1rem; border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-surface-muted); }
+.batch-defaults-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
+.batch-defaults-row > :first-child { flex: 1; min-width: 14rem; }
+.draft-recovery { display: grid; gap: .625rem; padding: 1rem 1.25rem; border: 1px solid var(--color-link); border-radius: .75rem; background: var(--color-surface); }

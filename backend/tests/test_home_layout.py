@@ -97,6 +97,14 @@ class HomeLayoutApiTests(TestCase):
     def home(self):
         return self.client.get('/api/v1/public/homepage').json()
 
+    def test_journey_milestones_follow_the_timeline_order_by_date(self):
+        # Phase R9: saved in the opposite order to their dates; the home page reads them by date, undated last.
+        from core.models import IdentitySection
+        for position, (title, year) in enumerate((('Undated', None), ('Latest', 2024), ('Middle', 2019), ('Earliest', 2012))):
+            IdentitySection.objects.create(owner=self.owner, profile=self.profile, kind='milestone', slug=title.lower(), title=title,
+                                           position=position, is_private=False, date_precision='year' if year else '', year=year, **self.pub)
+        self.assertEqual([item['title'] for item in self.home()['milestones']], ['Earliest', 'Middle', 'Latest'])
+
     def test_default_homepage_keeps_the_launch_blocks_and_skips_new_data(self):
         data = self.home()
         self.assertEqual([entry['kind'] for entry in data['layout']], LAUNCH_KINDS)

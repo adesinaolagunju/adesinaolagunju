@@ -162,6 +162,16 @@ function InsightsEditorBody({ id }: { id?: number }) {
       // The backend publishes through its workflow endpoint, so a publish saves the draft first (creating the
       // article when needed) and then publishes the saved revision. Owners see one action.
       let result: AdminArticle;
+      // Phase R9: publishing with a draft topic would hide the topic, so the topic is published first.
+      let topicPublished = "";
+      const topic = topics.find((item) => item.id === form.category);
+      if (status === "published" && mode !== "autosave" && topic && topic.status !== "published") {
+        const savedTopic = await studioRequest<AdminTaxonomy>(`/api/studio/writing-categories/${topic.id}`, "PATCH", { status: "published", expected_revision: topic.revision })
+          .catch(() => { throw new Error(`The topic “${topic.name}” could not be published, so the article was not published. Publish the topic on the Topics & tags tab, then try again.`); });
+        setTopics((current) => current.map((item) => (item.id === savedTopic.id ? savedTopic : item)));
+        topicPublished = topic.name;
+      }
+      const alsoTopic = topicPublished ? ` The topic “${topicPublished}” was published too.` : "";
       if (mode === "autosave") {
         result = await studioRequest<AdminArticle>(`/api/studio/writing/articles/${article!.id}/autosave`, "POST", payload);
       } else if (status === "published") {
@@ -185,12 +195,12 @@ function InsightsEditorBody({ id }: { id?: number }) {
       setAutosave("saved");
       setConflict(false);
       setSavedCount((value) => value + 1);
-      if (mode === "stay") toast("Saved.");
+      if (mode === "stay") toast(`Saved.${alsoTopic}`);
       if (mode === "save") {
         const message = status === "published" ? (result.publish_at && new Date(result.publish_at) > new Date() ? "Scheduled." : "Published.") : status === "draft" ? "Draft saved." : "Saved.";
         // A save by the owner (draft, publish, unpublish) returns to the list, where the message shows;
         // autosave stays on the page.
-        goWithToast("/admin/insights", message);
+        goWithToast("/admin/insights", `${message}${alsoTopic}`);
       }
     } catch (reason) {
       if (reason instanceof StudioError && reason.status === 409) {
@@ -309,7 +319,8 @@ function InsightsEditorBody({ id }: { id?: number }) {
   const host = typeof window === "undefined" ? "" : window.location.host;
   const details = <>
     <PanelCard title="Checks"><ChecksList checks={articleChecks({ title: form.title, excerpt: form.excerpt, meta_description: form.meta_description,
-      category: form.category, plain_text_length: documentTextLength(body) }, cover)} /></PanelCard>
+      category: form.category, plain_text_length: documentTextLength(body),
+      topic_draft: topics.find((item) => item.id === form.category && item.status !== "published")?.name }, cover)} /></PanelCard>
     <PanelCard title="Cover">
       <ImageField id="insight-cover" label="Cover image" value={cover} hint={form.cover_asset_id ? "Choose again to change it." : "Optional. Used for social and search previews."}
         error={errors.cover_asset_id?.[0]} onChange={(asset: MediaAsset | null) => { setCover(asset); set("cover_asset_id", asset?.id ?? null); }} />
@@ -348,7 +359,7 @@ function InsightsEditorBody({ id }: { id?: number }) {
           {!topicOpen && <div><button type="button" className="ds-link text-sm" onClick={() => setTopicOpen(true)}>+ New topic</button></div>}
           {topicOpen && <div className="ds-card grid gap-3">
             <TextField label="New topic name" required maxLength={160} value={topicName} error={topicError || undefined} onChange={(event) => setTopicName(event.target.value)} />
-            <p className="ds-muted text-xs">New topics start as drafts. Publish them on the Topics &amp; tags tab.</p>
+            <p className="ds-muted text-xs">New topics start as drafts. Publishing this article publishes its topic too.</p>
             <div className="flex flex-wrap gap-2">
               <BusyButton className="ds-button ds-button-primary" disabled={!topicName.trim() || jobs.busy} busy={jobs.pending === "add-topic"} busyText="Adding topic…" onClick={() => void addTopic()}>Add topic and select it</BusyButton>
               <button type="button" className="ds-button ds-button-secondary" onClick={() => { setTopicOpen(false); setTopicError(""); }}>Cancel</button>

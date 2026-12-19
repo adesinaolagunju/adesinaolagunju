@@ -1,4 +1,5 @@
-from django.db.models import F
+from django.db.models import F, IntegerField as ModelIntegerField
+from django.db.models.functions import Coalesce
 from django.http import Http404
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
@@ -170,7 +171,12 @@ class PublicHomepageView(APIView):
         photos = GalleryEntry.public.filter(profile=profile, featured=True).select_related('asset').order_by('position', 'id')[:4]
         initiatives = Initiative.public.filter(profile=profile).select_related('image').order_by('position', 'id')[:limit('initiatives', 3)]
         programmes = Programme.public.filter(profile=profile).select_related('image').order_by('position', 'id')[:min(2, limit('initiatives', 3))]
-        milestones = IdentitySection.public.filter(profile=profile, kind='milestone').order_by('position', 'id')[:limit('journey', 3)]
+        # Phase R9: the same order as the About timeline and the Studio timeline editor (by date, undated last).
+        milestones = IdentitySection.public.filter(profile=profile, kind='milestone').annotate(
+            sort_year=Coalesce('year', 10000, output_field=ModelIntegerField()),
+            sort_month=Coalesce('month', 0, output_field=ModelIntegerField()),
+            sort_day=Coalesce('day', 0, output_field=ModelIntegerField()),
+        ).order_by('sort_year', 'sort_month', 'sort_day', 'position', 'id')[:limit('journey', 3)]
         philosophy = IdentitySection.public.filter(profile=profile, kind='philosophy').exclude(body='').order_by('position', 'id').first()
         portrait = MediaUsage.objects.filter(content_type='core.siteprofile', object_id=profile.pk, role='portrait',
                                             asset__visibility='public', asset__upload_status='ready').select_related('asset').order_by('id').first()

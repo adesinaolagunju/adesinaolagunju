@@ -56,7 +56,7 @@ export function workChecks(project: WorkCheckInput, cover: Cover): Check[] {
   return checks;
 }
 
-export type ArticleCheckInput = { title: string; excerpt: string; meta_description: string; category: number | null; plain_text_length: number };
+export type ArticleCheckInput = { title: string; excerpt: string; meta_description: string; category: number | null; plain_text_length: number; topic_draft?: string };
 
 export function articleChecks(article: ArticleCheckInput, cover: Cover): Check[] {
   const checks: Check[] = [];
@@ -66,6 +66,7 @@ export function articleChecks(article: ArticleCheckInput, cover: Cover): Check[]
   if (article.title.trim().length > 70) checks.push({ key: "title", tone: "info", text: `The title is ${article.title.trim().length} characters; search results show about 60–70.` });
   checks.push(article.excerpt.trim() ? { key: "excerpt", tone: "ok", text: "Excerpt written." } : { key: "excerpt", tone: "warn", text: "Add an excerpt. It is shown on the Insights page and in link previews." });
   if (!article.category) checks.push({ key: "topic", tone: "warn", text: "Choose a topic." });
+  else if (article.topic_draft) checks.push({ key: "topic", tone: "info", text: `The topic “${article.topic_draft}” is a draft. Publishing the article publishes the topic too.` });
   checks.push(...coverChecks(cover, false));
   checks.push(metaCheck(article.meta_description, "excerpt"));
   return checks;

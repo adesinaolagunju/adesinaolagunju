@@ -13,6 +13,7 @@ import { SkillChips, byLetter, type SkillItem } from "@/components/admin/ui/skil
 import { MoreOptions } from "@/components/admin/ui/more-options";
 import { ChecksList, PanelCard, SearchPreview, SocialPreview } from "@/components/admin/ui/side-panel";
 import { draftSections, workChecks } from "@/lib/editor-checks";
+import { clearDraft, draftTime, useDraftRecovery } from "@/lib/draft-recovery";
 import { SlugField } from "@/components/admin/ui/slug";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import { loadMediaIndex } from "@/components/admin/media/media-index";
@@ -57,6 +58,9 @@ function WorkEditorBody({ id: routeId }: { id?: number }) {
   // Phase R9: goes up after every save, so the preview beside the form reloads.
   const [savedCount, setSavedCount] = useState(0);
   const dirty = project !== null && JSON.stringify(project) !== initial;
+  // Phase R9: unsaved edits are kept in this browser and offered back when the editor opens again.
+  const draftKey = project ? `work:${id ?? "new"}` : null;
+  const recovery = useDraftRecovery<Project>(draftKey, project, initial, dirty, project?.revision ?? null);
 
   const load = useCallback(async () => {
     setFormError("");
@@ -149,6 +153,7 @@ function WorkEditorBody({ id: routeId }: { id?: number }) {
       setPublishAt(typeof saved.publish_at === "string" ? saved.publish_at : null);
       if (!id && typeof saved.id === "number") { setId(saved.id); window.history.replaceState(null, "", `/admin/work/${saved.id}`); }
       setSavedCount((value) => value + 1);
+      recovery.clear(); clearDraft("work:new");
       toast(stay ? "Saved." : nextStatus === "published" ? "Case study published." : nextStatus === "draft" ? "Draft saved." : "Saved.");
       // Once it is published (or updated while published, or scheduled), go back to the list of case studies.
       if (nextStatus === "published" && !stay) { setInitial(JSON.stringify(next)); router.push("/admin/work"); }
@@ -173,6 +178,7 @@ function WorkEditorBody({ id: routeId }: { id?: number }) {
     setBusy(true);
     try {
       await studioRequest(`/api/studio/portfolio-projects/${id}`, "DELETE", { expected_revision: project.revision, permanent: true, confirm: true });
+      recovery.clear();
       router.push("/admin/work");
     } catch (reason) { setFormError(reason instanceof Error ? reason.message : "Unable to delete this case study."); }
     finally { setBusy(false); }
@@ -220,6 +226,19 @@ function WorkEditorBody({ id: routeId }: { id?: number }) {
     <EditorShell title={id ? project.title || "Untitled case study" : "New case study"} status={status} publishAt={publishAt} live={live} dirty={dirty} busy={busy} actions={actions}
       panel={{ details, previewSrc: id ? `/admin/embed/work/${id}` : null, previewVersion: savedCount }}>
       {formError && <p role="alert" className="ds-card text-sm">{formError}</p>}
+      {recovery.found && <section className="draft-recovery" aria-labelledby="draft-recovery-heading">
+        <h2 id="draft-recovery-heading" className="font-semibold">Unsaved changes found</h2>
+        <p className="text-sm">This browser kept changes to this case study that were not saved ({draftTime(recovery.found.savedAt)}).
+          {recovery.found.revision !== (project.revision ?? null) && " It has been saved since then: restoring replaces those saved changes with your copy until you save again."}</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="ds-button ds-button-primary" onClick={() => {
+            const value = recovery.found!.value;
+            setProject(value); setCover(value.cover_asset_id ? media.get(value.cover_asset_id) ?? cover : null); recovery.dismiss(false);
+            toast("Unsaved changes restored. Save to keep them.");
+          }}>Restore them</button>
+          <button type="button" className="ds-button ds-button-secondary" onClick={() => recovery.dismiss(true)}>Discard</button>
+        </div>
+      </section>}
       <form className="grid gap-6" onSubmit={(event: FormEvent<HTMLFormElement>) => event.preventDefault()} aria-label="Case study">
         <TextField label="Title" required maxLength={200} value={project.title} error={errors.title?.[0]} onChange={(event) => { set("title", event.target.value); if (!manualSlug) set("slug", event.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")); }} />
         <TextArea label="Summary" hint="One or two sentences. Shown on the Work list." maxLength={1200} value={project.summary} error={errors.summary?.[0]} onChange={(event) => set("summary", event.target.value)} />

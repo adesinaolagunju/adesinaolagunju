@@ -20,7 +20,7 @@ export function acceptFiles(files: File[]): { accepted: File[]; rejected: string
 }
 
 /** A drop zone with a "Choose files" button. The button is the keyboard path; dropping is the shortcut. */
-export function DropZone({ onFiles, disabled = false }: { onFiles: (files: File[]) => void; disabled?: boolean }) {
+export function DropZone({ onFiles, disabled = false, title = "Drop photos here" }: { onFiles: (files: File[]) => void; disabled?: boolean; title?: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const id = useId();
@@ -32,7 +32,7 @@ export function DropZone({ onFiles, disabled = false }: { onFiles: (files: File[
   return <div role="region" aria-labelledby={`${id}-title`} onDragOver={(event) => { event.preventDefault(); setOver(true); }}
     onDragLeave={() => setOver(false)} onDrop={drop}
     className={`grid gap-3 rounded-xl border-2 border-dashed p-6 text-center ${over ? "border-[color:var(--foreground)]" : "border-[color:var(--border)]"}`}>
-    <p id={`${id}-title`} className="font-medium">Drop photos here</p>
+    <p id={`${id}-title`} className="font-medium">{title}</p>
     <p className="ds-muted text-sm">JPEG, PNG or WebP, up to 8 MiB each. Many files at once are fine.</p>
     <div><button type="button" className="ds-button ds-button-secondary" disabled={disabled} onClick={() => input.current?.click()}>Choose files</button></div>
     <input ref={input} type="file" multiple accept={IMAGE_TYPES} className="sr-only" tabIndex={-1} aria-hidden="true" disabled={disabled}

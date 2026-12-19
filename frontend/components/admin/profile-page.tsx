@@ -1,6 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
+import { Lock, Plus } from "lucide-react";
+import { StatusChip } from "@/components/admin/status-chip";
+import { milestoneDate, timelineOrder, yearBetween } from "@/lib/timeline";
 import { ConflictDialog } from "@/components/admin/ui/conflict-dialog";
 import { ConfirmProvider, useConfirm } from "@/components/admin/ui/confirm";
 import { BusyButton, FormDialog, DateWithPrecision, ImageField, MoreOptions, Select, SlugField, TextArea, TextField, Toggle, useBusyAction, type DateValue, type DatePrecision } from "@/components/admin/ui/index";
@@ -179,11 +182,12 @@ function IdentitySections({ id, title, kinds, profileId, onConflict }: { id: str
   }, [profileId, kinds]);
   useEffect(() => { void Promise.resolve().then(load).catch(() => setErrors({ list: ["Unable to load these sections."] })); }, [load]);
 
-  function open(item: Section | "new") {
+  /** `year`: a new milestone added at a point on the timeline starts with this year. */
+  function open(item: Section | "new", year: number | null = null) {
     setEditing(item);
     setErrors({});
     setForm(item === "new"
-      ? { kind: kinds[0], title: "", body: "", slug: "", manual: false, is_private: true, status: "draft", date: NO_DATE }
+      ? { kind: kinds[0], title: "", body: "", slug: "", manual: false, is_private: true, status: "draft", date: year ? { precision: "year", year, month: null, day: null } : NO_DATE }
       : { kind: item.kind, title: item.title, body: item.body, slug: item.slug, manual: true, is_private: item.is_private, status: item.status,
           date: { precision: item.date_precision ?? "", year: item.year ?? null, month: item.month ?? null, day: item.day ?? null } });
   }
@@ -244,14 +248,16 @@ function IdentitySections({ id, title, kinds, profileId, onConflict }: { id: str
       await load();
     });
   }
+  const addLabel = id === "timeline" ? "Add a milestone" : `Add ${title.toLowerCase()}`;
   return <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-24 grid gap-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 id={`${id}-heading`} className="text-2xl font-semibold">{title}</h2>
-      <button type="button" className="ds-button ds-button-secondary" onClick={() => open("new")}>Add {title.toLowerCase()}</button>
+      <button type="button" className="ds-button ds-button-secondary" onClick={() => open("new")}>{addLabel}</button>
     </div>
     {errors.list && <p role="alert" className="text-sm text-danger">{errors.list[0]}</p>}
     {items.length === 0 && editing === null && <p className="ds-muted">Nothing here yet.</p>}
-    <ol className="grid gap-2">{items.map((item, index) => <li key={item.id} className="ds-card flex flex-wrap items-center justify-between gap-3">
+    {id === "timeline" ? <TimelineView items={items} busy={actions.busy} pending={actions.pending} onEdit={(item) => open(item)} onAdd={(year) => open("new", year)}
+      onDelete={(item) => void remove(item)} /> : <ol className="grid gap-2">{items.map((item, index) => <li key={item.id} className="ds-card flex flex-wrap items-center justify-between gap-3">
       <span><span className="font-medium">{item.title}</span> <span className="ds-muted text-sm">· {SECTION_LABEL[item.kind]} · {item.status}{item.is_private ? " · private" : ""}</span></span>
       <span className="flex flex-wrap gap-2">
         <button type="button" className="ds-link text-sm" onClick={() => open(item)}>Edit<span className="sr-only"> {item.title}</span></button>
@@ -259,8 +265,8 @@ function IdentitySections({ id, title, kinds, profileId, onConflict }: { id: str
         <BusyButton className="ds-link text-sm" disabled={index === items.length - 1 || actions.busy} busy={actions.pending === `move-${item.id}`} busyText="Moving…" onClick={() => void move(index, 1)}>Move down<span className="sr-only"> {item.title}</span></BusyButton>
         <BusyButton className="ds-link text-sm text-danger" busy={actions.pending === `delete-${item.id}`} busyText="Deleting…" disabled={actions.busy} onClick={() => void remove(item)}>Delete<span className="sr-only"> {item.title}</span></BusyButton>
       </span>
-    </li>)}</ol>
-    <FormDialog open={editing !== null} title={editing === "new" ? `Add ${title.toLowerCase()}` : "Edit section"} onRequestClose={() => setEditing(null)}>
+    </li>)}</ol>}
+    <FormDialog open={editing !== null} title={editing === "new" ? addLabel : id === "timeline" ? "Edit milestone" : "Edit section"} onRequestClose={() => setEditing(null)}>
     {editing !== null && <form onSubmit={save} className="flex flex-col gap-5" aria-label={`${title} section form`}>
       {kinds.length > 1 && editing === "new" && <Select label="Type" value={form.kind} onChange={(event) => setForm({ ...form, kind: event.target.value as Kind })}>
         {kinds.map((kind) => <option key={kind} value={kind}>{SECTION_LABEL[kind]}</option>)}</Select>}
@@ -295,4 +301,41 @@ function IdentitySections({ id, title, kinds, profileId, onConflict }: { id: str
     </form>}
     </FormDialog>
   </section>;
+}
+
+/**
+ * Phase R9 part 3: the timeline editor. Milestones on a vertical line, oldest first by date (the public page uses the
+ * same order), with the date, status and privacy on each, and "+ Add a milestone here" between them, which suggests a
+ * year that fits there.
+ */
+function TimelineView({ items, busy, pending, onEdit, onAdd, onDelete }: {
+  items: Section[]; busy: boolean; pending: string | null; onEdit: (item: Section) => void; onAdd: (year: number | null) => void; onDelete: (item: Section) => void;
+}) {
+  const ordered = timelineOrder(items);
+  const gap = (before: Section | null, after: Section | null, label: string) => <li className="timeline-gap">
+    <button type="button" className="timeline-add" disabled={busy} onClick={() => onAdd(yearBetween(before, after))}>
+      <Plus size={14} aria-hidden="true" />{label}</button>
+  </li>;
+  if (!ordered.length) return null;
+  return <ol className="timeline-editor" aria-label="Timeline, oldest first">
+    {gap(null, ordered[0], "Add a milestone before the first")}
+    {ordered.map((item, index) => <Fragment key={item.id}>
+      <li className="timeline-item" data-private={item.is_private || undefined}>
+        <span className="timeline-dot" aria-hidden="true" />
+        <div className="timeline-card">
+          <p className="timeline-date">{milestoneDate(item)}</p>
+          <p className="timeline-title">{item.title}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusChip status={item.status} publishAt={item.publish_at ?? null} />
+            {item.is_private && <span className="timeline-private"><Lock size={12} aria-hidden="true" />Private</span>}
+          </div>
+          <span className="timeline-actions">
+            <button type="button" className="ds-link text-sm" disabled={busy} onClick={() => onEdit(item)}>Edit<span className="sr-only"> {item.title}</span></button>
+            <BusyButton className="ds-link text-sm text-danger" busy={pending === `delete-${item.id}`} busyText="Deleting…" disabled={busy} onClick={() => onDelete(item)}>Delete<span className="sr-only"> {item.title}</span></BusyButton>
+          </span>
+        </div>
+      </li>
+      {gap(item, ordered[index + 1] ?? null, index === ordered.length - 1 ? "Add a milestone after the last" : "Add a milestone here")}
+    </Fragment>)}
+  </ol>;
 }

@@ -1,11 +1,37 @@
-# START HERE (new session): read `report/82-next-session-brief/README.md`, then reports 90–91 (R9 parts 1–2, the latest), 88–89 (R8) and 84–87 (R3, R7)
+# START HERE (new session): read `report/82-next-session-brief/README.md`, then reports 90–92 (R9, the latest), 88–89 (R8) and 84–87 (R3, R7)
 
-The brief has the rules, test commands and gotchas; its phase table is behind: **R3, R7 and R8 are done, and R9
-parts 1 and 2 are done.** Next is **R9 part 3**: bulk certificate and gallery upload, the Gallery and Initiatives
-lists, a timeline editor, publish-with-children and autosave drafts (report 91 §8). Everything up to R9 part 2 is
-committed (`07a04e6`, then the R9 part 2 commit). Nothing is pushed.
+The brief has the rules, test commands and gotchas; its phase table is behind: **R3, R7, R8 and R9 (parts 1–3) are
+done.** Next is **R11, no-code productisation** (report 72 §15; report 92 §8 lists the R9 leftovers). Everything through
+R9 part 3 is committed (`2733f0c` for part 2, then the R9 part 3 commit). Nothing is pushed.
 
 ---
+
+# HANDOFF: Phase R9 part 3 (timeline editor, bulk certificates, batch photo details, draft recovery, publish with topic) — COMPLETED WITH WARNINGS (19 Dec 2026)
+
+Report: `report/92-phase-r9c-studio-tools/README.md`. No migration and no new endpoint.
+- **Backend:** `core/home_views.py` orders the home journey milestones by date (undated last), as `identity_views.py`
+  does. Test in `tests/test_home_layout.py`.
+- **Frontend:**
+  - `lib/timeline.ts` (order, date wording, `yearBetween`) and `TimelineView` in `components/admin/profile-page.tsx`
+    (only for the `timeline` section; the other identity sections keep the plain list);
+  - `components/admin/experience/credential-bulk-upload.tsx`: per row `uploadImage`, then `resolveOrganisation`
+    (now exported from `experience-editor.tsx`), then a draft credential with `media_asset_id`;
+  - `BatchDefaults` in `components/admin/gallery/photos-tab.tsx`;
+  - `lib/draft-recovery.ts`: `useDraftRecovery(key, value, savedJson, dirty, revision)`, localStorage keys
+    `studio:draft:<editor>:<id>`, 14-day expiry. Wired into `work-editor.tsx` only;
+  - `insights-editor.tsx` publishes a draft topic before the article; `articleChecks` has a `topic_draft` input.
+- **Fixture:** new identity sections keep their dates; `GET /api/v1/admin/gallery/albums` returns `state.albums`.
+  Identity admin routes need `Authorization: Bearer fixture-access` when seeding from a spec (career routes do not).
+
+Results: backend 329 OK; unit 336; e2e 252 passed, 0 failed, 10 skipped (after a clean re-run; the first was cut short by a suspend). New spec `studio-tools-r9c.spec.ts` (5 tests).
+tsc, lint, lint:colours and gen:api:check are clean.
+
+Gotchas:
+- `userEvent.upload` drops files that do not match the input's `accept`; use `userEvent.setup({ applyAccept: false })`
+  to test the component's own file check.
+- `DateWithPrecision` labels its number input with the field label ("Date"), and the select "<label> precision".
+- Capture spec: `/tmp/opencode/r3/fe/tests/e2e/specs/zz-capture-r9c.spec.ts`.
+
 
 # HANDOFF: Phase R9 part 2 (organisation merge, skills board, grouped jobs) — COMPLETED WITH WARNINGS (19 Dec 2026)
 

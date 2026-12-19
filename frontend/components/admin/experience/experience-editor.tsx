@@ -15,6 +15,7 @@ import type { MediaAsset } from "@/components/admin/media-library";
 import { useStudioToast } from "@/components/admin/studio-shell";
 import { StatusChip } from "@/components/admin/status-chip";
 import { OrganisationsTab } from "@/components/admin/experience/organisations-tab";
+import { CredentialBulkUpload } from "@/components/admin/experience/credential-bulk-upload";
 import { SkillsBoard } from "@/components/admin/experience/skills-board";
 import { useStoredChoice } from "@/lib/studio-mode";
 import type { CareerUsage } from "@/lib/career-tools";
@@ -93,7 +94,8 @@ export function OrganisationCombobox({ id, label, value, onChange, orgs, hint, e
   </div>;
 }
 
-async function resolveOrganisation(profile: number, name: string, orgs: Org[]): Promise<number | null> {
+/** The id of the organisation with this name: from the list, from the server, or newly created (published). */
+export async function resolveOrganisation(profile: number, name: string, orgs: Org[]): Promise<number | null> {
   const clean = name.trim();
   if (!clean) return null;
   const key = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
@@ -388,6 +390,8 @@ function ExperienceBody({ id }: { id: string }) {
           </FormDialog>
         </>}
     </div>
+    {tab === "credentials" && <CredentialBulkUpload profile={profile} orgs={orgs} existingSlugs={rows.map((row) => text(row.slug))}
+      resolveIssuer={(name) => resolveOrganisation(profile, name, orgs)} onDone={loadAll} />}
     {tab === "credentials" && <CredentialImport profile={profile} onDone={loadAll} onError={setError} onMessage={setMessage} />}
     <ConflictDialog open={conflict} unsaved={form} onReload={() => { setConflict(false); void loadAll(); }} onClose={() => setConflict(false)} />
   </div>;

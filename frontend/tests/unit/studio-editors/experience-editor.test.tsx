@@ -13,6 +13,8 @@ vi.mock("@/lib/studio-client", () => {
 vi.mock("@/components/admin/studio-shell", () => ({ useStudioToast: () => () => {} }));
 vi.mock("@/components/admin/media/media-index", () => ({ loadMediaIndex: async () => new Map() }));
 vi.mock("@/components/admin/media-library", () => ({ MediaLibrary: () => null, safeImageUrl: () => null }));
+const uploads = vi.hoisted(() => ({ uploadImage: vi.fn() }));
+vi.mock("@/lib/image-upload", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/image-upload")>()), uploadImage: uploads.uploadImage }));
 let currentTab = "jobs";
 vi.mock("next/navigation", () => ({
   usePathname: () => "/admin/experience",
@@ -247,6 +249,39 @@ describe("ExperienceEditor", () => {
     expect(regions.indexOf("Existing Co")).toBeLessThan(regions.indexOf("Older Co"));
     await userEvent.click(screen.getByRole("button", { name: "+ Add another role here at Existing Co" }));
     expect(await screen.findByRole("textbox", { name: /^Organisation/ })).toHaveValue("Existing Co");
+  });
+
+  it("R9: creates several credentials at once from dropped certificate images", async () => {
+    currentTab = "credentials";
+    URL.createObjectURL = vi.fn(() => "blob:fixture");
+    URL.revokeObjectURL = vi.fn();
+    let nextAsset = 500;
+    uploads.uploadImage.mockReset().mockImplementation(async () => ({ id: nextAsset++ }));
+    request.mockImplementation(async (path: string, method?: string, body?: unknown) => {
+      if (path === "/api/studio/career-credentials" && method === "POST") return { id: 1, revision: 1, ...(body as object) } as never;
+      return answer(path, method, body);
+    });
+    const { container } = render(<ExperienceEditor id="1" />);
+    await screen.findByRole("heading", { name: /Add several certificates/ });
+    const input = container.querySelector<HTMLInputElement>('input[type="file"][multiple]')!;
+    await userEvent.setup({ applyAccept: false }).upload(input, [new File(["a"], "cloud-practitioner.png", { type: "image/png" }), new File(["b"], "IMG_0001.jpg", { type: "image/jpeg" }),
+      new File(["c"], "notes.pdf", { type: "application/pdf" })]);
+    expect(screen.getByText(/notes.pdf: JPEG, PNG or WebP only/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Credential name for certificate 1")).toHaveValue("Cloud practitioner");
+    await userEvent.type(screen.getByLabelText("Issuer for certificate 1"), "Existing Co");
+    await userEvent.type(screen.getByLabelText("Year issued for certificate 1"), "20x23");
+    await userEvent.click(screen.getByRole("button", { name: "Create 2 drafts" }));
+    // The second has no name (a camera file name): nothing is sent until it has one.
+    expect(await screen.findByText("Enter the credential's name.")).toBeInTheDocument();
+    expect(uploads.uploadImage).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByLabelText("Credential name for certificate 2"), "First aid");
+    await userEvent.click(screen.getByRole("button", { name: "Create 2 drafts" }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith("/api/studio/career-credentials", "POST", expect.objectContaining({
+      title: "Cloud practitioner", organization: 1, issued_year: 2023, issued_precision: "year", media_asset_id: 500, status: "draft", slug: "cloud-practitioner" })));
+    await waitFor(() => expect(request).toHaveBeenCalledWith("/api/studio/career-credentials", "POST", expect.objectContaining({
+      title: "First aid", organization: null, issued_year: null, issued_precision: "", media_asset_id: 501 })));
+    expect(uploads.uploadImage).toHaveBeenCalledWith(expect.any(File), { alt: "Certificate: Cloud practitioner" });
+    await waitFor(() => expect(screen.queryByRole("table", { name: "Certificates to create" })).not.toBeInTheDocument());
   });
 
   it("explains that unverified links are hidden on the credentials tab", async () => {

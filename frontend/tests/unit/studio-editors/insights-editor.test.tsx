@@ -10,7 +10,8 @@ vi.mock("@/lib/studio-client", () => {
   }
   return { studioRequest: vi.fn(), StudioError: StudioErrorStub };
 });
-vi.mock("@/components/admin/studio-shell", () => ({ useStudioToast: () => () => {} }));
+const shell = vi.hoisted(() => ({ goWithToast: vi.fn() }));
+vi.mock("@/components/admin/studio-shell", () => ({ useStudioToast: () => () => {}, goWithToast: shell.goWithToast }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock("@/components/admin/media-library", () => ({ MediaLibrary: () => null, safeImageUrl: () => null }));
 vi.mock("@/components/admin/rich-text-editor", () => ({
@@ -102,5 +103,29 @@ describe("InsightsEditor", () => {
     await userEvent.keyboard("{Control>}s{/Control}");
     await waitFor(() => expect(request).toHaveBeenCalledWith("/api/studio/writing-articles", "POST", expect.objectContaining({ title: "Hello", status: "draft" })));
     expect(screen.getByLabelText(/^Title/)).toBeInTheDocument();
+  });
+
+  it("R9: publishing with a draft topic publishes the topic first and says so", async () => {
+    const article = { id: 9, title: "Hello", excerpt: "E", slug: "hello", category: 3, tags: [], attached_cover_asset_id: null, body: null, meta_title: "",
+      meta_description: "", canonical_url: "", noindex: false, featured: false, private_note: "", publish_at: null, status: "draft", revision: 1 };
+    request.mockImplementation(async (path: string, method?: string) => {
+      if (path === "/api/studio/profiles") return { results: [{ id: 1 }] } as never;
+      if (path === "/api/studio/writing-categories") return { results: [{ id: 3, name: "Essays", status: "draft", revision: 4 }] } as never;
+      if (path === "/api/studio/writing-tags") return { results: [] } as never;
+      if (path === "/api/studio/writing-categories/3" && method === "PATCH") return { id: 3, name: "Essays", status: "published", revision: 5 } as never;
+      if (path === "/api/studio/writing-articles/9" && method === "PATCH") return { ...article, revision: 2 } as never;
+      if (path === "/api/studio/writing-articles/9") return article as never;
+      if (path === "/api/studio/writing/articles/9/revisions") return { results: [] } as never;
+      if (path === "/api/studio/writing/articles/9/publish") return { ...article, status: "published", revision: 3 } as never;
+      throw new Error(`unexpected ${path}`);
+    });
+    render(<InsightsEditor id={9} />);
+    expect(await screen.findByLabelText(/^Topic/)).toHaveValue("3");
+    expect(screen.getByRole("complementary", { name: "Details and preview" })).toHaveTextContent("The topic “Essays” is a draft.");
+    await userEvent.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(() => expect(shell.goWithToast).toHaveBeenCalledWith("/admin/insights", "Published. The topic “Essays” was published too."));
+    const calls = request.mock.calls.map(([path, method]) => `${method ?? "GET"} ${path}`);
+    expect(calls.indexOf("PATCH /api/studio/writing-categories/3")).toBeLessThan(calls.indexOf("POST /api/studio/writing/articles/9/publish"));
+    expect(request).toHaveBeenCalledWith("/api/studio/writing-categories/3", "PATCH", { status: "published", expected_revision: 4 });
   });
 });
