@@ -24,6 +24,7 @@ from .influences_views import PublicInfluenceView, PublicServiceView, EditorialA
 from .gallery_views import (PublicAlbumDetailView, PublicAlbumListView, PublicGalleryView, PublicGalleryDetailView, GalleryAdminEntries, GalleryAdminEntry,
                             GalleryAdminTaxonomy, GalleryAdminTaxonomyDetail, GalleryAdminBatch)
 from .identity_views import IdentityAdminDetail, IdentityAdminList, IdentityPortraitView, IdentityReorderView, IdentitySettingsView, PublicIdentityView
+from .career_tools_views import CareerOrganizationMergeView, CareerUsageView
 from .career_views import (CareerAdminDetail, CareerAdminList, CareerCredentialImportView, PublicCareerView,
                             PublicResumePdfView, PublicResumeView)
 from .portfolio_views import (PortfolioAdminDetail, PortfolioAdminList, PortfolioAdminPreview,
@@ -129,6 +130,9 @@ admin_patterns = ([
     path('editorial/<str:kind>', EditorialAdminList.as_view(), name='editorial-list'),
     path('editorial/<str:kind>/<int:pk>', EditorialAdminDetail.as_view(), name='editorial-detail'),
     path('career/credentials/import', CareerCredentialImportView.as_view(), name='career-import'),
+    # Phase R9 part 2: before the generic career routes, which would read these as resources.
+    path('career/usage', CareerUsageView.as_view(), name='career-usage'),
+    path('career/organizations/merge', CareerOrganizationMergeView.as_view(), name='career-organization-merge'),
     path('career/<str:resource>', CareerAdminList.as_view(), name='career-list'),
     path('career/<str:resource>/<int:pk>', CareerAdminDetail.as_view(), name='career-detail'),
     path('portfolio/projects', PortfolioAdminList.as_view(), name='portfolio-list'),

@@ -10,6 +10,8 @@ test("add skill groups inline and move a skill between them from its Edit popup"
   const skill = `Skill ${suffix}`;
 
   await page.goto("/admin/experience?tab=skills");
+  // Phase R9: the board is the default; this test covers the A–Z list (the board has its own spec).
+  await page.getByRole("button", { name: "List" }).click();
   await page.getByLabel("New group name").fill(groupA);
   await page.getByRole("button", { name: "Add group" }).click();
   await expect(page.getByRole("heading", { name: new RegExp(`^${groupA}`), level: 3 })).toBeVisible();

@@ -13,25 +13,36 @@ import { FormDialog } from "@/components/admin/ui/form-dialog";
 import { loadMediaIndex } from "@/components/admin/media/media-index";
 import type { MediaAsset } from "@/components/admin/media-library";
 import { useStudioToast } from "@/components/admin/studio-shell";
+import { StatusChip } from "@/components/admin/status-chip";
+import { OrganisationsTab } from "@/components/admin/experience/organisations-tab";
+import { SkillsBoard } from "@/components/admin/experience/skills-board";
+import { useStoredChoice } from "@/lib/studio-mode";
+import type { CareerUsage } from "@/lib/career-tools";
+import { Columns3, List } from "lucide-react";
 import { SkillChips, byLetter, byName } from "@/components/admin/ui/skill-chips";
 import { studioRequest, StudioError, describeFieldErrors } from "@/lib/studio-client";
 import { slugify, uniqueSlug } from "@/lib/slug";
 import { toLocalDateTime, toUtcDateTime } from "@/lib/dates";
 
-/** Experience: four tabs. Organisations are created inline from the combobox; there is no separate tab. */
-export type Tab = "jobs" | "education" | "skills" | "credentials";
+/**
+ * Experience: five tabs. Organisations are created inline from the combobox; the Organisations tab (phase R9) lists
+ * them with their usage, finds duplicates and merges them.
+ */
+export type Tab = "jobs" | "education" | "skills" | "credentials" | "organisations";
 const TABS: { key: Tab; label: string }[] = [
   { key: "jobs", label: "Jobs" }, { key: "education", label: "Education" },
-  { key: "skills", label: "Skills" }, { key: "credentials", label: "Credentials" },
+  { key: "skills", label: "Skills" }, { key: "credentials", label: "Credentials" }, { key: "organisations", label: "Organisations" },
 ];
-const RESOURCE: Record<Exclude<Tab, "skills">, string> = { jobs: "experiences", education: "education", credentials: "credentials" };
+type EntryTab = Exclude<Tab, "skills" | "organisations">;
+const RESOURCE: Record<EntryTab, string> = { jobs: "experiences", education: "education", credentials: "credentials" };
+const isEntryTab = (tab: Tab): tab is EntryTab => tab !== "skills" && tab !== "organisations";
 const EMPLOYMENT = ["Founder", "Co-Founder", "Administrator", "Full-time", "Part-time", "Contract", "Freelance", "Internship", "Volunteer"];
 
 export type Row = { id: number; revision: number; [key: string]: unknown };
 type Org = { id: number; name: string };
 type Choice = { id: number; name: string };
 /** A skill or group as the API returns it (a group has no `group`). */
-type Item = Choice & { group?: number; revision: number };
+type Item = Choice & { group?: number; revision: number; is_featured?: boolean };
 export type Form = Record<string, unknown>;
 
 const text = (value: unknown) => (typeof value === "string" ? value : value == null ? "" : String(value));
@@ -99,8 +110,38 @@ async function resolveOrganisation(profile: number, name: string, orgs: Org[]): 
   return created.id;
 }
 
+const yearOf = (row: Row, prefix: string) => (typeof row[`${prefix}_year`] === "number" ? row[`${prefix}_year`] as number : null);
+
+/** "2019 – now" or "2016 – 2019" for a job or education entry; the issue year for a credential. */
+function entryLine(row: Row, tab: Tab, orgs: Org[]): string {
+  if (tab === "credentials") {
+    const issuer = orgs.find((org) => org.id === row.organization)?.name ?? text(row.issuer_name);
+    return [issuer, yearOf(row, "issued")].filter(Boolean).join(" · ");
+  }
+  const start = yearOf(row, "start");
+  const range = start ? `${start} – ${row.is_current === true ? "now" : yearOf(row, "end") ?? ""}`.trim() : "";
+  if (tab === "education") return [orgs.find((org) => org.id === row.organization)?.name ?? text(row.organization_name), range].filter(Boolean).join(" · ");
+  return range;
+}
+
+/** Jobs by organisation (current or most recent first); other tabs as one group, newest first. */
+export function groupEntries(rows: Row[], tab: Tab, orgs: Org[]): { key: string; name: string; rows: Row[] }[] {
+  const recency = (row: Row) => (row.is_current === true ? 10000 : 0) + (yearOf(row, "end") ?? yearOf(row, "start") ?? yearOf(row, "issued") ?? 0);
+  const newest = (list: Row[]) => [...list].sort((a, b) => recency(b) - recency(a) || b.id - a.id);
+  if (tab !== "jobs") return [{ key: "all", name: "", rows: newest(rows) }];
+  const groups = new Map<string, { key: string; name: string; rows: Row[] }>();
+  for (const row of rows) {
+    const name = orgs.find((org) => org.id === row.organization)?.name ?? text(row.organization_name);
+    const key = typeof row.organization === "number" ? `org-${row.organization}` : `name-${name.toLowerCase()}`;
+    const group = groups.get(key) ?? { key, name, rows: [] };
+    group.rows.push(row); groups.set(key, group);
+  }
+  return [...groups.values()].map((group) => ({ ...group, rows: newest(group.rows) }))
+    .sort((a, b) => recency(b.rows[0]) - recency(a.rows[0]) || a.name.localeCompare(b.name));
+}
+
 function endpointFor(tab: Tab): string {
-  return tab === "skills" ? "" : `/api/studio/career-${RESOURCE[tab]}`;
+  return isEntryTab(tab) ? `/api/studio/career-${RESOURCE[tab]}` : "";
 }
 
 type Loaded = { orgs: Org[]; groups: Choice[]; skills: Choice[]; media: Map<number, MediaAsset>; rows: Row[] };
@@ -111,7 +152,7 @@ async function fetchAll(profile: number, tab: Tab): Promise<Loaded> {
     studioRequest<{ results: Choice[] }>(`/api/studio/career-skills?profile=${profile}`),
     loadMediaIndex().catch(() => new Map<number, MediaAsset>()),
   ]);
-  const rows = tab === "skills" ? [] : (await studioRequest<{ results: Row[] }>(`${endpointFor(tab)}?profile=${profile}`)).results;
+  const rows = !isEntryTab(tab) ? [] : (await studioRequest<{ results: Row[] }>(`${endpointFor(tab)}?profile=${profile}`)).results;
   return { orgs: orgData.results, groups: groupData.results, skills: skillData.results, media, rows };
 }
 
@@ -179,9 +220,10 @@ function ExperienceBody({ id }: { id: string }) {
     params.set("tab", next);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }
-  async function pick(row: Row | null, openEditor = true) {
+  /** `organisation`: a new entry starts with this organisation filled in ("Add another role here"). */
+  async function pick(row: Row | null, openEditor = true, organisation = "") {
     if (dirty && !await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true })) return;
-    const next = row ? asForm(row) : emptyForm(tab);
+    const next = row ? asForm(row) : { ...emptyForm(tab), ...(organisation ? { organization_name: organisation } : {}) };
     // A linked organisation arrives as an id, so look up its name for the box (a blank box would unlink it on save).
     if (row) next.organization_name = orgs.find((org) => org.id === row.organization)?.name ?? (text(row.organization_name) || text(row.issuer_name));
     setSelected(row); setForm(next); setInitial(next); setOrgName(text(next.organization_name)); setError(""); setMessage("");
@@ -199,7 +241,7 @@ function ExperienceBody({ id }: { id: string }) {
     const publish = mode === "publish";
     setSaving(true); setError(""); setMessage(""); setErrors({});
     try {
-      const organization = tab === "skills" ? null : await resolveOrganisation(profile, orgName, orgs);
+      const organization = !isEntryTab(tab) ? null : await resolveOrganisation(profile, orgName, orgs);
       const payload: Form = {
         ...form,
         ...(tab === "jobs" ? { organization, organization_name: "" } : {}),
@@ -258,7 +300,8 @@ function ExperienceBody({ id }: { id: string }) {
     {error && !editorOpen && <div role="alert" className="ds-card">{error} <button type="button" className="ds-link" onClick={() => void loadAll()}>Retry</button></div>}
     {message && <p role="status" className="ds-card text-sm">{message}</p>}
     <div id="exp-panel" role="tabpanel" aria-labelledby={`exp-tab-${tab}`} className="grid gap-6">
-      {tab === "skills"
+      {tab === "organisations" ? <OrganisationsTab profile={profile} onChanged={() => void loadAll()} />
+        : tab === "skills"
         ? <SkillsTab profile={profile} groups={groups} skills={skills} onReplace={(nextGroups, nextSkills) => { setGroups(nextGroups); setSkills(nextSkills); }} />
         : <>
           <section className="ds-card">
@@ -267,12 +310,20 @@ function ExperienceBody({ id }: { id: string }) {
               <button type="button" className="ds-button ds-button-secondary" onClick={() => void pick(null)}>New entry</button>
             </div>
             {loading ? <p role="status" className="mt-4">Loading…</p> : !rows.length ? <p className="ds-muted mt-4">No entries yet.</p> :
-              <ul className="mt-4 space-y-3">{rows.map((row) => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--border)] pb-3">
-                <button type="button" className="ds-link text-left" onClick={() => void pick(row)}>{label(row)}</button>
-                <span className="ds-muted text-xs">{text(row.status) || "draft"}</span>
-                <BusyButton className="ds-link text-sm" aria-label={`Delete entry ${row.id}`} busy={actions.pending === `delete-${row.id}`} busyText="Deleting…"
-                  disabled={actions.busy} onClick={() => void remove(row)}>Delete</BusyButton>
-              </li>)}</ul>}
+              // Phase R9: jobs are grouped under their organisation, newest first, with "Add another role here".
+              <div className="mt-4 grid gap-5">{groupEntries(rows, tab, orgs).map((group) => <section key={group.key} aria-label={group.name || "No organisation"} className="exp-group">
+                {tab === "jobs" && <div className="exp-group-head">
+                  <h3 className="font-semibold">{group.name || <span className="ds-muted">No organisation</span>}<span className="ds-muted text-sm font-normal"> · {group.rows.length} {group.rows.length === 1 ? "role" : "roles"}</span></h3>
+                  {group.name && <button type="button" className="ds-link text-sm" onClick={() => void pick(null, true, group.name)}>+ Add another role here<span className="sr-only"> at {group.name}</span></button>}
+                </div>}
+                <ul className="exp-rows">{group.rows.map((row) => <li key={row.id} className="exp-row">
+                  <div className="min-w-0"><button type="button" className="ds-link text-left" onClick={() => void pick(row)}>{label(row)}</button>
+                    {entryLine(row, tab, orgs) && <p className="ds-muted text-xs">{entryLine(row, tab, orgs)}</p>}</div>
+                  <StatusChip status={text(row.status) || "draft"} publishAt={typeof row.publish_at === "string" ? row.publish_at : null} />
+                  <BusyButton className="ds-link text-sm" aria-label={`Delete entry ${row.id}`} busy={actions.pending === `delete-${row.id}`} busyText="Deleting…"
+                    disabled={actions.busy} onClick={() => void remove(row)}>Delete</BusyButton>
+                </li>)}</ul>
+              </section>)}</div>}
           </section>
           <FormDialog wide open={editorOpen} error={error} title={selected ? label(selected) : "New entry"} onRequestClose={() => void closeEditor()}>
             <EditorShell title={selected ? label(selected) : "New entry"} status={text(form.status) || "draft"} publishAt={typeof selected?.publish_at === "string" ? selected.publish_at : null}
@@ -357,6 +408,14 @@ function SkillsTab({ profile, groups, skills, onReplace }: {
   const [editError, setEditError] = useState("");
   const allGroups = groups as Item[];
   const allSkills = skills as Item[];
+  // Phase R9: the board (groups as columns) or the A–Z list; usage counts for the cards.
+  const [view, setView] = useStoredChoice("studio:skills-view", "board", ["board", "list"] as const);
+  const [usage, setUsage] = useState<CareerUsage | null>(null);
+  useEffect(() => {
+    let active = true;
+    studioRequest<CareerUsage>(`/api/studio/career-usage?profile=${profile}`).then((value) => { if (active) setUsage(value); }).catch(() => {});
+    return () => { active = false; };
+  }, [profile]);
   const route = (kind: "group" | "skill") => `/api/studio/career-${kind === "group" ? "skill-groups" : "skills"}`;
   const failure = (reason: unknown, fallback: string) => (reason instanceof StudioError && reason.fields ? describeFieldErrors(reason.fields) : "") ||
     (reason instanceof Error ? reason.message : fallback);
@@ -398,6 +457,33 @@ function SkillsTab({ profile, groups, skills, onReplace }: {
       } catch (reason) { setNotice({ group: group.id, text: failure(reason, "Unable to add the skill.") }); }
     });
   }
+  /** Moves a skill to another group (the board's drag and drop, or ⋯ › Move to). */
+  async function moveSkill(skill: Item, group: Item) {
+    setNotice(null);
+    await actions.run(`move-${skill.id}`, async () => {
+      try {
+        const saved = await studioRequest<Item>(`${route("skill")}/${skill.id}`, "PATCH", { group: group.id, expected_revision: skill.revision });
+        onReplace(allGroups, allSkills.map((k) => (k.id === saved.id ? saved : k)));
+        toast(`“${skill.name}” moved to ${group.name}.`);
+      } catch (reason) { setNotice({ group: group.id, text: failure(reason, "Unable to move the skill.") }); void refresh(); }
+    });
+  }
+  async function toggleFeatured(skill: Item) {
+    setNotice(null);
+    await actions.run(`feature-${skill.id}`, async () => {
+      try {
+        const saved = await studioRequest<Item>(`${route("skill")}/${skill.id}`, "PATCH", { is_featured: !skill.is_featured, expected_revision: skill.revision });
+        onReplace(allGroups, allSkills.map((k) => (k.id === saved.id ? saved : k)));
+        toast(saved.is_featured ? `“${skill.name}” is featured.` : `“${skill.name}” is no longer featured.`);
+      } catch (reason) { setNotice({ group: skill.group ?? 0, text: failure(reason, "Unable to change this skill.") }); void refresh(); }
+    });
+  }
+  const addSkillForm = (group: Item) => <form onSubmit={(event) => void addSkill(group, event)} className="flex flex-wrap items-end gap-3">
+    <div className="min-w-48 flex-1"><TextField label={`Add a skill to ${group.name}`} value={skillName[group.id] ?? ""} onChange={(e) => setSkillName({ ...skillName, [group.id]: e.target.value })} /></div>
+    <BusyButton type="submit" className="ds-button ds-button-secondary" busy={actions.pending === `add-skill-${group.id}`} busyText="Adding…" disabled={!(skillName[group.id] ?? "").trim()}>Add skill</BusyButton>
+  </form>;
+  const groupNotice = (group: Item) => notice && notice.group === group.id ? <p role="alert" className="studio-dialog-error">{notice.text}</p> : null;
+
   function startEdit(kind: "group" | "skill", item: Item) {
     setNotice(null); setEditError(""); setEditing({ kind, item, name: item.name, group: item.group ?? 0 });
   }
@@ -447,9 +533,17 @@ function SkillsTab({ profile, groups, skills, onReplace }: {
 
   const sectionNotice = notice?.group === 0 ? notice.text : "";
   return <section className="ds-card grid gap-6">
-    <div>
-      <h2 className="text-xl font-semibold">Skill groups</h2>
-      <p className="ds-muted mt-1 text-sm">Groups hold skills without proficiency claims. To move a skill to another group, choose Edit.</p>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 className="text-xl font-semibold">Skill groups</h2>
+        <p className="ds-muted mt-1 text-sm">{view === "board"
+          ? "Drag a skill to another group to move it, or use its ⋯ menu. The star features a skill."
+          : "Groups hold skills without proficiency claims. To move a skill to another group, choose Edit."}</p>
+      </div>
+      <div role="group" aria-label="Skills view" className="flex gap-1">
+        <button type="button" className="editor-tool" aria-pressed={view === "board"} onClick={() => setView("board")}><Columns3 size={16} aria-hidden="true" />Board</button>
+        <button type="button" className="editor-tool" aria-pressed={view === "list"} onClick={() => setView("list")}><List size={16} aria-hidden="true" />List</button>
+      </div>
     </div>
     {sectionNotice && <p role="alert" className="studio-dialog-error">{sectionNotice}</p>}
     <form onSubmit={addGroup} className="flex flex-wrap items-end gap-3">
@@ -457,7 +551,11 @@ function SkillsTab({ profile, groups, skills, onReplace }: {
       <BusyButton type="submit" className="ds-button ds-button-primary" busy={actions.pending === "add-group"} busyText="Adding…" disabled={!groupName.trim()}>Add group</BusyButton>
     </form>
     {allGroups.length === 0 && <p className="ds-muted">No groups yet. Add one above, then add skills to it.</p>}
-    {byName(allGroups).map((group) => {
+    {view === "board" && <SkillsBoard groups={allGroups} skills={allSkills} usage={usage} busy={actions.busy}
+      onMove={(skill, group) => void moveSkill(skill as Item, group as Item)} onFeature={(skill) => void toggleFeatured(skill as Item)}
+      onEdit={(kind, item) => startEdit(kind, item as Item)} onDelete={(kind, item) => void removeItem(kind, item as Item)}
+      renderAdd={(group) => addSkillForm(group as Item)} renderNotice={(group) => groupNotice(group as Item)} />}
+    {view === "list" && byName(allGroups).map((group) => {
       const members = byName(allSkills.filter((skill) => skill.group === group.id));
       return <div key={group.id} className="grid gap-3 rounded-lg border border-[color:var(--border)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -468,7 +566,7 @@ function SkillsTab({ profile, groups, skills, onReplace }: {
               onClick={() => void removeItem("group", group)}>Delete<span className="sr-only"> group {group.name}</span></BusyButton>
           </span>
         </div>
-        {notice && notice.group === group.id && <p role="alert" className="studio-dialog-error">{notice.text}</p>}
+        {groupNotice(group)}
         {members.length === 0 ? <p className="ds-muted text-sm">No skills in this group yet.</p> :
           <div className="grid gap-3">{byLetter(members).map((section) => <section key={section.letter} aria-label={`${group.name}: skills starting with ${section.letter}`} className="studio-letter-row">
           <h4 className="studio-letter">{section.letter}</h4>
@@ -482,10 +580,7 @@ function SkillsTab({ profile, groups, skills, onReplace }: {
               </span>
             </li>)}</ul>
           </section>)}</div>}
-        <form onSubmit={(event) => void addSkill(group, event)} className="flex flex-wrap items-end gap-3">
-          <div className="min-w-60 flex-1"><TextField label={`Add a skill to ${group.name}`} value={skillName[group.id] ?? ""} onChange={(e) => setSkillName({ ...skillName, [group.id]: e.target.value })} /></div>
-          <BusyButton type="submit" className="ds-button ds-button-secondary" busy={actions.pending === `add-skill-${group.id}`} busyText="Adding…" disabled={!(skillName[group.id] ?? "").trim()}>Add skill</BusyButton>
-        </form>
+        {addSkillForm(group)}
       </div>;
     })}
     <FormDialog open={editing !== null} title={editing?.kind === "group" ? "Edit group" : "Edit skill"} error={editError} onRequestClose={() => setEditing(null)}>

@@ -663,6 +663,42 @@ const backend = createServer(async (req, res) => {
   }
   const professionalAdmin = pathname.match(/^\/api\/v1\/admin\/professional\/(initiatives|programmes|teaching|speaking|media)(?:\/(\d+))?$/);
   if (professionalAdmin) return careerAdminRoute(req, res, professionalAdmin[1], professionalAdmin[2] ? Number(professionalAdmin[2]) : null);
+  // Phase R9 part 2: usage counts and the organisation merge, as in backend/core/career_tools_views.py.
+  if (pathname === "/api/v1/admin/career/usage" && req.method === "GET") {
+    const organizations = {};
+    for (const [key, list] of [["experiences", state.career.experiences], ["education", state.career.education ?? []], ["credentials", state.career.credentials]]) {
+      for (const item of list) {
+        if (typeof item.organization !== "number") continue;
+        organizations[item.organization] ??= { experiences: 0, education: 0, credentials: 0 };
+        organizations[item.organization][key] += 1;
+      }
+    }
+    const skills = {};
+    for (const skill of state.career.skills) {
+      const counts = { projects: state.projects.filter((item) => (item.technologies ?? []).includes(skill.id)).length,
+        experiences: state.career.experiences.filter((item) => (item.skills ?? []).includes(skill.id)).length,
+        credentials: state.career.credentials.filter((item) => (item.skills ?? []).includes(skill.id)).length,
+        services: state.career.services.filter((item) => (item.skills ?? []).includes(skill.id)).length };
+      if (Object.values(counts).some(Boolean)) skills[skill.id] = counts;
+    }
+    return json(res, { organizations, skills }, 200, { "Cache-Control": "private, no-store" });
+  }
+  if (pathname === "/api/v1/admin/career/organizations/merge" && req.method === "POST") {
+    const body = await readBody(req);
+    const find = (id) => state.career.organizations.find((org) => org.id === id);
+    const keep = find(body.keep?.id);
+    const others = (body.merge ?? []).map((entry) => ({ entry, org: find(entry.id) }));
+    if (!keep || !others.length || others.some(({ org }) => !org || org.id === keep.id)) return json(res, { detail: "Invalid merge." }, 400);
+    if (keep.revision !== body.keep.revision || others.some(({ entry, org }) => org.revision !== entry.revision)) return json(res, { detail: "Conflict." }, 409);
+    const ids = others.map(({ org }) => org.id);
+    const moved = { experiences: 0, education: 0, credentials: 0 };
+    for (const [key, list] of [["experiences", state.career.experiences], ["education", state.career.education ?? []], ["credentials", state.career.credentials]]) {
+      for (const item of list) if (ids.includes(item.organization)) { item.organization = keep.id; item.revision += 1; moved[key] += 1; }
+    }
+    keep.revision += 1;
+    state.career.organizations = state.career.organizations.filter((org) => !ids.includes(org.id));
+    return json(res, { kept: { id: keep.id, name: keep.name, revision: keep.revision, status: keep.status }, moved, deleted: ids.length, published: false });
+  }
   const careerAdmin = pathname.match(/^\/api\/v1\/admin\/career\/(organizations|experiences|credentials|skill-groups|skills)(?:\/(\d+))?$/);
   if (careerAdmin) return careerAdminRoute(req, res, careerAdmin[1], careerAdmin[2] ? Number(careerAdmin[2]) : null);
   if (pathname === "/api/v1/public/career/fixture") {

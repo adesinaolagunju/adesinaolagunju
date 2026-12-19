@@ -47,6 +47,8 @@ const COLLECTIONS: Record<string, string> = {
   "site-text": "site-text",
   "site-pages": "site-pages",
   "site-features": "site-features",
+  // Phase R9 part 2: how often each organisation and skill is used (read-only).
+  "career-usage": "career/usage",
 };
 
 const DETAILS: Record<string, string> = {

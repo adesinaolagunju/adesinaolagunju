@@ -1,10 +1,40 @@
-# START HERE (new session): read `report/82-next-session-brief/README.md`, then report 90 (R9 part 1, the latest), 88–89 (R8) and 84–87 (R3, R7)
+# START HERE (new session): read `report/82-next-session-brief/README.md`, then reports 90–91 (R9 parts 1–2, the latest), 88–89 (R8) and 84–87 (R3, R7)
 
-The brief has the rules, test commands and gotchas; its phase table is behind: **R3, R7 and R8 are done, and R9 part
-1 is done.** Next is **R9 part 2**: the organisation merge tool, the skills board, and the Experience, Gallery and
-Initiatives lists (report 90 §8). Ask the owner whether to commit first: nothing from R3, R7, R8 or R9 is committed.
+The brief has the rules, test commands and gotchas; its phase table is behind: **R3, R7 and R8 are done, and R9
+parts 1 and 2 are done.** Next is **R9 part 3**: bulk certificate and gallery upload, the Gallery and Initiatives
+lists, a timeline editor, publish-with-children and autosave drafts (report 91 §8). Everything up to R9 part 2 is
+committed (`07a04e6`, then the R9 part 2 commit). Nothing is pushed.
 
 ---
+
+# HANDOFF: Phase R9 part 2 (organisation merge, skills board, grouped jobs) — COMPLETED WITH WARNINGS (19 Dec 2026)
+
+Report: `report/91-phase-r9b-experience-tools/README.md`.
+- **Backend:** `core/career_tools_views.py` (new). Both endpoints are owner-only and excluded from the schema; there
+  is no migration. Their routes come before the generic `career/<resource>` routes in `core/urls.py`.
+  - `GET /api/v1/admin/career/usage?profile=` returns the usage counts for organisations and skills.
+  - `POST /api/v1/admin/career/organizations/merge` takes `{profile, keep: {id, revision}, merge: [{id, revision}]}`.
+    It is atomic and checks every revision. It moves jobs, education and credentials, bumps their revisions, fills
+    the kept one's website and description, publishes the kept one if a merged one was public, and deletes the
+    merged ones.
+- **Proxy:** `career-usage` is in `COLLECTIONS`; the merge goes through `app/api/studio/career/merge-organizations`.
+- **Frontend:**
+  - `lib/career-tools.ts`: duplicate keys and groups, usage wording, the keep suggestion;
+  - `components/admin/experience/organisations-tab.tsx`;
+  - `components/admin/experience/skills-board.tsx`: native drag and drop, plus the ⋯ › Move to menu;
+  - Experience now has five tabs. Jobs are grouped by organisation (`groupEntries`) with "+ Add another role here".
+    Skills default to the board (`studio:skills-view`); List is the old A–Z view.
+
+Results: backend 328 OK; unit 326; e2e 246 passed, 0 failed, 10 skipped. The new spec `experience-tools-r9.spec.ts`
+has 3 tests, including a real drag and axe on three tabs in light and dark; tsc, lint, lint:colours and gen:api:check are clean.
+
+Gotchas:
+- `tests/test_ci_permissions.py` counts the admin mutation endpoints (now 72). A new write endpoint means updating
+  that number.
+- Unit tests for the Skills list must click "List" first: the board is the default.
+- The fixture has no single-skill GET. Read `/api/studio/career-skills?profile=1` and find the id.
+- Capture spec: `/tmp/opencode/r3/fe/tests/e2e/specs/zz-capture-r9b.spec.ts`.
+
 
 # HANDOFF: Phase R9 part 1 (editor side panel, live preview, Ctrl+S) — COMPLETED WITH WARNINGS (19 Dec 2026)
 
