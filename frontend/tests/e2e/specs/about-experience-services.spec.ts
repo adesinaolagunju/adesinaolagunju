@@ -104,7 +104,7 @@ test.describe("/experience and /resume.pdf", () => {
     const response = await request.get("/resume.pdf");
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toContain("application/pdf");
-    expect(response.headers()["content-disposition"]).toBe('inline; filename="Adesina-Olagunju-Resume.pdf"');
+    expect(response.headers()["content-disposition"]).toBe('inline; filename="Fixture-author-Resume.pdf"');
     expect(response.headers()["x-robots-tag"]).toBeUndefined();
     const robots = await (await request.get("/robots.txt")).text();
     expect(robots).not.toMatch(/Disallow:\s*\/resume/);

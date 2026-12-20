@@ -1,4 +1,6 @@
 from django.db.models.functions import Lower
+import re
+import unicodedata
 from datetime import date
 
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -189,6 +191,13 @@ def pdf_from_career(data, extras=None):
     return pdf.build()
 
 
+def resume_filename(name):
+    """Phase R11 part 3: "Ada-Example-Resume.pdf" from the profile's name (ASCII letters and digits only)."""
+    words = re.findall(r'[A-Za-z0-9]+', unicodedata.normalize('NFKD', name or '').encode('ascii', 'ignore').decode())
+    stem = '-'.join(words)[:60].strip('-')
+    return f'{stem}-Resume.pdf' if stem else 'Resume.pdf'
+
+
 @extend_schema(responses={(200, 'application/pdf'): OpenApiTypes.BINARY})
 class PublicResumePdfView(APIView):
     authentication_classes = []
@@ -199,7 +208,7 @@ class PublicResumePdfView(APIView):
         from .features_views import public_extras  # local import: features_views is a sibling view module
         data = public_career(profile, settings)
         response = HttpResponse(pdf_from_career(data, public_extras(profile)), content_type='application/pdf')
-        response['Content-Disposition'] = 'inline; filename="resume.pdf"'
+        response['Content-Disposition'] = f'inline; filename="{resume_filename(profile.display_name)}"'
         response['Cache-Control'] = 'no-store'
         return response
 

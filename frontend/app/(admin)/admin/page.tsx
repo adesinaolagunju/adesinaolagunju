@@ -1,7 +1,7 @@
 "use client";
 
 import { useDocumentTitle } from "@/components/shared/use-document-title";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 export default function AdminLogin() {
@@ -10,6 +10,17 @@ export default function AdminLogin() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
+
+  // Phase R11 part 3: on a fresh install (no owner yet, SETUP_TOKEN set) point to the setup wizard.
+  useEffect(() => {
+    let active = true;
+    fetch("/api/setup/status", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data: unknown) => { if (active && data && typeof data === "object" && "state" in data && data.state === "open") setSetupOpen(true); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,6 +64,7 @@ export default function AdminLogin() {
     <main id="studio-content" tabIndex={-1} className="mx-auto flex w-full max-w-md flex-1 items-center px-6 py-16">
       <form onSubmit={submit} className="w-full space-y-5">
         <h1 className="text-2xl font-semibold">Administrator sign in</h1>
+        {setupOpen && <p className="ds-card text-sm" role="status">This site has no owner yet. <a className="font-semibold underline" href="/admin/setup">Set up your site</a> to create your account.</p>}
         <label className="block">Username
           <input name="username" autoComplete="username" required maxLength={150} className="mt-2 w-full rounded border p-3" />
         </label>

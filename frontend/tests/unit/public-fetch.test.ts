@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const notFoundMock = vi.hoisted(() => vi.fn(() => { throw new Error("NEXT_NOT_FOUND"); }));
 vi.mock("next/navigation", () => ({ notFound: notFoundMock }));
 
-import { fetchPublic, fetchPublicPdf, optionalPublic, requirePublic, UpstreamUnavailableError } from "@/lib/public-fetch";
+import { fetchPublic, fetchPublicPdf, optionalPublic, pdfFilename, requirePublic, UpstreamUnavailableError } from "@/lib/public-fetch";
 
 const isItem = (value: unknown): value is { title: string } =>
   typeof value === "object" && value !== null && "title" in value;
@@ -77,6 +77,13 @@ describe("fetchPublicPdf", () => {
     expect(ok.ok).toBe(true);
     vi.mocked(fetch).mockResolvedValueOnce(respond(200, "<html>", "text/html"));
     await expect(fetchPublicPdf("/api/v1/public/resume/x/pdf")).resolves.toEqual({ ok: false, notFound: true });
+  });
+
+  it("keeps the backend's file name only when it is a plain name (phase R11 part 3)", () => {
+    expect(pdfFilename('inline; filename="Ada-Example-Resume.pdf"')).toBe("Ada-Example-Resume.pdf");
+    expect(pdfFilename('inline; filename="../evil.pdf"')).toBe("Resume.pdf");
+    expect(pdfFilename('inline; filename="a\"; x=.pdf"')).toBe("Resume.pdf");
+    expect(pdfFilename(null)).toBe("Resume.pdf");
   });
 
   it("throws for 5xx and network errors", async () => {

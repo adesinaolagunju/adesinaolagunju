@@ -822,6 +822,32 @@ html:has(.studio-dialog[open]) { overflow: hidden; }
 /* Phase 6a: destructive confirm button (red, same shape as ds-button). */
 .studio-danger-button { display: inline-flex; align-items: center; justify-content: center; border-radius: .5rem; padding: .5rem 1rem; font-weight: 600; background: var(--studio-danger-solid); color: var(--danger-button-text); }
 .studio-danger-button:focus-visible { outline: 3px solid var(--studio-danger-ring); outline-offset: 2px; }
+/* Phase R11 part 3: in-app help beside the Studio screen title. */
+.studio-help-trigger { width: 36px; height: 36px; flex: none; }
+.studio-help { width: min(22rem, calc(100vw - 1rem)); display: grid; gap: .5rem; }
+.studio-help-heading { margin-top: .25rem; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--color-muted); }
+.studio-help-list, .studio-help-tips { display: grid; gap: .25rem; font-size: .875rem; }
+.studio-help-list a { display: inline-flex; align-items: center; gap: .25rem; color: var(--color-link); text-decoration: underline; }
+.studio-help-tips { list-style: disc; padding-left: 1.25rem; }
+/* Phase R11 part 3: the first-run setup wizard (/admin/setup). */
+.setup-page { display: flex; flex: 1; justify-content: center; padding: 3rem 1rem; }
+.setup-card { display: grid; gap: 1.25rem; width: 100%; max-width: 42rem; align-self: flex-start; }
+.setup-card a:not(.ds-button) { color: var(--color-link); text-decoration: underline; }
+.setup-progress { margin-top: .75rem; height: .375rem; border-radius: 999px; background: var(--color-border); overflow: hidden; }
+.setup-progress > span { display: block; height: 100%; background: var(--color-accent); transition: width .2s ease; }
+.setup-check { display: flex; gap: .75rem; align-items: flex-start; }
+.setup-check > svg { flex: none; margin-top: .125rem; }
+.setup-choice { display: flex; gap: .75rem; align-items: flex-start; border: 1px solid var(--color-border); border-radius: .5rem; padding: .75rem 1rem; cursor: pointer; }
+.setup-choice:has(input:checked) { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }
+.setup-choice > input { margin-top: .25rem; flex: none; width: 1.125rem; height: 1.125rem; accent-color: var(--color-accent); }
+.setup-swatches { display: flex; gap: .375rem; padding: .5rem; border-radius: .375rem; border: 1px solid var(--color-border); }
+.setup-swatches > span { width: 1.5rem; height: 1.5rem; border-radius: 999px; border: 1px solid var(--color-border); }
+.setup-social-row { display: grid; gap: .75rem; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) auto; align-items: end; }
+.setup-remove { padding-inline: .75rem; }
+@media (max-width: 540px) { .setup-social-row { grid-template-columns: minmax(0, 1fr) auto; } .setup-social-row > :first-child { grid-column: 1 / -1; } }
+.setup-summary { display: grid; gap: .5rem; }
+.setup-summary > div { display: grid; grid-template-columns: 9rem 1fr; gap: .5rem; }
+.setup-summary dt { font-weight: 600; }
 
 /* About, Contact and states (Phase 7a). */
 .about-layout { display: grid; gap: 2.5rem; }

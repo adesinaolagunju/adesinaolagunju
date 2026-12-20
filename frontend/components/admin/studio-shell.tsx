@@ -18,6 +18,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { adminMutation, studioRequest, useStudioActivity } from "@/lib/studio-client";
 import { useSidebarCollapsed, useStudioMode, type StudioMode } from "@/lib/studio-mode";
 import { currentScreen, isActive, matchCommands, QUICK_CREATE, STUDIO_NAV, STUDIO_NAV_ITEMS, STUDIO_SHORTCUTS } from "./studio-nav";
+import { StudioHelpButton } from "./studio-help";
 
 export { STUDIO_NAV } from "./studio-nav";
 
@@ -241,7 +242,8 @@ function StudioChrome({ children }: { children: ReactNode }) {
           </Dialog>
           <div className="studio-crumbs">
             <span className="studio-crumb-root">Studio</span>
-            {screen && <><span aria-hidden="true" className="studio-crumb-sep">/</span><span className="studio-topbar-title">{screen.label}</span></>}
+            {screen && <><span aria-hidden="true" className="studio-crumb-sep">/</span><span className="studio-topbar-title">{screen.label}</span>
+              <StudioHelpButton href={screen.href} label={screen.label} /></>}
           </div>
           <SaveState activity={activity} />
           <div className="studio-actions">

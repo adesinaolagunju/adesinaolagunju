@@ -1,8 +1,31 @@
-# START HERE (new session): read `report/82-next-session-brief/README.md`, then reports 93–94 (R11 parts 1–2, the latest), 90–92 (R9), 88–89 (R8) and 84–87 (R3, R7)
+# START HERE (new session): read `report/82-next-session-brief/README.md`, then reports 93–95 (R11, the latest), 90–92 (R9), 88–89 (R8) and 84–87 (R3, R7)
 
-The brief has the rules, test commands and gotchas; its phase table is behind: **R3, R7, R8, R9 and R11 parts 1–2
-are done.** Next is **R11 part 3**: the first-run setup wizard and in-app help (report 94 §8). Everything through
-R11 part 2 is committed (`932d54b` for part 1, then the R11 part 2 commit). Nothing is pushed.
+The brief has the rules, test commands and gotchas; its phase table is behind: **R3, R7, R8, R9, R10 and R11 are
+done.** Next is **R12** (polish and launch; report 95 §8). Everything through
+R11 part 3 is committed (`bc92f3d` for part 2, then the R11 part 3 commit). Nothing is pushed.
+
+---
+
+# HANDOFF: Phase R11 part 3 (setup wizard, in-app help, résumé file name) — COMPLETED WITH WARNINGS (20 Dec 2026)
+
+Report: `report/95-phase-r11c-setup-wizard/README.md`. No migration. New optional backend env `SETUP_TOKEN` (32+ chars).
+- **Backend:** `core/setup_views.py`: internal `GET admin/setup/status`, `POST admin/setup/check`, `POST admin/setup/complete`.
+  Open only with no superuser AND no profile; token compared by digest; `SetupThrottle` 10/min; `complete` re-checks
+  inside `pg_advisory_xact_lock`; field errors returned as `{error, fields}` (bypassing `core/validation.py`).
+  `career_views.resume_filename()` names the PDF after the profile.
+- **Frontend:** `lib/setup.ts`, `app/api/setup/[action]/route.ts`, `lib/setup-wizard.ts`,
+  `components/admin/setup/setup-wizard.tsx`, `app/(admin)/admin/setup/page.tsx`; the sign-in page links to setup when
+  open. Help: `lib/studio-help.ts` (one entry per `STUDIO_NAV` href; a unit test enforces it) and
+  `components/admin/studio-help.tsx` beside the top-bar title. `lib/public-fetch.ts` `pdfFilename()`.
+- **Fixture:** `state.setup` (closed by default; `POST /__fixture/setup {state}`), token
+  `fixture-setup-token-0123456789abcdefghij`; the PDF is "Fixture-author-Resume.pdf".
+
+Results: backend 360 OK; unit 358; e2e 255 passed, 0 failed, 10 skipped (265 incl. 1 capture spec). tsc, lint,
+lint:colours, makemigrations and gen:api:check clean.
+
+Gotchas:
+- `test_ci_permissions` counts 79 mutation endpoints.
+- Capture spec for report 95: `/tmp/opencode/r3/fe/tests/e2e/specs/zz-capture-r11c.spec.ts` (scratch copy only).
 
 ---
 

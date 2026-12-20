@@ -66,7 +66,7 @@ class AdminMutationPermissionMatrixTests(TestCase):
 
     def test_every_mutation_rejects_anonymous_and_non_superuser_callers(self):
         endpoints = mutation_endpoints()
-        self.assertEqual(len(endpoints), 77)  # Phase 3: +1 media visibility; technology routes removed (-3); +1 enquiry types; R1: +2 theme; R4: +1 site chrome; R5: +1 home layout; R6: +2 site text and pages; R10: +1 site features; R9: +1 organisation merge; R11: +2 import preview and apply; +3 site delivery, make primary, delete profile
+        self.assertEqual(len(endpoints), 79)  # Phase 3: +1 media visibility; technology routes removed (-3); +1 enquiry types; R1: +2 theme; R4: +1 site chrome; R5: +1 home layout; R6: +2 site text and pages; R10: +1 site features; R9: +1 organisation merge; R11: +2 import preview and apply; +3 site delivery, make primary, delete profile; +2 setup check and complete (token-gated)
         callers = (
             ('anonymous', self.anonymous_headers),
             ('wrong-internal-secret', self.wrong_secret_headers),

@@ -98,7 +98,13 @@ export async function fetchPublic<T>(
 }
 
 /** Read a public PDF (résumé). Same classification as fetchPublic; the content type must be PDF. */
-export async function fetchPublicPdf(path: string): Promise<Settled<{ bytes: ArrayBuffer }>> {
+/** Phase R11 part 3: the backend names the PDF after the profile ("Ada-Example-Resume.pdf"). Anything else is ignored. */
+export function pdfFilename(disposition: string | null): string {
+  const name = /filename="([A-Za-z0-9-]{1,80}\.pdf)"/.exec(disposition ?? "")?.[1];
+  return name ?? "Resume.pdf";
+}
+
+export async function fetchPublicPdf(path: string): Promise<Settled<{ bytes: ArrayBuffer; filename: string }>> {
   let response: Response;
   try {
     response = await fetch(new URL(path, publicBackendUrl), { redirect: "error", signal: publicAbortSignal() });
@@ -108,7 +114,7 @@ export async function fetchPublicPdf(path: string): Promise<Settled<{ bytes: Arr
   if (NOT_FOUND_STATUSES.has(response.status)) return { ok: false, notFound: true };
   if (!response.ok) return unavailable(new UpstreamUnavailableError(`Public backend answered ${response.status}.`, response.status));
   if (!(response.headers.get("content-type") ?? "").includes("application/pdf")) return { ok: false, notFound: true };
-  return { ok: true, data: { bytes: await response.arrayBuffer() } };
+  return { ok: true, data: { bytes: await response.arrayBuffer(), filename: pdfFilename(response.headers.get("content-disposition")) } };
 }
 
 /**

@@ -237,6 +237,8 @@ const state = {
   categories: [{ id: 1, slug: "essays", name: "Essays", description: "Fixture category", position: 0 }],
   tags: [{ id: 1, slug: "fixture", name: "Fixture", description: "", position: 0 }],
   albums: [{ id: 1, slug: "fixture-album", name: "Fixture album", description: "Fixture album description.", position: 0, status: "published", publish_at: "2020-01-01T00:00:00Z", revision: 1 }],
+  // Phase R11 part 3: the first-run setup wizard. Closed (the fixture site has an owner) unless a spec opens it.
+  setup: { state: "closed", completed: null },
   // Phase R11 part 2: other profiles, seen only by Settings › Site (the Studio's profile list stays the fixture one).
   otherProfiles: [{ id: 2, slug: "debug-1", display_name: "Debug profile", status: "published", revision: 1, is_primary: false, live: true,
     updated_at: "2020-01-01T00:00:00Z", counts: { jobs: 0, credentials: 0, case_studies: 0, articles: 3, photos: 0, profile_sections: 1 }, total: 4 }],
@@ -515,6 +517,46 @@ const backend = createServer(async (req, res) => {
   if (pathname === "/health") return json(res, { ok: true });
   if (pathname === "/__e2e/state") return json(res, state);
 
+  // Phase R11 part 3: setup wizard. `/__fixture/setup` opens it; the token below is synthetic.
+  if (pathname === "/__fixture/setup" && req.method === "POST") {
+    const body = await readBody(req);
+    if (!["open", "closed", "unconfigured"].includes(body.state)) return json(res, { detail: "Invalid state." }, 400);
+    state.setup.state = body.state;
+    return json(res, { state: state.setup.state });
+  }
+  if (pathname === "/api/v1/admin/setup/status") return json(res, { state: state.setup.state });
+  if (pathname === "/api/v1/admin/setup/check" || pathname === "/api/v1/admin/setup/complete") {
+    const body = await readBody(req);
+    if (state.setup.state === "closed") return json(res, { error: "Setup is closed. Sign in instead.", state: "closed" }, 403);
+    if (state.setup.state === "unconfigured") return json(res, { error: "Setup is not switched on. Set SETUP_TOKEN on the backend first.", state: "unconfigured" }, 403);
+    if (body.token !== "fixture-setup-token-0123456789abcdefghij") return json(res, { error: "That setup token is not right. Copy it again from your backend settings." }, 403);
+    if (pathname.endsWith("/check")) return json(res, {
+      checks: [
+        { key: "database", label: "Database", ok: true, required: true, detail: "Connected." },
+        { key: "sign_in", label: "Sign-in keys", ok: true, required: true, detail: "JWT_SIGNING_KEY and INTERNAL_AUTH_SECRET are set." },
+        { key: "media", label: "Image storage (Cloudinary)", ok: true, required: false, detail: "Ready for uploads." },
+        { key: "email", label: "Email (Resend)", ok: false, required: false, detail: "Not set up: messages are still saved in your Studio inbox, but you will not get an email until RESEND_API_KEY and DEFAULT_FROM_EMAIL are set." },
+        { key: "site_url", label: "Site address", ok: true, required: false, detail: "Set." },
+      ],
+      purposes: [["hired", "Get hired"], ["clients", "Win clients"], ["teach", "Teach"], ["write", "Write"], ["speak", "Speak"], ["photography", "Share photography"]].map(([key, name]) => ({ key, name })),
+      themes: [
+        { key: "original", name: "Original", description: "Navy, green and gold.", colours: { primary: "#14213D", accent: "#167D4B", highlight: "#E5B45A", background: "#FAFAF7", text: "#252A32" } },
+        { key: "ocean", name: "Ocean", description: "Deep blue and teal.", colours: { primary: "#0B3954", accent: "#087E8B", highlight: "#F2C14E", background: "#F7FAFC", text: "#1F2933" } },
+      ],
+      platforms: [{ key: "linkedin", name: "LinkedIn" }, { key: "github", name: "GitHub" }, { key: "website", name: "Website" }],
+    });
+    const fields = {};
+    if (body.password === "password") fields.password = ["This password is too common."];
+    for (const [index, link] of (body.social ?? []).entries()) {
+      if (link.platform === "github" && !String(link.url).startsWith("https://github.com/")) fields.social = [`Link ${index + 1}: Enter a GitHub address (github.com).`];
+    }
+    if (Object.keys(fields).length) return json(res, { error: "Please correct the highlighted fields.", fields }, 400);
+    const answers = { ...body };
+    delete answers.password;
+    delete answers.token;
+    state.setup = { state: "closed", completed: answers };
+    return json(res, { username: body.username, profile: { slug: "fixture", status: body.go_live ? "published" : "draft" } }, 201);
+  }
   if (pathname === "/api/v1/admin/auth/login" && req.method === "POST") {
     const body = await readBody(req);
     // Synthetic cold-start path: a correct first sign-in that takes longer than
@@ -970,7 +1012,7 @@ const backend = createServer(async (req, res) => {
   }
   if (pathname.startsWith("/api/v1/public/resume/fixture/pdf")) {
     if (!state.resumeEnabled) return json(res, { detail: "Not found." }, 404);
-    res.writeHead(200, { "Content-Type": "application/pdf" }); res.end("%PDF-1.4 fixture");
+    res.writeHead(200, { "Content-Type": "application/pdf", "Content-Disposition": 'inline; filename="Fixture-author-Resume.pdf"' }); res.end("%PDF-1.4 fixture");
     return;
   }
 

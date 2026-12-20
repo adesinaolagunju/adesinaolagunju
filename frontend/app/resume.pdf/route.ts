@@ -32,7 +32,8 @@ export async function GET() {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": 'inline; filename="Adesina-Olagunju-Resume.pdf"',
+      // Phase R11 part 3: named after the profile by the backend (checked to letters, digits and dashes).
+      "Content-Disposition": `inline; filename="${result.data.filename}"`,
       "Cache-Control": "public, max-age=0, s-maxage=900, stale-while-revalidate=2592000",
     },
   });

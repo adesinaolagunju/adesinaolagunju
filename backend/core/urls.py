@@ -25,6 +25,7 @@ from .gallery_views import (PublicAlbumDetailView, PublicAlbumListView, PublicGa
                             GalleryAdminTaxonomy, GalleryAdminTaxonomyDetail, GalleryAdminBatch)
 from .identity_views import IdentityAdminDetail, IdentityAdminList, IdentityPortraitView, IdentityReorderView, IdentitySettingsView, PublicIdentityView
 from .career_tools_views import CareerOrganizationMergeView, CareerUsageView
+from .setup_views import SetupCheckView, SetupCompleteView, SetupStatusView
 from .site_admin_views import PublicPrimaryProfileView, SiteAdminView, SiteDeliveryView, SitePrimaryProfileView, SiteProfileDeleteView
 from .portability_views import ExportJsonResumeView, ExportView, ImportApplyView, ImportPreviewView
 from .career_views import (CareerAdminDetail, CareerAdminList, CareerCredentialImportView, PublicCareerView,
@@ -81,6 +82,10 @@ public_patterns = ([
     path('privacy', PublicPrivacyView.as_view(), name='privacy'),
 ], 'public')
 admin_patterns = ([
+    # Phase R11 part 3: the first-run setup wizard (internal; open only on a fresh database with SETUP_TOKEN set).
+    path('setup/status', SetupStatusView.as_view(), name='setup-status'),
+    path('setup/check', SetupCheckView.as_view(), name='setup-check'),
+    path('setup/complete', SetupCompleteView.as_view(), name='setup-complete'),
     path('auth/login', LoginView.as_view(), name='login'),
     path('auth/refresh', RefreshView.as_view(), name='refresh'),
     path('auth/logout', LogoutView.as_view(), name='logout'),

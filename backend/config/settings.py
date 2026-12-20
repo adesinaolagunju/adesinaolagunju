@@ -211,6 +211,9 @@ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', '')
 CONTACT_RECEIVER_EMAIL = os.environ.get('CONTACT_RECEIVER_EMAIL', '')
 JWT_SIGNING_KEY = os.environ.get('JWT_SIGNING_KEY', '')
 INTERNAL_AUTH_SECRET = os.environ.get('INTERNAL_AUTH_SECRET', '')
+# Phase R11 part 3: switches on the first-run setup wizard (/admin/setup) on a fresh database. At least 32 characters.
+# Once the owner account exists the wizard is closed for good; the value can then be removed.
+SETUP_TOKEN = os.environ.get('SETUP_TOKEN', '').strip()
 ADMIN_TOTP_ATTEMPT_LIMIT = env_int('ADMIN_TOTP_ATTEMPT_LIMIT', 5, 3, 20)
 # Admin Studio session lifespan. Access tokens are short-lived and refreshed automatically.
 # The owner asked for a two-day session, so signing in lasts two days before a new login is

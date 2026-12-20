@@ -149,7 +149,7 @@ export async function getPublicCareer(): Promise<Settled<PublicCareer>> {
 }
 
 /** The résumé PDF bytes, cached with the career data. */
-export async function getResumePdf(slug: string): Promise<Settled<{ bytes: ArrayBuffer }>> {
+export async function getResumePdf(slug: string): Promise<Settled<{ bytes: ArrayBuffer; filename: string }>> {
   "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.career);
   if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) {
