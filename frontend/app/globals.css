@@ -850,8 +850,8 @@ html:has(.studio-dialog[open]) { overflow: hidden; }
 .setup-summary dt { font-weight: 600; }
 
 /* About, Contact and states (Phase 7a). */
-.about-layout { display: grid; gap: 2.5rem; }
-.about-aside { position: sticky; top: var(--r7-header-offset, 4.5rem); z-index: 30;
+.about-layout { display: grid; gap: 2.5rem; grid-template-columns: minmax(0, 1fr); } /* R12: one column no wider than the screen, so the contents row scrolls instead of widening the page */
+.about-aside { min-width: 0; position: sticky; top: var(--r7-header-offset, 4.5rem); z-index: 30;
   background: color-mix(in srgb, var(--color-bg) 94%, transparent); border-bottom: 1px solid var(--color-line); backdrop-filter: blur(8px); }
 .about-contents-mobile ul { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none; list-style: none; padding: .375rem 0; margin: 0; }
 .about-contents-mobile ul::-webkit-scrollbar { display: none; }

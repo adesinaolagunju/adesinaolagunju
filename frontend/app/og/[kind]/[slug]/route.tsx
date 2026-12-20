@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { OgCard, siteHost } from "@/lib/og-card";
+import { brandColours } from "@/lib/brand-colours";
 import { getArticleIndex, getArticleIndexMetadata, getReadingArticleMetadata } from "@/lib/public-articles";
 import { getPublicPortfolio, getPublicProjectMetadata } from "@/lib/public-portfolio";
 import { getGalleryAlbumMetadata, getGalleryAlbums } from "@/lib/public-gallery";
@@ -35,7 +36,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
   if (!(KINDS as readonly string[]).includes(kind) || !/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) {
     return new Response("Not found", { status: 404 });
   }
-  const name = await publicName();
+  const [name, colours] = await Promise.all([publicName(), brandColours()]);
   const host = siteHost();
   const size = { width: 1200, height: 630 };
   let card;
@@ -43,19 +44,19 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
     const result = await getReadingArticleMetadata(slug);
     const article = result.ok ? result.data : null;
     card = <OgCard kicker={article?.topic?.name ?? "Insights"} title={article?.title ?? name}
-      detail={article ? `By ${article.author}` : undefined} site={name} host={host} />;
+      detail={article ? `By ${article.author}` : undefined} site={name} host={host} colours={colours} />;
   } else if (kind === "work") {
     const result = await getPublicProjectMetadata(slug);
     const project = result.ok ? result.data : null;
-    card = <OgCard kicker="Case study" title={project?.title ?? name} detail={project?.summary || undefined} site={name} host={host} />;
+    card = <OgCard kicker="Case study" title={project?.title ?? name} detail={project?.summary || undefined} site={name} host={host} colours={colours} />;
   } else if (kind === "albums") {
     const result = await getGalleryAlbumMetadata(slug);
     const album = result.ok ? result.data.album : null;
-    card = <OgCard kicker="Album" title={album?.name ?? name} detail={album?.description || undefined} site={name} host={host} />;
+    card = <OgCard kicker="Album" title={album?.name ?? name} detail={album?.description || undefined} site={name} host={host} colours={colours} />;
   } else {
     const result = await getArticleIndexMetadata();
     const topic = result.ok ? result.data.topics.find((item) => item.slug === slug) ?? null : null;
-    card = <OgCard kicker="Topic" title={topic?.name ?? name} detail={topic?.description || undefined} site={name} host={host} />;
+    card = <OgCard kicker="Topic" title={topic?.name ?? name} detail={topic?.description || undefined} site={name} host={host} colours={colours} />;
   }
   return new ImageResponse(card, { ...size });
 }

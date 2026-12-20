@@ -1,9 +1,35 @@
-# START HERE (new session): read `report/82-next-session-brief/README.md`, then reports 96 (R12 part 1, the latest), 93–95 (R11), 90–92 (R9), 88–89 (R8) and 84–87 (R3, R7)
+# START HERE (new session): read `report/82-next-session-brief/README.md`, then reports 97 (R12 part 2, launch — the latest), 96 (R12 part 1), 93–95 (R11), 90–92 (R9), 88–89 (R8) and 84–87 (R3, R7)
 
-The brief has the rules, test commands and gotchas; its phase table is behind: **R3 and R7–R11 are done, and R12 part 1
-is done.** Next is **R12 part 2** (launch; report 96 §8): real 404s, theme-coloured share images, the before/after
-report on real content (ask before reading production data), the launch checklist and sign-off. Everything through
-R12 part 1 is committed (`b6ce61b` for R11 part 3, then the R12 part 1 commit). Nothing is pushed.
+The brief has the rules, test commands and gotchas; its phase table is behind: **the whole redesign roadmap (report
+72) is built: R3 and R7–R12.** What's left is the owner's sign-off and, when they choose, the push and the launch
+checklist in report 97 §5. Nothing is pushed (production runs R10 part 3 code, database at migration 0048).
+
+---
+
+# HANDOFF: Phase R12 part 2 (launch: theme-coloured share images and icons, "not found" tests, rehearsal on real content, launch checklist) — COMPLETED (20 Dec 2026)
+
+Report: `report/97-phase-r12b-launch/README.md`. No migration.
+- **Share images, icons, manifest** follow the published theme: `lib/brand-colours.ts` `brandColours()` (light
+  primary / on_primary / highlight / bg, Original fallback). `OgCard` needs a `colours` prop. The six files left
+  `ALLOWED_FILES` in `scripts/check-colours.mjs`.
+- **Soft 404s kept** (owner's choice): Cache Components send the 200 before a request-time `notFound()`; pages get
+  `noindex`. No `proxy.ts`. Switched-off `/speaking` redirects to `/initiatives#speaking` (R10).
+- **Rehearsal on a copy of production** (owner-approved): `pg_dump` (read-only) → local `rehearsal` DB → `migrate`
+  (only 0049 pending; `ade123` became primary) → local backend with throwaway secrets and no mail/upload keys → new
+  frontend build → `assets/after/` (12 pages × 1440/390, matching report 72's `assets/before/`). The copy, dump and
+  env files were deleted afterwards. Found `/about` 219 px too wide on phones: fixed in `globals.css`
+  (`.about-layout` `minmax(0, 1fr)`, `.about-aside` `min-width: 0`).
+- **New spec** `launch-r12.spec.ts` (3 tests): missing pages; images follow a newly published preset; no sideways
+  scroll at 320 px.
+- `work-and-photos.test.tsx` R9 Ctrl+S test: 30 s timeout (5.03 s once under load).
+
+Results: backend 363 OK; unit 358; e2e 268 passed, 0 failed, 24 skipped (292; run alone, 11.4 min). tsc, lint, lint:colours clean.
+
+Gotchas:
+- Running backend/unit tests during the e2e run makes it take ~20 min and causes click timeouts. Run e2e alone.
+- A local backend with `DEBUG=False` redirects HTTP to HTTPS (`SECURE_SSL_REDIRECT`); use `DEBUG=True` for local
+  rehearsals.
+- Several unrelated `next-server` processes (other Next versions) run on this laptop. Don't kill them.
 
 ---
 

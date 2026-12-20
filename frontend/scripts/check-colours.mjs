@@ -23,12 +23,6 @@ const EXTENSIONS = new Set([".ts", ".tsx", ".css", ".mjs", ".js"]);
 export const ALLOWED_FILES = {
   "lib/theme-tokens.ts": "the Original preset's token values, mirrored from backend/core/theme.py (validated, then written as CSS variables)",
   "lib/schema.generated.ts": "generated API types",
-  "lib/og-card.tsx": "share images are rendered to PNG outside the page, where CSS variables do not exist (theme-aware share images: open item)",
-  "app/opengraph-image.tsx": "share image, rendered to PNG outside the page",
-  "app/twitter-image.tsx": "share image, rendered to PNG outside the page",
-  "app/icon.tsx": "favicon, rendered to PNG outside the page",
-  "app/apple-icon.tsx": "home-screen icon, rendered to PNG outside the page",
-  "app/manifest.ts": "the web app manifest needs literal colours",
 };
 
 // A hex colour: '#' + 3, 4, 6 or 8 hex digits, not part of a longer word (so "#main-content" and "#abc123def" are not).

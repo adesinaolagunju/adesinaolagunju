@@ -153,7 +153,7 @@ describe("WorkEditor", () => {
     await waitFor(() => expect(request).toHaveBeenCalledWith("/api/studio/portfolio-projects/9", "PATCH", expect.objectContaining({ status: "published", expected_revision: 1,
       sections: [expect.objectContaining({ title: "Problem", status: "published" })] })));
     expect(navigation.push).not.toHaveBeenCalled();
-  });
+  }, 30_000);   // R12: took 5.03 s once while a production build ran alongside the suite (1.4 s on its own)
 });
 
 describe("gallery review (PhotosTab)", () => {
