@@ -1,0 +1,104 @@
+{
+ "budgets": {
+  "/": {
+   "js": 0,
+   "css": 0,
+   "font": 0,
+   "image": 0,
+   "requests": 0
+  },
+  "/work/fixture-project": {
+   "js": 0,
+   "css": 0,
+   "font": 0,
+   "image": 0,
+   "requests": 0
+  },
+  "/insights/fixture-article": {
+   "js": 0,
+   "css": 0,
+   "font": 0,
+   "image": 0,
+   "requests": 0
+  },
+  "/experience": {
+   "js": 0,
+   "css": 0,
+   "font": 0,
+   "image": 0,
+   "requests": 0
+  },
+  "/contact": {
+   "js": 0,
+   "css": 0,
+   "font": 0,
+   "image": 0,
+   "requests": 0
+  },
+  "/gallery": {
+   "js": 0,
+   "css": 0,
+   "font": 0,
+   "image": 0,
+   "requests": 0
+  },
+  "/admin/dashboard": {
+   "js": 0,
+   "css": 0,
+   "font": 0,
+   "image": 0,
+   "requests": 0
+  }
+ },
+ "measured": {
+  "/": {
+   "js": 256.4,
+   "css": 36.1,
+   "font": 104.5,
+   "image": 0,
+   "requests": 47
+  },
+  "/work/fixture-project": {
+   "js": 256.4,
+   "css": 36.1,
+   "font": 104.5,
+   "image": 42.5,
+   "requests": 51
+  },
+  "/insights/fixture-article": {
+   "js": 257.1,
+   "css": 36.1,
+   "font": 104.5,
+   "image": 0,
+   "requests": 53
+  },
+  "/experience": {
+   "js": 256.4,
+   "css": 36.1,
+   "font": 104.5,
+   "image": 0,
+   "requests": 47
+  },
+  "/contact": {
+   "js": 256.4,
+   "css": 36.1,
+   "font": 104.5,
+   "image": 0,
+   "requests": 47
+  },
+  "/gallery": {
+   "js": 262.3,
+   "css": 36.1,
+   "font": 104.5,
+   "image": 12.9,
+   "requests": 52
+  },
+  "/admin/dashboard": {
+   "js": 406.5,
+   "css": 36.1,
+   "font": 104.5,
+   "image": 0,
+   "requests": 88
+  }
+ }
+}

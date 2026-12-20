@@ -7,7 +7,8 @@
 //     node tests/e2e/lighthouse.mjs --base https://preview.example --bypass-token <token> / /about /insights
 //
 // Only the local run maps res.cloudinary.com to the test image host and accepts its self-signed certificate. A remote
-// run uses the real network. Writes JSON to report/70-current-state-audit/assets/phase-9a/lighthouse-<host>.json.
+// run uses the real network. Writes JSON to report/70-current-state-audit/assets/phase-9a/lighthouse-<host>.json,
+// or to `--out <dir>` (phase R12).
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,7 +22,7 @@ const option = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i 
 const base = new URL(option("--base") ?? "http://127.0.0.1:14200");
 const bypass = option("--bypass-token");
 const local = ["127.0.0.1", "localhost"].includes(base.hostname);
-const routes = args.filter((item, i) => !item.startsWith("--") && !(i > 0 && ["--base", "--bypass-token"].includes(args[i - 1])));
+const routes = args.filter((item, i) => !item.startsWith("--") && !(i > 0 && ["--base", "--bypass-token", "--out"].includes(args[i - 1])));
 const paths = routes.length ? routes : ["/"];
 const RUNS = 3;
 
@@ -79,6 +80,7 @@ const header = "| Route | Perf (median of 3) | A11y | Best practices | SEO | LCP
 const lines = rows.map((row) => `| ${row.route} | ${row.performance} | ${row.accessibility} | ${row.bestPractices} | ${row.seo} | ${row.lcpMs} | ${row.cls} | ${row.tbtMs} | ${row.meetsPerformanceTarget ? "yes" : "no"} | ${row.meetsTbtTarget ? "yes" : "no"} |`);
 console.log([header, "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |", ...lines].join("\n"));
 
-const out = path.resolve(here, "..", "..", "..", "report", "70-current-state-audit", "assets", "phase-9a");
+// Phase R12: `--out <dir>` chooses the folder (default: the phase 9a audit folder).
+const out = option("--out") ? path.resolve(option("--out")) : path.resolve(here, "..", "..", "..", "report", "70-current-state-audit", "assets", "phase-9a");
 mkdirSync(out, { recursive: true });
 writeFileSync(path.join(out, `lighthouse-${base.hostname}.json`), JSON.stringify({ base: base.origin, rows }, null, 2) + "\n");

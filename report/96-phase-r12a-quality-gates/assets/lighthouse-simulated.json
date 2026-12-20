@@ -1,0 +1,84 @@
+{
+ "base": "http://127.0.0.1:14200",
+ "rows": [
+  {
+   "route": "/",
+   "runs": 3,
+   "performance": 74,
+   "accessibility": 100,
+   "bestPractices": 100,
+   "seo": 100,
+   "lcpMs": 1162,
+   "cls": 0,
+   "tbtMs": 1436,
+   "meetsPerformanceTarget": false,
+   "meetsTbtTarget": false
+  },
+  {
+   "route": "/work/fixture-project",
+   "runs": 3,
+   "performance": 65,
+   "accessibility": 100,
+   "bestPractices": 100,
+   "seo": 100,
+   "lcpMs": 4386,
+   "cls": 0,
+   "tbtMs": 1049,
+   "meetsPerformanceTarget": false,
+   "meetsTbtTarget": false
+  },
+  {
+   "route": "/insights/fixture-article",
+   "runs": 3,
+   "performance": 72,
+   "accessibility": 100,
+   "bestPractices": 100,
+   "seo": 100,
+   "lcpMs": 1178,
+   "cls": 0,
+   "tbtMs": 1987,
+   "meetsPerformanceTarget": false,
+   "meetsTbtTarget": false
+  },
+  {
+   "route": "/experience",
+   "runs": 3,
+   "performance": 73,
+   "accessibility": 100,
+   "bestPractices": 100,
+   "seo": 100,
+   "lcpMs": 1164,
+   "cls": 0,
+   "tbtMs": 1756,
+   "meetsPerformanceTarget": false,
+   "meetsTbtTarget": false
+  },
+  {
+   "route": "/contact",
+   "runs": 3,
+   "performance": 79,
+   "accessibility": 100,
+   "bestPractices": 100,
+   "seo": 100,
+   "lcpMs": 1097,
+   "cls": 0,
+   "tbtMs": 918,
+   "meetsPerformanceTarget": false,
+   "meetsTbtTarget": false
+  },
+  {
+   "route": "/gallery",
+   "runs": 3,
+   "performance": 73,
+   "accessibility": 100,
+   "bestPractices": 100,
+   "seo": 100,
+   "lcpMs": 1137,
+   "cls": 0,
+   "tbtMs": 1711,
+   "meetsPerformanceTarget": false,
+   "meetsTbtTarget": false
+  }
+ ],
+ "note": "Mobile preset, simulated throttling, median of 3, production e2e build against the fixture backend (R12, 20 Dec 2026)."
+}

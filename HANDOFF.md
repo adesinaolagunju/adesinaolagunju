@@ -1,8 +1,38 @@
-# START HERE (new session): read `report/82-next-session-brief/README.md`, then reports 93–95 (R11, the latest), 90–92 (R9), 88–89 (R8) and 84–87 (R3, R7)
+# START HERE (new session): read `report/82-next-session-brief/README.md`, then reports 96 (R12 part 1, the latest), 93–95 (R11), 90–92 (R9), 88–89 (R8) and 84–87 (R3, R7)
 
-The brief has the rules, test commands and gotchas; its phase table is behind: **R3, R7, R8, R9, R10 and R11 are
-done.** Next is **R12** (polish and launch; report 95 §8). Everything through
-R11 part 3 is committed (`bc92f3d` for part 2, then the R11 part 3 commit). Nothing is pushed.
+The brief has the rules, test commands and gotchas; its phase table is behind: **R3 and R7–R11 are done, and R12 part 1
+is done.** Next is **R12 part 2** (launch; report 96 §8): real 404s, theme-coloured share images, the before/after
+report on real content (ask before reading production data), the launch checklist and sign-off. Everything through
+R12 part 1 is committed (`b6ce61b` for R11 part 3, then the R12 part 1 commit). Nothing is pushed.
+
+---
+
+# HANDOFF: Phase R12 part 1 (quality gates: every preset in light and dark, performance budget, visual comparison) — COMPLETED WITH WARNINGS (20 Dec 2026)
+
+Report: `report/96-phase-r12a-quality-gates/README.md`. No migration.
+- **Theme engine:** `core/theme.py` `readable()`; links and muted text also reach 4.5:1 on `surface_muted` (two new
+  `CONTRAST_RULES`). The axe matrix found 4.0:1 in dark mode for Terracotta/Ocean/Forest. Original is unchanged.
+  `.home-work-image` uses `--color-surface-muted`.
+- **Fixture presets:** `python manage.py export_theme_presets > ../frontend/tests/e2e/theme-presets.json` (all 4
+  presets, real tokens); `backend/tests/test_quality_r12.py` fails when the file is stale.
+- **New e2e specs:**
+  - `quality-matrix-r12` (48 scans by default; `QUALITY_MATRIX=full` gives 168; `QUALITY_REPORT=<dir>`);
+  - `performance-budget-r12` (bytes per first visit; `BUDGET_MEASURE=1`);
+  - `visual-r12` (`VISUAL=1`; 14 references in `visual-r12.spec.ts-snapshots/`, made on this laptop).
+  - `lighthouse.mjs` has a new `--out <dir>` option.
+- **Lighthouse:** A11y, best practices and SEO are 100. Performance is 65–79; TBT is 1.6–2.5 s with real throttling,
+  from hydration. The owner chose **"measure first"** (report 96 §6.1): no trimming until real-visitor data exists.
+
+Results: backend 363 OK; unit 358; e2e 266 passed, 0 failed, 24 skipped (290). tsc, lint, lint:colours,
+makemigrations and gen:api:check clean.
+
+Gotchas:
+- `pgrep -f`/`pkill -f` with a pattern that also appears in the shell's own command kills that shell. List the PIDs
+  with `ps -eo pid,args | grep ...` first, then kill them.
+- Lighthouse 13 has no `largest-contentful-paint-element` details. Use a PerformanceObserver in Playwright to find the
+  LCP element.
+- To run Lighthouse locally, start the fixture (`E2E_BACKEND_PORT=14201 node tests/e2e/fixture-backend.mjs`),
+  `node tests/e2e/image-host.mjs`, and `npm run start -- -p 14200` with `FIXTURE_ENV` from `tests/e2e/fixture-env.mjs`.
 
 ---
 

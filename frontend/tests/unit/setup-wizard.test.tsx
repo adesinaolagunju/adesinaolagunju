@@ -146,7 +146,7 @@ describe("<SetupWizard />", () => {
                                  social: [{ platform: "linkedin", url: "https://www.linkedin.com/in/ada" }] });
     expect(sent).not.toHaveProperty("confirm");
     expect(calls.find((call) => call.url === "/api/admin/login")?.body).toEqual({ username: "ada", password: "a much better passphrase" });
-  });
+  }, 30_000);   // dozens of simulated keystrokes and clicks: over the 5 s default when the whole suite runs in parallel
 });
 
 describe("in-app help", () => {

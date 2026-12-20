@@ -39,6 +39,10 @@ CONTRAST_RULES = (
     ('heading', 'bg', 4.5, 'Headings on the page background'),
     ('link', 'bg', 4.5, 'Links on the page background'),
     ('link', 'surface', 4.5, 'Links on cards'),
+    # Phase R12: tinted bands (breadcrumbs, page heroes, labels, image placeholders) use surface_muted. axe found links
+    # at 4.0:1 there in dark mode for three presets.
+    ('link', 'surface_muted', 4.5, 'Links and labels on tinted bands'),
+    ('muted', 'surface_muted', 4.5, 'Secondary text on tinted bands'),
     ('on_accent', 'accent', 4.5, 'Button text on the accent colour'),
     ('on_primary', 'primary', 4.5, 'Text on the hero and footer colour'),
     ('highlight', 'primary', 3.0, 'Highlight colour on the hero and footer colour'),
@@ -168,6 +172,17 @@ def ensure_contrast(value, against, ratio):
     return candidate
 
 
+def readable(value, backgrounds, ratio=4.5):
+    """``value`` adjusted until it reaches ``ratio`` on every background (all light or all dark), keeping the hue.
+
+    Two passes: lightening for the darkest background can lose a little contrast on another one.
+    """
+    for _ in range(2):
+        for background in backgrounds:
+            value = ensure_contrast(value, background, ratio)
+    return value
+
+
 # --- tokens -------------------------------------------------------------------------------------------------------
 
 def status_tokens(mode, bg, surface):
@@ -190,8 +205,8 @@ def light_tokens(values):
         return dict(preset['light'])
     primary, accent, highlight = values['primary'], values['accent'], values['highlight']
     bg, surface, text = values['background'], values['surface'], values['text']
-    link = ensure_contrast(accent, bg, 4.5)
-    link = ensure_contrast(link, surface, 4.5)
+    surface_muted = mix(bg, text, 0.04)
+    link = readable(accent, (bg, surface, surface_muted))
     return {
         'primary': primary,
         'on_primary': best_on(primary, bg),
@@ -204,9 +219,9 @@ def light_tokens(values):
         'on_highlight': best_on(highlight, primary),
         'bg': bg,
         'surface': surface,
-        'surface_muted': mix(bg, text, 0.04),
+        'surface_muted': surface_muted,
         'text': text,
-        'muted': ensure_contrast(ensure_contrast(mix(text, bg, 0.3), bg, 4.5), surface, 4.5),
+        'muted': readable(mix(text, bg, 0.3), (bg, surface, surface_muted)),
         'line': mix(bg, text, 0.12),
         'border': ensure_contrast(mix(text, bg, 0.45), bg, 3.0),
         'focus': link,
@@ -227,7 +242,8 @@ def dark_tokens(values):
     if contrast(heading, bg) < 4.5:
         heading = text
     hero = with_lightness(primary, 0.07, 0.5)
-    link = ensure_contrast(ensure_contrast(overrides.get('accent') or values['accent'], bg, 4.5), surface, 4.5)
+    surface_muted = mix(surface, text, 0.05)
+    link = readable(overrides.get('accent') or values['accent'], (bg, surface, surface_muted))
     return {
         'primary': hero,
         'on_primary': heading,
@@ -240,9 +256,9 @@ def dark_tokens(values):
         'on_highlight': best_on(ensure_contrast(values['highlight'], hero, 3.0), hero),
         'bg': bg,
         'surface': surface,
-        'surface_muted': mix(surface, text, 0.05),
+        'surface_muted': surface_muted,
         'text': text,
-        'muted': ensure_contrast(ensure_contrast(mix(text, bg, 0.32), bg, 4.5), surface, 4.5),
+        'muted': readable(mix(text, bg, 0.32), (bg, surface, surface_muted)),
         'line': mix(bg, text, 0.16),
         'border': ensure_contrast(mix(text, bg, 0.5), bg, 3.0),
         'focus': link,

@@ -1,0 +1,1035 @@
+{
+ "routes": [
+  "/",
+  "/about",
+  "/work",
+  "/work/fixture-project",
+  "/services",
+  "/insights",
+  "/insights/fixture-article",
+  "/topics/essays",
+  "/tags/fixture",
+  "/gallery",
+  "/gallery/fixture-photograph",
+  "/gallery/albums/fixture-album",
+  "/experience",
+  "/initiatives",
+  "/contact",
+  "/privacy",
+  "/search?q=test",
+  "/links",
+  "/speaking",
+  "/library",
+  "/work/axe-missing-project"
+ ],
+ "results": [
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/about",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/work",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/work/fixture-project",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/services",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/insights",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/insights/fixture-article",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/topics/essays",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/tags/fixture",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/gallery",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/gallery/fixture-photograph",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/gallery/albums/fixture-album",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/experience",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/initiatives",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/contact",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/privacy",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/search?q=test",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/links",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/speaking",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/library",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "light",
+   "route": "/work/axe-missing-project",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/about",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/work",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/work/fixture-project",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/services",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/insights",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/insights/fixture-article",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/topics/essays",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/tags/fixture",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/gallery",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/gallery/fixture-photograph",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/gallery/albums/fixture-album",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/experience",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/initiatives",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/contact",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/privacy",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/search?q=test",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/links",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/speaking",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/library",
+   "findings": []
+  },
+  {
+   "preset": "original",
+   "mode": "dark",
+   "route": "/work/axe-missing-project",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/about",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/work",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/work/fixture-project",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/services",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/insights",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/insights/fixture-article",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/topics/essays",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/tags/fixture",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/gallery",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/gallery/fixture-photograph",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/gallery/albums/fixture-album",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/experience",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/initiatives",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/contact",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/privacy",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/search?q=test",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/links",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/speaking",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/library",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "light",
+   "route": "/work/axe-missing-project",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/about",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/work",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/work/fixture-project",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/services",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/insights",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/insights/fixture-article",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/topics/essays",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/tags/fixture",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/gallery",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/gallery/fixture-photograph",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/gallery/albums/fixture-album",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/experience",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/initiatives",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/contact",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/privacy",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/search?q=test",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/links",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/speaking",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/library",
+   "findings": []
+  },
+  {
+   "preset": "terracotta",
+   "mode": "dark",
+   "route": "/work/axe-missing-project",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/about",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/work",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/work/fixture-project",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/services",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/insights",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/insights/fixture-article",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/topics/essays",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/tags/fixture",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/gallery",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/gallery/fixture-photograph",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/gallery/albums/fixture-album",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/experience",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/initiatives",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/contact",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/privacy",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/search?q=test",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/links",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/speaking",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/library",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "light",
+   "route": "/work/axe-missing-project",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/about",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/work",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/work/fixture-project",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/services",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/insights",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/insights/fixture-article",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/topics/essays",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/tags/fixture",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/gallery",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/gallery/fixture-photograph",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/gallery/albums/fixture-album",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/experience",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/initiatives",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/contact",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/privacy",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/search?q=test",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/links",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/speaking",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/library",
+   "findings": []
+  },
+  {
+   "preset": "ocean",
+   "mode": "dark",
+   "route": "/work/axe-missing-project",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/about",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/work",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/work/fixture-project",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/services",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/insights",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/insights/fixture-article",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/topics/essays",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/tags/fixture",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/gallery",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/gallery/fixture-photograph",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/gallery/albums/fixture-album",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/experience",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/initiatives",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/contact",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/privacy",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/search?q=test",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/links",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/speaking",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/library",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "light",
+   "route": "/work/axe-missing-project",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/about",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/work",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/work/fixture-project",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/services",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/insights",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/insights/fixture-article",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/topics/essays",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/tags/fixture",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/gallery",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/gallery/fixture-photograph",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/gallery/albums/fixture-album",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/experience",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/initiatives",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/contact",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/privacy",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/search?q=test",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/links",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/speaking",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/library",
+   "findings": []
+  },
+  {
+   "preset": "forest",
+   "mode": "dark",
+   "route": "/work/axe-missing-project",
+   "findings": []
+  }
+ ]
+}
