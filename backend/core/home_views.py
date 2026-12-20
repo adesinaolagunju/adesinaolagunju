@@ -7,11 +7,12 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .site_profile import public_site_profile
 from . import home_layout
 from .features_views import public_stats, public_testimonials
 from .media_services import public_url
 from .models import (Article, CareerOrganization, Credential, GalleryEntry, HomeLayout, IdentitySection, Initiative,
-                     MediaUsage, Programme, Project, Service, SiteProfile, SiteSettings, Skill, SkillGroup)
+                     MediaUsage, Programme, Project, Service, SiteSettings, Skill, SkillGroup)
 
 
 class HomeMediaSerializer(serializers.Serializer):
@@ -141,7 +142,7 @@ class PublicHomepageView(APIView):
 
     @extend_schema(operation_id='public_homepage', responses=HomepageSerializer, tags=['homepage'])
     def get(self, request):
-        profile = SiteProfile.public.first()
+        profile = public_site_profile()
         if not profile:
             raise Http404
         saved = HomeLayout.objects.filter(profile=profile).values_list('sections', flat=True).first()

@@ -1,9 +1,38 @@
-# START HERE (new session): read `report/82-next-session-brief/README.md`, then report 93 (R11 part 1, the latest), 90–92 (R9), 88–89 (R8) and 84–87 (R3, R7)
+# START HERE (new session): read `report/82-next-session-brief/README.md`, then reports 93–94 (R11 parts 1–2, the latest), 90–92 (R9), 88–89 (R8) and 84–87 (R3, R7)
 
-The brief has the rules, test commands and gotchas; its phase table is behind: **R3, R7, R8 and R9 are done, and
-R11 part 1 (import and export) is done.** Next is **R11 part 2**: the primary-profile flag, Domain & URLs and
-notification settings, and a Profiles list with delete (report 93 §8). Everything through R11 part 1
-is committed (`4555d14` for R9, then the R11 part 1 commit). Nothing is pushed.
+The brief has the rules, test commands and gotchas; its phase table is behind: **R3, R7, R8, R9 and R11 parts 1–2
+are done.** Next is **R11 part 3**: the first-run setup wizard and in-app help (report 94 §8). Everything through
+R11 part 2 is committed (`932d54b` for part 1, then the R11 part 2 commit). Nothing is pushed.
+
+---
+
+# HANDOFF: Phase R11 part 2 (primary profile, Settings › Site, profile delete, message address) — COMPLETED WITH WARNINGS (20 Dec 2026)
+
+Report: `report/94-phase-r11b-site-settings/README.md`. **Migration 0049** (not applied to any real database).
+- **Backend:**
+  - `core/site_profile.py`: `public_site_profile()` (the primary profile while published, never another; one query)
+    and `primary_profile()` (the Studio's). All former `SiteProfile.public.first()` calls use it;
+  - `core/site_admin_views.py`: `GET public/primary-profile`; owner-only `GET admin/site`,
+    `POST admin/site/profiles/<id>/primary`, `DELETE admin/site/profiles/<id>` (typed slug, never the primary,
+    deleted in rounds because of PROTECT links), `PATCH admin/site/delivery`;
+  - `contact_views.notification_receiver()`;
+  - `/admin/profiles` lists the primary profile first (every Studio screen uses `results[0]`).
+- **Frontend:**
+  - `lib/site-profile.ts` (`siteProfile()`: SITE_PROFILE_SLUG wins, else the primary profile) is used by every
+    public loader that needs the slug;
+  - `lib/site-admin.ts`, `components/admin/site-panel.tsx`, the Settings tab `?tab=site`;
+  - routes `app/api/studio/site/**`.
+- **Fixture:** `state.otherProfiles` (a "debug-1" profile) and `state.delivery`, seen only by Settings › Site.
+
+Results: backend 348 OK; unit 349; e2e 250 passed, 0 failed, 10 skipped (all 260 tests). tsc, lint, lint:colours,
+makemigrations and gen:api:check are clean.
+
+Gotchas:
+- `test_ci_permissions` counts 77 mutation endpoints.
+- `pkill -f "playwright test"` also kills the shell that runs it (its own command line matches). Kill by PID instead.
+- After a reboot `/tmp/opencode` is empty. Rebuild PostgreSQL with `apt-get download postgresql-18
+  postgresql-client-18 libpq5` and `dpkg -x` into `/tmp/opencode/pgdeb/root`, then `initdb -U dbtest --auth=trust`
+  and `createdb`. Recreate the e2e copy with rsync, including `node_modules`.
 
 ---
 

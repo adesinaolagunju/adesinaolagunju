@@ -10,6 +10,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .site_profile import public_site_profile
 from .article_serializers import (AdminArticleSerializer, AdminCategorySerializer, AdminPreviewArticleSerializer,
                                   AdminTagSerializer, PreviewArticleInputSerializer, PublicArticleDetailSerializer,
                                   PublicArticleIndexSerializer, PublicArticlePageSerializer,
@@ -20,7 +21,7 @@ from .article_services import (RevisionConflict, SlugConflict, archive_article, 
 from .auth_views import ProtectedView
 from .content_views import Conflict, site_navigation
 from .delete_services import delete_permanently, permanent_requested
-from .models import Article, Category, Reference, SiteProfile, SiteSettings, Tag
+from .models import Article, Category, Reference, SiteSettings, Tag
 
 
 # ---------------------------------------------------------------------------
@@ -28,7 +29,7 @@ from .models import Article, Category, Reference, SiteProfile, SiteSettings, Tag
 # ---------------------------------------------------------------------------
 
 def visible_writing_profile():
-    profile = SiteProfile.public.first()
+    profile = public_site_profile()
     settings = SiteSettings.objects.filter(profile=profile).first() if profile else None
     if not profile or not settings:
         raise Http404

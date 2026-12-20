@@ -343,7 +343,9 @@ class StudioOverviewView(ProtectedView):
 @extend_schema(exclude=True)
 class StudioProfilesView(ProtectedView):
     def get(self, request):
-        queryset = SiteProfile.objects.order_by('-updated_at', '-pk')
+        # Phase R11: the primary profile first. Every Studio screen edits the first result, so this must not depend on
+        # which profile was saved last.
+        queryset = SiteProfile.objects.order_by('-is_primary', 'pk')
         status = request.query_params.get('status', '')
         if status:
             if status not in ('draft', 'published', 'archived'):
@@ -360,7 +362,7 @@ class StudioProfilesView(ProtectedView):
         except ValueError:
             raise ValidationError('Invalid page.') from None
         total = queryset.count()
-        results = list(queryset.values('id', 'slug', 'display_name', 'status', 'revision', 'updated_at')[(page - 1) * 20:page * 20])
+        results = list(queryset.values('id', 'slug', 'display_name', 'status', 'revision', 'updated_at', 'is_primary')[(page - 1) * 20:page * 20])
         response = Response({'count': total, 'page': page, 'page_size': 20, 'results': results})
         response['Cache-Control'] = 'private, no-store'
         return response
@@ -544,8 +546,9 @@ class ProfileReadinessView(ProtectedView):
             and profile.publish_at is not None and profile.publish_at <= now
         )
 
+        # Phase R11: the site shows the primary profile, unless SITE_PROFILE_SLUG names another one.
         configured_slug = os.environ.get('SITE_PROFILE_SLUG', '').strip()
-        slug_matches = bool(configured_slug) and profile.slug == configured_slug
+        slug_matches = profile.slug == configured_slug if configured_slug else profile.is_primary
 
         public_identity_count = IdentitySection.public.filter(profile=profile).count()
 
@@ -574,8 +577,8 @@ class ProfileReadinessView(ProtectedView):
             {
                 'key': 'site_profile_slug',
                 'ok': slug_matches,
-                'label': 'Profile slug matches the configured site profile slug',
-                'fix': 'Change this profile slug to the configured site profile slug, or update SITE_PROFILE_SLUG in the frontend environment and redeploy.',
+                'label': 'This is the profile your site shows',
+                'fix': 'Make this profile the primary one in Settings › Site. If SITE_PROFILE_SLUG is set in your hosting settings, it must name this profile (or be removed).',
                 'matches_site_profile_slug': slug_matches,
             },
             {

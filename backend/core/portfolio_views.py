@@ -9,6 +9,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .site_profile import public_site_profile
 from .auth_views import ProtectedView
 from .career_views import Conflict
 from .content_views import SiteSettings, site_navigation
@@ -26,7 +27,7 @@ from .portfolio_services import (RevisionConflict, archive_project, save_project
 # ---------------------------------------------------------------------------
 
 def visible_profile():
-    profile = SiteProfile.public.first()
+    profile = public_site_profile()
     settings = SiteSettings.objects.filter(profile=profile).first() if profile else None
     if not profile or not settings:
         raise Http404

@@ -227,6 +227,11 @@ class SiteProfile(Publication, Slugged):
     brand_statement = models.TextField(blank=True, max_length=600, help_text='One line per row, up to three rows.')
     highlights = models.TextField(blank=True, max_length=1200, help_text='One verified fact per line, up to five.')
     closing_invitation = models.CharField(max_length=200, blank=True)
+    # Phase R11 part 2: the profile the public site shows (unless SITE_PROFILE_SLUG overrides it) and the Studio edits.
+    is_primary = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['is_primary'], condition=models.Q(is_primary=True), name='one_primary_profile')]
 
 
 class SiteSettings(Publication):
@@ -239,6 +244,8 @@ class SiteSettings(Publication):
     show_whatsapp = models.BooleanField(default=False)
     location = models.CharField(max_length=200, blank=True, default='')
     show_location = models.BooleanField(default=False)
+    # Phase R11 part 2: where new contact messages are emailed. Empty means CONTACT_RECEIVER_EMAIL from the environment.
+    notification_email = models.EmailField(max_length=254, blank=True, default='')
     public = ChildPublishedManager()
 
 

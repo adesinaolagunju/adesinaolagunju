@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { fetchPublic, isDeferred, isRecord } from "@/lib/public-fetch";
 import { PUBLIC_TAGS } from "@/lib/public-tags";
 import { cleanTheme, ORIGINAL_THEME, type PublicTheme } from "@/lib/theme-tokens";
+import { siteProfile } from "@/lib/site-profile";
 
 /**
  * The published theme (Studio > Appearance), cached with the site. Never throws: when the backend is slow or
@@ -11,9 +12,16 @@ import { cleanTheme, ORIGINAL_THEME, type PublicTheme } from "@/lib/theme-tokens
 export async function getPublicTheme(): Promise<PublicTheme> {
   "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.site, PUBLIC_TAGS.theme);
-  const slug = process.env.SITE_PROFILE_SLUG ?? "";
-  if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) {
-    cacheLife("public");
+  let slug: string;
+  try {
+    const site = await siteProfile();
+    if (!site.ok) {
+      if (isDeferred(site)) cacheLife({ stale: 60, revalidate: 60, expire: 300 }); else cacheLife("public");
+      return ORIGINAL_THEME;
+    }
+    slug = site.data;
+  } catch {
+    cacheLife({ stale: 60, revalidate: 60, expire: 300 });
     return ORIGINAL_THEME;
   }
   try {

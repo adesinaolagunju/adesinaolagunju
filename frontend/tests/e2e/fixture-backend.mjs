@@ -237,6 +237,10 @@ const state = {
   categories: [{ id: 1, slug: "essays", name: "Essays", description: "Fixture category", position: 0 }],
   tags: [{ id: 1, slug: "fixture", name: "Fixture", description: "", position: 0 }],
   albums: [{ id: 1, slug: "fixture-album", name: "Fixture album", description: "Fixture album description.", position: 0, status: "published", publish_at: "2020-01-01T00:00:00Z", revision: 1 }],
+  // Phase R11 part 2: other profiles, seen only by Settings › Site (the Studio's profile list stays the fixture one).
+  otherProfiles: [{ id: 2, slug: "debug-1", display_name: "Debug profile", status: "published", revision: 1, is_primary: false, live: true,
+    updated_at: "2020-01-01T00:00:00Z", counts: { jobs: 0, credentials: 0, case_studies: 0, articles: 3, photos: 0, profile_sections: 1 }, total: 4 }],
+  delivery: { notification_email: "", environment_receiver: "o•••@example.com", receiver_source: "environment", sending_configured: true, sender: "site@example.com", has_settings: true },
   profiles: [{ id: 1, slug: "fixture", display_name: "Fixture author", headline: "Fixture headline", bio: "Fixture biography.", ...published, revision: 1 }],
   articles: [{
     id: 1, profile: 1, title: "Fixture article", subtitle: "", excerpt: "Fixture excerpt.",
@@ -682,6 +686,34 @@ const backend = createServer(async (req, res) => {
       if (Object.values(counts).some(Boolean)) skills[skill.id] = counts;
     }
     return json(res, { organizations, skills }, 200, { "Cache-Control": "private, no-store" });
+  }
+  // Phase R11 part 2: which profile the site shows, and Settings › Site.
+  if (pathname === "/api/v1/public/primary-profile") return json(res, { slug: "fixture" });
+  if (pathname.startsWith("/api/v1/admin/site")) {
+    const counts = { jobs: state.career.experiences.length, credentials: state.career.credentials.length, case_studies: state.projects?.length ?? 0, articles: 0, photos: 0, profile_sections: state.identity.length };
+    const main = { ...state.profiles[0], is_primary: true, live: true, updated_at: "2020-01-01T00:00:00Z", counts, total: Object.values(counts).reduce((a, b) => a + b, 0) };
+    const site = () => [main, ...state.otherProfiles];
+    const headers = { "Cache-Control": "private, no-store" };
+    if (pathname === "/api/v1/admin/site" && req.method === "GET") return json(res, { profiles: site(), delivery: state.delivery }, 200, headers);
+    if (pathname === "/api/v1/admin/site/delivery" && req.method === "PATCH") {
+      const body = await readBody(req);
+      const value = String(body.notification_email ?? "").trim();
+      if (value && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) return json(res, { error: "Enter an email address such as you@example.com, or leave it empty." }, 400, headers);
+      state.delivery = { ...state.delivery, notification_email: value, receiver_source: value ? "studio" : "environment" };
+      return json(res, { delivery: state.delivery }, 200, headers);
+    }
+    const target = pathname.match(/^\/api\/v1\/admin\/site\/profiles\/(\d+)(\/primary)?$/);
+    if (target) {
+      const id = Number(target[1]);
+      const body = await readBody(req);
+      if (id === 1) return json(res, { error: "This is the primary profile, which your site shows. Make another profile primary first." }, 400, headers);
+      const other = state.otherProfiles.find((item) => item.id === id);
+      if (!other) return json(res, { detail: "Not found." }, 404, headers);
+      if (target[2]) return json(res, { error: "The fixture keeps its primary profile." }, 400, headers);
+      if (body.confirm_slug !== other.slug) return json(res, { error: `Type “${other.slug}” to confirm.` }, 400, headers);
+      state.otherProfiles = state.otherProfiles.filter((item) => item.id !== id);
+      return json(res, { deleted: true, items_removed: other.total, profiles: site() }, 200, headers);
+    }
   }
   // Phase R11 part 1: import and export. The real reading is tested in the backend (tests/test_portability.py); here a
   // JSON file gives a fixed preview: a new job, a skill that exists (Django), a credential without a date, a language.

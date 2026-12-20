@@ -43,7 +43,8 @@ export function deployProblems(env) {
     else if (LOCAL.includes(parsed.hostname)) problems.push(`${name} points at this machine, not the deployed API.`);
   }
   if (!env.BACKEND_URL) problems.push("BACKEND_URL is not set.");
-  if (!env.SITE_PROFILE_SLUG) problems.push("SITE_PROFILE_SLUG is not set.");
+  // Phase R11: optional. Without it the site shows the primary profile chosen in Studio › Settings › Site.
+  if (env.SITE_PROFILE_SLUG && !/^[a-zA-Z0-9_-]{1,120}$/.test(env.SITE_PROFILE_SLUG)) problems.push("SITE_PROFILE_SLUG is not a valid profile slug.");
   if (!env.INDEXNOW_KEY) warnings.push("INDEXNOW_KEY is not set: IndexNow stays off (set it to notify Bing and Yandex).");
   return { kind, problems, warnings };
 }

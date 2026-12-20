@@ -11,11 +11,12 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .site_profile import public_site_profile
 from .auth_views import ProtectedView
 from .content_views import Conflict
 from .delete_services import delete_permanently, permanent_requested
 from .media_services import public_url
-from .models import Album, ContentAudit, GalleryEntry, MediaUsage, SiteProfile, SiteSettings
+from .models import Album, ContentAudit, GalleryEntry, MediaUsage, SiteSettings
 from .portfolio_serializers import PublicMediaSerializer, media_payload
 
 
@@ -97,7 +98,7 @@ class PublicAlbumDetailSerializer(serializers.Serializer):
 
 
 def public_profile():
-    profile = SiteProfile.public.first()
+    profile = public_site_profile()
     if not profile:
         from django.http import Http404
         raise Http404

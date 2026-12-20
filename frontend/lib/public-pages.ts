@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { fetchPublic, isDeferred, isRecord, type Settled } from "@/lib/public-fetch";
 import { PUBLIC_TAGS } from "@/lib/public-tags";
+import { siteProfile } from "@/lib/site-profile";
 
 export const SITE_PAGE_KINDS = ["now", "uses", "press"] as const;
 export type SitePageKind = (typeof SITE_PAGE_KINDS)[number];
@@ -19,8 +20,12 @@ function validPage(value: unknown): value is PublicSitePage {
 export async function getSitePage(kind: SitePageKind): Promise<Settled<PublicSitePage>> {
   "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.site, PUBLIC_TAGS.pages);
-  const slug = process.env.SITE_PROFILE_SLUG ?? "";
-  if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) throw new Error("SITE_PROFILE_SLUG is not configured.");
+  const site = await siteProfile();
+  if (!site.ok) {
+    if (isDeferred(site)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+    return site as Settled<PublicSitePage>;
+  }
+  const slug = site.data;
   const result = await fetchPublic(`/api/v1/public/pages/${encodeURIComponent(slug)}/${kind}`, validPage);
   if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
   return result;

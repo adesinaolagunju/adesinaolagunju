@@ -9,11 +9,12 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .site_profile import public_site_profile
 from .auth_views import ProtectedView
 from .content_views import Conflict
 from .delete_services import delete_permanently, permanent_requested
 from .media_services import public_url
-from .models import (ContentAudit, Initiative, MediaAppearance, MediaUsage, Programme, SiteProfile, SiteSettings,
+from .models import (ContentAudit, Initiative, MediaAppearance, MediaUsage, Programme, SiteSettings,
                      SpeakingEvent, TeachingResource)
 
 RESOURCES = {'initiatives': Initiative, 'programmes': Programme, 'teaching': TeachingResource,
@@ -66,7 +67,7 @@ class PublicProfessionalList(APIView):
     def get(self, request, kind):
         if kind not in RESOURCES:
             raise Http404
-        profile = SiteProfile.public.first()
+        profile = public_site_profile()
         if not profile:
             raise Http404
         items = RESOURCES[kind].public.filter(profile=profile).select_related('image', 'attachment').order_by('position', '-start_date', 'id')[:500]

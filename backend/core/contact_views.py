@@ -16,7 +16,7 @@ from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
 from .auth_views import ProtectedView
-from .models import ContactMessage, EnquiryType, enquiry_label
+from .models import ContactMessage, EnquiryType, SiteSettings, enquiry_label
 
 
 class ContactThrottle(SimpleRateThrottle):
@@ -81,7 +81,7 @@ def notify(message_id):
             item.first_delivery_attempted_at = item.delivery_attempted_at
         item.save(update_fields=['delivery_state', 'delivery_attempted_at', 'first_delivery_attempted_at', 'updated_at'])
     try:
-        sender, receiver, key = settings.DEFAULT_FROM_EMAIL, settings.CONTACT_RECEIVER_EMAIL, settings.RESEND_API_KEY
+        sender, receiver, key = settings.DEFAULT_FROM_EMAIL, notification_receiver(), settings.RESEND_API_KEY
         if not sender or not receiver or not key:
             raise ValueError('Provider not configured')
         validate_email(sender)
@@ -103,6 +103,14 @@ def notify(message_id):
     except Exception:
         # Never log provider responses, contact contents or addresses.
         ContactMessage.objects.filter(pk=item.pk, delivery_state='sending').update(delivery_state='failed')
+
+
+def notification_receiver():
+    """Phase R11: the address set in Studio › Settings › Site for the primary profile, else CONTACT_RECEIVER_EMAIL."""
+    from .site_profile import primary_profile
+    profile = primary_profile()
+    chosen = SiteSettings.objects.filter(profile=profile).values_list('notification_email', flat=True).first() if profile else ''
+    return chosen or settings.CONTACT_RECEIVER_EMAIL
 
 
 class ContactSubmitView(APIView):

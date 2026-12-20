@@ -5,6 +5,7 @@ import { PUBLIC_TAGS } from "@/lib/public-tags";
 import { parseChrome, type SiteChrome } from "@/lib/site-chrome";
 import { makeCopy, parseCopy, type Copy, type CopyKey } from "@/lib/site-copy";
 import { optionalPublic, readPublicOrUnavailable } from "@/lib/public-fetch";
+import { siteProfile } from "@/lib/site-profile";
 
 export type NavigationKey = "about" | "experience" | "initiatives" | "services" | "work" | "insights" | "gallery" | "contact"
   | "now" | "uses" | "press" | "speaking" | "library";
@@ -81,8 +82,12 @@ function validSitePayload(data: unknown, slug: string): data is Record<string, u
 export async function getPublicSite(): Promise<Settled<PublicSite>> {
   "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.site);
-  const slug = process.env.SITE_PROFILE_SLUG;
-  if (!slug || !/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) throw new Error("SITE_PROFILE_SLUG is not configured.");
+  const site = await siteProfile();
+  if (!site.ok) {
+    if (isDeferred(site)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+    return site as Settled<PublicSite>;
+  }
+  const slug = site.data;
   const result = await fetchPublic(`/api/v1/public/site-settings/${slug}`, (value): value is Record<string, unknown> =>
     validSitePayload(value, slug));
   if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");

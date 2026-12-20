@@ -11,12 +11,13 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .site_profile import public_site_profile
 from .auth_views import ProtectedView
 from .content_views import Conflict
 from .delete_services import delete_permanently, permanent_requested
 from .features import features_for
 from .models import (Award, Book, ContentAudit, EnquiryType, enquiry_types, FaqItem, Influence, Language, LinkItem, MediaUsage,
-                     ProcessStep, Project, Quote, Service, SiteProfile, SiteSettings, Skill, SpeakingTopic, Stat, Testimonial)
+                     ProcessStep, Project, Quote, Service, SiteSettings, Skill, SpeakingTopic, Stat, Testimonial)
 
 MODELS = {'influences': Influence, 'services': Service, 'testimonials': Testimonial, 'links': LinkItem,
           # Phase R10 part 2: short ordered lists (Studio ▸ More content).
@@ -110,7 +111,7 @@ class PublicServiceListSerializer(serializers.Serializer):
 
 
 def public_data(model, serializer, context=None):
-    profile = SiteProfile.public.first()
+    profile = public_site_profile()
     if not profile:
         raise Http404
     items = model.public.filter(profile=profile).order_by('position', 'id')[:500]

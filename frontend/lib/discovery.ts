@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import { fetchPublic, isDeferred, isRecord, type Settled } from "@/lib/public-fetch";
 import { PUBLIC_TAGS } from "@/lib/public-tags";
+import { siteProfile } from "@/lib/site-profile";
 
 export type RecordItem = { id: string; kind: "article" | "project" | "gallery" | "topic" | "album"; title: string;
   summary: string; url: string; published: string; updated: string; image: string | null; author: string | null };
@@ -15,8 +16,12 @@ export type Discovery = { profile: { name: string; headline: string; bio: string
 export async function discovery(): Promise<Settled<Discovery>> {
   "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.discovery);
-  const slug = process.env.SITE_PROFILE_SLUG ?? "";
-  if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) throw new Error("SITE_PROFILE_SLUG is not configured.");
+  const site = await siteProfile();
+  if (!site.ok) {
+    if (isDeferred(site)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+    return site as Settled<Discovery>;
+  }
+  const slug = site.data;
   const result = await fetchPublic(`/api/v1/public/discovery/${encodeURIComponent(slug)}`,
     (value): value is Discovery => isRecord(value) && isRecord(value.profile) && Array.isArray(value.records));
   if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");

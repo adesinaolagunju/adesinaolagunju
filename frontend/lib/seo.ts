@@ -5,6 +5,7 @@ import { fetchPublic, isRecord, optionalPublic, readPublicOrUnavailable, type Se
 import { PUBLIC_TAGS } from "@/lib/public-tags";
 import { cloudinaryCropUrl } from "@/lib/cloudinary-loader";
 import { getPublicSite } from "./public-site";
+import { siteProfile } from "@/lib/site-profile";
 
 export function siteOrigin(): string {
   try {
@@ -67,9 +68,16 @@ type Identity = {
 export async function rootIdentity(): Promise<{ name: string; headline: string; description: string } | null> {
   "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.identity, PUBLIC_TAGS.site);
-  const slug = process.env.SITE_PROFILE_SLUG ?? "";
-  if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) {
-    cacheLife("public");
+  let slug: string;
+  try {
+    const site = await siteProfile();
+    if (!site.ok) {
+      if (isDeferred(site)) cacheLife({ stale: 60, revalidate: 60, expire: 300 }); else cacheLife("public");
+      return null;
+    }
+    slug = site.data;
+  } catch {
+    cacheLife({ stale: 60, revalidate: 60, expire: 300 });
     return null;
   }
   const result = await fetchPublic(`/api/v1/public/structured-identity/${encodeURIComponent(slug)}`,

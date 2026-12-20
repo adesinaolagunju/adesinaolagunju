@@ -25,6 +25,7 @@ from .gallery_views import (PublicAlbumDetailView, PublicAlbumListView, PublicGa
                             GalleryAdminTaxonomy, GalleryAdminTaxonomyDetail, GalleryAdminBatch)
 from .identity_views import IdentityAdminDetail, IdentityAdminList, IdentityPortraitView, IdentityReorderView, IdentitySettingsView, PublicIdentityView
 from .career_tools_views import CareerOrganizationMergeView, CareerUsageView
+from .site_admin_views import PublicPrimaryProfileView, SiteAdminView, SiteDeliveryView, SitePrimaryProfileView, SiteProfileDeleteView
 from .portability_views import ExportJsonResumeView, ExportView, ImportApplyView, ImportPreviewView
 from .career_views import (CareerAdminDetail, CareerAdminList, CareerCredentialImportView, PublicCareerView,
                             PublicResumePdfView, PublicResumeView)
@@ -42,6 +43,7 @@ from .analytics_views import (AdminAuditListView, AnalyticsIngestView, Analytics
                               PrivacyAdminView, PublicPrivacyView)
 
 public_patterns = ([
+    path('primary-profile', PublicPrimaryProfileView.as_view(), name='primary-profile'),
     path('profiles', ProfileList.as_view(), name='profile-list'),
     path('profiles/<slug:slug>', ProfileDetail.as_view(), name='profile-detail'),
     path('site-settings/<slug:slug>', PublicSiteIdentityView.as_view(), name='site-identity'),
@@ -134,6 +136,11 @@ admin_patterns = ([
     # Phase R9 part 2: before the generic career routes, which would read these as resources.
     path('career/usage', CareerUsageView.as_view(), name='career-usage'),
     path('career/organizations/merge', CareerOrganizationMergeView.as_view(), name='career-organization-merge'),
+    # Phase R11 part 2: Settings › Site.
+    path('site', SiteAdminView.as_view(), name='site-admin'),
+    path('site/delivery', SiteDeliveryView.as_view(), name='site-delivery'),
+    path('site/profiles/<int:pk>', SiteProfileDeleteView.as_view(), name='site-profile-delete'),
+    path('site/profiles/<int:pk>/primary', SitePrimaryProfileView.as_view(), name='site-profile-primary'),
     # Phase R11 part 1: Settings › Import & export.
     path('import/preview', ImportPreviewView.as_view(), name='import-preview'),
     path('import/apply', ImportApplyView.as_view(), name='import-apply'),

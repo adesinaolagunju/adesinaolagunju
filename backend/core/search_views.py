@@ -9,6 +9,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .site_profile import public_site_profile
 from .models import Article, Credential, GalleryEntry, IdentitySection, Initiative, Project, SiteProfile, SiteSettings
 
 PAGE_SIZE = 10
@@ -46,7 +47,7 @@ class PublicSearchView(APIView):
         response = {'query': q, 'page': page, 'page_size': PAGE_SIZE, 'count': 0, 'results': []}
         if not q:
             return Response(response, headers={'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow'})
-        profile = SiteProfile.public.first()
+        profile = public_site_profile()
         if not profile:
             return Response(response, headers={'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow'})
         results = []

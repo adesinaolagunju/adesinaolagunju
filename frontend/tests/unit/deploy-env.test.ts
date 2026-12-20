@@ -23,9 +23,10 @@ describe("deployProblems (vercel.json runs this before a production build)", () 
     expect(deployProblems({ ...PRODUCTION, BACKEND_URL: "not a url" }).problems.join(" ")).toMatch(/not a URL/);
   });
 
-  it("fails when the backend or the profile slug is missing in production", () => {
+  it("fails when the backend is missing in production; the profile slug is optional (R11) but must be valid", () => {
     expect(deployProblems({ ...PRODUCTION, BACKEND_URL: "" }).problems.join(" ")).toMatch(/BACKEND_URL is not set/);
-    expect(deployProblems({ ...PRODUCTION, SITE_PROFILE_SLUG: "" }).problems.join(" ")).toMatch(/SITE_PROFILE_SLUG/);
+    expect(deployProblems({ ...PRODUCTION, SITE_PROFILE_SLUG: "" }).problems).toEqual([]);
+    expect(deployProblems({ ...PRODUCTION, SITE_PROFILE_SLUG: "no spaces/please" }).problems.join(" ")).toMatch(/SITE_PROFILE_SLUG is not a valid/);
   });
 
   it("only warns when IndexNow is unset", () => {

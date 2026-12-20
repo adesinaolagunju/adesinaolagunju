@@ -4,6 +4,7 @@ import { fetchPublic, isDeferred, isRecord, type Settled } from "@/lib/public-fe
 import { PUBLIC_TAGS } from "@/lib/public-tags";
 import { safeHref } from "@/lib/site-chrome";
 import { parseTestimonials, type Testimonial } from "@/lib/testimonials";
+import { siteProfile } from "@/lib/site-profile";
 
 /** Phase R10: published testimonials (empty unless Testimonials is switched on). Featured first. */
 export async function getTestimonials(): Promise<Settled<Testimonial[]>> {
@@ -33,8 +34,12 @@ export type LinksPage = { name: string; headline: string; portrait: { url: strin
 export async function getLinksPage(): Promise<Settled<LinksPage>> {
   "use cache";
   cacheTag(PUBLIC_TAGS.all, PUBLIC_TAGS.editorial, PUBLIC_TAGS.identity);
-  const slug = process.env.SITE_PROFILE_SLUG ?? "";
-  if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) throw new Error("SITE_PROFILE_SLUG is not configured.");
+  const site = await siteProfile();
+  if (!site.ok) {
+    if (isDeferred(site)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");
+    return site as Settled<LinksPage>;
+  }
+  const slug = site.data;
   const result = await fetchPublic(`/api/v1/public/links/${slug}`,
     (value): value is Record<string, unknown> => isRecord(value) && typeof value.name === "string" && Array.isArray(value.links));
   if (isDeferred(result)) cacheLife({ stale: 0, revalidate: 0, expire: 1 }); else cacheLife("public");

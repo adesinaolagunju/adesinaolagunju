@@ -7,7 +7,8 @@ import { PUBLIC_TAGS, type PublicTag } from "@/lib/public-tags";
  * overview are owner-only data.
  */
 // The theme preview only computes colours for the Studio; nothing is saved.
-const NO_PUBLIC_OUTPUT = /^\/api\/v1\/admin\/(?:contact|audit|analytics|overview|theme\/preview)(?:\/|$)/;
+// R11: the import preview only reads a file; the email setting only changes where messages go.
+const NO_PUBLIC_OUTPUT = /^\/api\/v1\/admin\/(?:contact|audit|analytics|overview|theme\/preview|import\/preview|site\/delivery)(?:\/|$)/;
 
 /**
  * Backend write path -> public tags it changes. Profile, settings, social links and media

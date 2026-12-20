@@ -8,6 +8,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .site_profile import public_site_profile
 from .auth_views import ProtectedView
 from .content_views import Conflict
 from .features import FEATURES, features_for
@@ -111,7 +112,7 @@ class PublicTestimonialView(APIView):
 
     @extend_schema(operation_id='public_testimonials_list', responses=PublicTestimonialListSerializer, tags=['testimonials'])
     def get(self, request):
-        profile = SiteProfile.public.first()
+        profile = public_site_profile()
         results = public_testimonials(profile) if profile else []
         return Response({'results': results}, headers={'Cache-Control': 'no-store'})
 
@@ -186,7 +187,7 @@ class PublicExtrasView(APIView):
 
     @extend_schema(operation_id='public_extras', responses=PublicExtrasSerializer, tags=['extras'])
     def get(self, request):
-        profile = SiteProfile.public.first()
+        profile = public_site_profile()
         data = public_extras(profile) if profile else {'process_steps': [], 'faqs': [], 'awards': [], 'languages': []}
         return Response(data, headers={'Cache-Control': 'no-store'})
 
